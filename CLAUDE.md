@@ -43,7 +43,8 @@ Claude Code loads a folder's `CLAUDE.md` automatically when Claude reads files i
   - `git commit` / `git merge` on `main` (or right after switching to it) is **blocked**; `scripts/publish-main.sh` is the only way onto main.
   - After a Python edit, `ruff format` formats **only the edited lines** (many files aren't fully formatted yet, so whole-file formatting would add noise to diffs). A new file is formatted whole.
   - After editing a converter, `v1_export/` or the router, Claude gets a reminder to regenerate the models in order; after a firmware edit, a safety reminder.
-- **Project agents** in `.claude/agents/` (website reviewers). Folder-specific notes go in the folder's `CLAUDE.md`, not here.
+- **Skills** in `.claude/skills/` (recipes Claude loads only when needed; the owner can start them with `/name`): `/media-inbox`, `/regen-models`, `/log-entry`, and `/publish-main` (owner-only: Claude can't start it by itself). When a workflow changes, update its skill.
+- **Project agents** in `.claude/agents/`: website reviewers (design, accessibility, performance, code) and `firmware-safety-reviewer` (Opus; run it before committing or flashing any firmware change). Folder-specific notes go in the folder's `CLAUDE.md`, not here.
 
 ## Owner's machine
 

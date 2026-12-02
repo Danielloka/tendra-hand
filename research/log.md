@@ -15,7 +15,8 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Goal:** owner: research how Claude Code works best and what people add to it, then apply it here.
 **Setup:** web research on common practice (short root CLAUDE.md, hooks for hard rules, skills for repeated workflows, subagents with a fixed model, permission allowlists).
 **Result:** the root `CLAUDE.md` went from ~200 dense lines to the project-wide essentials; the details moved word for word into `hardware/`, `firmware/`, `sim/` (+ `software/`, which imports it) and `website/CLAUDE.md`, which Claude Code loads only when working in that folder. Hooks in `.claude/settings.json` → `.claude/hooks/guard.mjs` (Node): block edits to the raw Fusion export, block commits/merges on `main`, `ruff format` only the edited lines of Python files (40 files aren't fully formatted, so whole-file formatting would add noise), and remind Claude to regenerate models after converter/export edits and of the safety rules after firmware edits. All tested with simulated tool calls.
-**Conclusion / next:** possible next steps: project skills for repeated workflows (media inbox, regenerate models, publish main, log entry), a firmware-safety review agent on Opus, and `/fewer-permission-prompts` for a safe allowlist.
+Then (same day) project skills for the repeated workflows: `/media-inbox`, `/regen-models`, `/log-entry`, `/publish-main` (owner-only), and a `firmware-safety-reviewer` agent on Opus (boot safety, pins, power, limits, builds both envs).
+**Conclusion / next:** `/fewer-permission-prompts` for a safe allowlist (owner's call, it changes permissions).
 
 ## 2026-12-02: Clean public main, everything on dev
 **Goal:** owner: the public repo had too much research and work-in-progress; keep a cleaner `main` and one branch with everything.

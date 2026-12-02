@@ -38,7 +38,7 @@ class JointSpec:
     urdf_name: str
     name: str
     flip: bool  # True: invert axis so that "closing the hand" is positive (see below)
-    motor: int  # ESP32 motor number, see CLAUDE.md pin map
+    motor: int  # ESP32 motor number, see firmware/CLAUDE.md pin map
 
 
 # Sign convention: positive = closing the hand. Flexion joints bend toward the palm (-Y);

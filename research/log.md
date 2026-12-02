@@ -11,6 +11,12 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-02: Better Claude Code setup (split CLAUDE.md, hooks)
+**Goal:** owner: research how Claude Code works best and what people add to it, then apply it here.
+**Setup:** web research on common practice (short root CLAUDE.md, hooks for hard rules, skills for repeated workflows, subagents with a fixed model, permission allowlists).
+**Result:** the root `CLAUDE.md` went from ~200 dense lines to the project-wide essentials; the details moved word for word into `hardware/`, `firmware/`, `sim/` (+ `software/`, which imports it) and `website/CLAUDE.md`, which Claude Code loads only when working in that folder. Hooks in `.claude/settings.json` → `.claude/hooks/guard.mjs` (Node): block edits to the raw Fusion export, block commits/merges on `main`, `ruff format` only the edited lines of Python files (40 files aren't fully formatted, so whole-file formatting would add noise), and remind Claude to regenerate models after converter/export edits and of the safety rules after firmware edits. All tested with simulated tool calls.
+**Conclusion / next:** possible next steps: project skills for repeated workflows (media inbox, regenerate models, publish main, log entry), a firmware-safety review agent on Opus, and `/fewer-permission-prompts` for a safe allowlist.
+
 ## 2026-12-02: Clean public main, everything on dev
 **Goal:** owner: the public repo had too much research and work-in-progress; keep a cleaner `main` and one branch with everything.
 **Result:** `dev` = everything (the working branch). `main` = dev minus `research/`, `cloud-claude/` (the cloud agent studies), `scripts/`, the internal website notes (`PLAN`, `FILL-IN`, `SEO`, `DEPLOY`), the Colab benchmark scripts, the disabled `grasp_teleop.py` stub and the media inbox tooling. `scripts/publish-main.sh` copies dev onto main as one commit. A public summary of the key decisions and lessons is in `docs/research.md`; links to the research now point at the `dev` branch on GitHub. Git history on main still contains the old files (nothing is hidden, only tidied).

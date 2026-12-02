@@ -32,8 +32,8 @@ src=$(git rev-parse --short HEAD)
 git switch -q main
 # Make main's index and files equal to dev's (adds, changes and deletions), then drop private paths.
 git read-tree -u --reset dev
-# Plain `git rm` (not rm -rf): it only touches tracked files, so ignored ones (media/inbox) survive.
-git rm -r -q --ignore-unmatch -- "${PRIVATE_PATHS[@]}"
+# `git rm -f`, not rm -rf: it only touches tracked files, so ignored ones (media/inbox) survive.
+git rm -r -q -f --ignore-unmatch -- "${PRIVATE_PATHS[@]}"
 
 if git diff --cached --quiet; then
   echo "main is already up to date with dev ($src)."

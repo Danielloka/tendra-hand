@@ -15,11 +15,11 @@ Tendra Hand starts there: a hardware + software project to build a humanoid robo
 ## How it works
 
 ```
-┌──────────────────────────┐   USB-C (serial)   ┌───────────────────────┐        ┌─────────────┐
-│ PC (Python)              │ ─────────────────▶ │ ESP32-S3              │ ──────▶ │ Motors       │
+┌──────────────────────────┐   USB-C (serial)   ┌───────────────────────┐        ┌──────────────┐
+│ PC (Python)              │ ─────────────────▶ │ ESP32-S3              │ ─────▶ │ Motors       │
 │ • high-level control     │    joint targets   │ • low-level motor     │        │ → tendons    │
-│ • AI / learning          │ ◀──────────────── │   control (firmware)  │        │ → joints     │
-│ • MuJoCo digital twin    │    joint states    │ • hardware abstraction│        └─────────────┘
+│ • AI / learning          │ ◀───────────────── │   control (firmware)  │        │ → joints     │
+│ • MuJoCo digital twin    │    joint states    │ • hardware abstraction│        └──────────────┘
 └──────────────────────────┘                    └───────────────────────┘
 ```
 
@@ -45,8 +45,7 @@ V1 adds the remaining three fingers and uses 16 smart servos (DIPs are mechanica
 | [`firmware/`](firmware/) | ESP32-S3 firmware (PlatformIO) |
 | [`sim/`](sim/) | MuJoCo models, model converter, digital twin |
 | [`software/`](software/) | PC-side Python: hand API, control, calibration, AI |
-| [`docs/`](docs/) | Roadmap and guides |
-| [`research/`](research/) | Research log, experiments, references |
+| [`docs/`](docs/) | Roadmap, guides and a [summary of the research](docs/research.md) |
 | [`website/`](website/) | Project website source |
 | [`media/`](media/) | Photos, videos, screenshots and diagrams of the project, with a catalog |
 
@@ -62,9 +61,14 @@ uv run python sim/twin.py --fake        # digital twin (software ESP32)
 
 - Robot model: [`hardware/robot_description/`](hardware/robot_description/)
 - Plan: [`docs/roadmap.md`](docs/roadmap.md)
-- Progress and findings: [`research/log.md`](research/log.md)
+- Key decisions and lessons: [`docs/research.md`](docs/research.md)
 
 **Physical build:** V1 assembly is in progress. A complete build guide, bill of materials, and print package will be added once the first hand is successfully assembled and characterised. Until then, the CAD and simulation are the primary references.
+
+## Branches
+
+- **`main`** (this branch): the clean, public project: hardware, firmware, software, simulation, docs and the website.
+- **[`dev`](https://github.com/Danielloka/tendra-hand/tree/dev/)**: the working branch with everything, including the full [research log](https://github.com/Danielloka/tendra-hand/blob/dev/research/log.md), experiments, AI research notes, cloud design studies (`cloud-claude/`) and internal tools. New work happens there and is copied to `main` when it's ready.
 
 ## Contributing
 
@@ -78,6 +82,6 @@ Tendra Hand is open source, with a license suited to each kind of work:
 |---|---|---|
 | Software: firmware, Python, simulation, AI code and models | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [`LICENSE`](LICENSE) |
 | Hardware: CAD, print files, electronics, robot description (`hardware/`) | [CERN-OHL-S-2.0](https://ohwr.org/cern_ohl_s_v1.txt) | [`hardware/LICENSE`](hardware/LICENSE) |
-| Documentation and research (`docs/`, `research/`, website content) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [`docs/LICENSE`](docs/LICENSE) |
+| Documentation and research (`docs/`, `research/` on `dev`, website content) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [`docs/LICENSE`](docs/LICENSE) |
 
 In short: you may use, build, modify and sell Tendra Hand. If you distribute a modified *hardware* design, you must share its design files under the same license. Please credit the project.

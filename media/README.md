@@ -11,10 +11,12 @@ media/
   screenshots/    MuJoCo viewer, Fusion, website, terminal output
   diagrams/       wiring diagrams, drawings, charts (SVG or PNG)
   catalog.json    one entry per file: what it shows, alt text, caption, date, tags
-  process_inbox.py  prepares the files in inbox/ and adds them to the catalog
+  process_inbox.py  prepares the files in inbox/ and adds them to the catalog (dev branch)
 ```
 
 ## Adding pictures
+
+This workflow runs on the `dev` branch, where `inbox/` and `process_inbox.py` live.
 
 1. Copy the files into `media/inbox/`. Anything straight from the phone or camera is fine.
 2. Run:

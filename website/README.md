@@ -2,7 +2,7 @@
 
 Source for the Tendra Hand project website, where all open-source files, docs and research are published.
 
-Built with **Next.js 16** (App Router) + TypeScript + Tailwind v4, **React Three Fiber** for the 3D hand, **GSAP ScrollTrigger + Lenis** for the scroll story, and **MDX** for content. Hosting is still to be decided. Architecture, file ownership and the scroll-animation plan: [`PLAN.md`](PLAN.md).
+Built with **Next.js 16** (App Router) + TypeScript + Tailwind v4, **React Three Fiber** for the 3D hand, **GSAP ScrollTrigger + Lenis** for the scroll story, and **MDX** for content. Hosting is still to be decided. Architecture, file ownership and the scroll-animation plan: [`PLAN.md`](https://github.com/Danielloka/tendra-hand/blob/dev/website/PLAN.md) (on the `dev` branch).
 
 ## Run it
 

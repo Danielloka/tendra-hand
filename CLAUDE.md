@@ -105,10 +105,18 @@ docs/       roadmap and guides
 research/   log.md, experiments, references
 website/    project website (Next.js app + design system)
 media/      photos, videos, screenshots, diagrams + catalog.json (the one place for project pictures)
-cloud-claude/ studies by Claude agent teams in cloud sessions (dated folders; not decisions). 2026-11-04-v1-wrist/ = 2-DOF wrist research
+cloud-claude/ (dev only) studies by Claude agent teams in cloud sessions (dated folders; not decisions). 2026-11-04-v1-wrist/ = 2-DOF wrist research
 ```
 
 Every folder has a README explaining what goes there. Keep them current.
+
+## Branches (set up 2026-12-02)
+
+- **`dev`** = the working branch with everything. **Do all work and commits on `dev`.**
+- **`main`** = the clean public branch (what GitHub visitors and Vercel see). Never commit to it by hand: `bash scripts/publish-main.sh` (on a clean `dev`) copies dev's files onto main as one commit "Publish from dev (<sha>)", minus the dev-only paths listed in the script: `research/`, `cloud-claude/`, `scripts/`, `website/{PLAN,FILL-IN,SEO,DEPLOY}.md`, `sim/colab/{make_bench_file,warp_benchmark}.py`, `sim/grasp_teleop.py`, `media/inbox/`, `media/process_inbox.py`. Publish when the owner asks (pushing still needs their OK).
+- Never merge `dev` into `main` (it would bring the dev-only paths back).
+- Public docs must not link to dev-only files relatively: link to `https://github.com/Danielloka/tendra-hand/blob/dev/...`. The public research summary is `docs/research.md`; update it when a big decision or lesson lands in `research/log.md`.
+- Vercel builds production from `main`, so website changes go live only after a publish + push.
 
 ## Media (photos, videos, screenshots)
 

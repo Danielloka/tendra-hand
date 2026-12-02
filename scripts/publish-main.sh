@@ -12,6 +12,7 @@ set -euo pipefail
 # Paths that exist only on dev. Keep this list in sync with CLAUDE.md ("Branches").
 PRIVATE_PATHS=(
   research
+  cloud-claude
   scripts
   website/PLAN.md
   website/FILL-IN.md

@@ -13,8 +13,20 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 ## 2026-12-02: Clean public main, everything on dev
 **Goal:** owner: the public repo had too much research and work-in-progress; keep a cleaner `main` and one branch with everything.
-**Result:** `dev` = everything (the working branch). `main` = dev minus `research/`, `scripts/`, the internal website notes (`PLAN`, `FILL-IN`, `SEO`, `DEPLOY`), the Colab benchmark scripts, the disabled `grasp_teleop.py` stub and the media inbox tooling. `scripts/publish-main.sh` copies dev onto main as one commit. A public summary of the key decisions and lessons is in `docs/research.md`; links to the research now point at the `dev` branch on GitHub. Git history on main still contains the old files (nothing is hidden, only tidied).
+**Result:** `dev` = everything (the working branch). `main` = dev minus `research/`, `cloud-claude/` (the cloud agent studies), `scripts/`, the internal website notes (`PLAN`, `FILL-IN`, `SEO`, `DEPLOY`), the Colab benchmark scripts, the disabled `grasp_teleop.py` stub and the media inbox tooling. `scripts/publish-main.sh` copies dev onto main as one commit. A public summary of the key decisions and lessons is in `docs/research.md`; links to the research now point at the `dev` branch on GitHub. Git history on main still contains the old files (nothing is hidden, only tidied).
 **Conclusion / next:** work on `dev`, publish to main when something is ready.
+
+## 2026-11-12: V2 concept hand in code CAD (agent team)
+**Goal:** model a complete hand with thumb, 2-DOF wrist and forearm, with one common drum radius ("same distance on each degree"), DIP coupled to PIP, PTFE tubes through the wrist and the best thumb possible.
+**Setup:** 5-agent team (tools, finger, thumb, wrist/forearm, integrator) and an adversarial reviewer; CadQuery 2.8, renders via three.js in headless Chromium. Everything is in `cloud-claude/2026-11-09-v2-hand-cad/`.
+**Result:** 7 mm drums on all 16 servo joints (0.1222 mm/°, ratio 1.4); coupling ≤ 0.19 mm; DIP bar within 0.5°; new roll-pitch thumb reaches every fingertip; 7 poses (fist, power grasp 55 mm, pinches, wrist ±50°) with no interference; hand 170 g, 751 g with forearm. Review: plain PTFE 1 × 2 tubes yield and shorten ~8 mm at SCS0009 stall (≈ 70° of joint), friction leaves 45–75 % (fingertip ≈ 2–2.5 N), wrist gear 3–5× undersized, eyelet radius 0.43 mm will fray the line.
+**Conclusion / next:** keep the geometry; switch to a compressionless housing (PEEK tube or lined steel coil) with ferrule end stops and a Ø3 roller at the knuckle; bench-test one tube and one finger before printing. Owner decisions listed in the study README.
+
+## 2026-11-04: V1 wrist study (bend + wave, all tendons through)
+**Goal:** what a 2-DOF wrist needs so all 32 servo strands (16 loops) cross it cleanly and strongly.
+**Setup:** 4-agent research team; reports, maths script and summary in `cloud-claude/2026-11-04-v1-wrist/`.
+**Result:** bare strands are hopeless (up to 25° finger motion from wave); PTFE sheaths with both ends clamped remove the coupling. Bundle ≈ 13–15 mm → hollow oval cardan with a ≈ 22 × 14 mm opening, wrist gap ≥ 30 mm (tube bend radius 24 mm), tube slack up to ~7 mm. Torque target ≈ 1.3 N·m continuous / 2.5 peak (hand 0.20 N·m alone); SCS0009/SCS2332 too weak, 2 × STS3215 + 2:1 belt suggested. Friction at full bend leaves 73–88 % of the force (43–71 % for the worst thumb strand).
+**Conclusion / next:** owner decisions (motors, controller/protocol, ranges, error budget), then router bundle routing + a printed test wrist before the sim and Fusion rebuild.
 
 ## 2026-10-19: Journey page rebuilt as a big-picture story
 

@@ -56,7 +56,7 @@ Five fingers, 20 joints (4-DOF thumb) on 16 Feetech SCS0009 smart servos (positi
 - [x] Actuator packaging (forearm), tendon routing through the wrist: one channel per strand, tested (`hardware/cad/tendon_router.py`)
 - [x] Full-hand MJCF (20 joints, 16 servos, 36 tendons: 32 servo strands + 4 DIP linkage bars): `sim/models/tendra_hand_v1.xml`
 - [x] `Scs0009Servo` driver behind the same HAL (joint code unchanged), firmware env `hand_v1_servo`
-- [ ] Full-hand electronics and power budget on the servo bus (plan in `research/experiments/2026-09-28-full-hand/research.md`)
+- [ ] Full-hand electronics and power budget on the servo bus (plan in [research notes](https://github.com/Danielloka/tendra-hand/blob/dev/research/experiments/2026-09-28-full-hand/research.md) on the `dev` branch)
 - [ ] Wire the servo bus: ESP32 UART → FE-URT-1 → daisy-chained SCS0009s; assign IDs 1–16
 - [ ] Mechanical adapters: servo mounts and tendon spools
 - [ ] Test channels and PTFE fit on a printed section first, then print and assemble V1
@@ -83,7 +83,7 @@ Make V1 robust and the simulation realistic.
 - [ ] Sensor data streamed into the Python API and the sim
 
 ## Phase 5: AI control
-Detailed AI research plan for Phases 5–8 (architecture, stages, maths, resources, ideas): `research/ai/`.
+Detailed AI research plan for Phases 5–8 (architecture, stages, maths, resources, ideas): [`research/ai/`](https://github.com/Danielloka/tendra-hand/tree/dev/research/ai) on the `dev` branch.
 
 - [ ] **Teleoperation:** control the hand by moving your own hand in front of a webcam (hand tracking). Great for demos and for collecting data. Software done for the sim (`sim/teleop.py`, 2026-09-28); live test and real hand pending.
 - [ ] Imitation learning from recorded demonstrations
@@ -111,7 +111,7 @@ Go from "do this motion" to "do this job".
 ## Phase 8: Arm, body and real chores
 Take the hand out of the lab and into a home.
 
-- [ ] First body: a **bimanual station**: two 7-DOF arms with two Tendra hands on a fixed pole (optional linear lift), head + wrist cameras (`research/ai/vision.md`)
+- [ ] First body: a **bimanual station**: two 7-DOF arms with two Tendra hands on a fixed pole (optional linear lift), head + wrist cameras ([vision notes](https://github.com/Danielloka/tendra-hand/blob/dev/research/ai/vision.md))
 - [ ] Mount the hand on a robot arm (wrist with 2–3 DOF), two hands for bimanual tasks
   - [x] Sim: one right arm = OpenArm v2 shoulder + elbow (J1–J4, its J5 motor turns our forearm), Tendra forearm, 2-way wrist, V1 hand (`tendra.arm`, 2026-10-02)
   - [x] Sim: the grasp scene and RL env run on the arm only (the floating hand is removed; `train_grasp.py --hands`; IK turns the wrist target into joint targets; 2026-10-02)

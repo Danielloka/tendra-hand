@@ -9,4 +9,4 @@ Everything physical about Tendra Hand: mechanical design, printable parts, elect
 | `electronics/` | Wiring diagrams, pinouts, power budget, bill of materials (BOM) |
 | `robot_description/` | Robot model files (URDF) exported from CAD, used by `sim/` |
 
-Hardware changes are logged in `research/log.md`.
+Hardware changes are logged in the [research log](https://github.com/Danielloka/tendra-hand/blob/dev/research/log.md) (on the `dev` branch).

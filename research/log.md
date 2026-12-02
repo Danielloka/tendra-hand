@@ -11,6 +11,11 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-02: Clean public main, everything on dev
+**Goal:** owner: the public repo had too much research and work-in-progress; keep a cleaner `main` and one branch with everything.
+**Result:** `dev` = everything (the working branch). `main` = dev minus `research/`, `scripts/`, the internal website notes (`PLAN`, `FILL-IN`, `SEO`, `DEPLOY`), the Colab benchmark scripts, the disabled `grasp_teleop.py` stub and the media inbox tooling. `scripts/publish-main.sh` copies dev onto main as one commit. A public summary of the key decisions and lessons is in `docs/research.md`; links to the research now point at the `dev` branch on GitHub. Git history on main still contains the old files (nothing is hidden, only tidied).
+**Conclusion / next:** work on `dev`, publish to main when something is ready.
+
 ## 2026-10-19: Journey page rebuilt as a big-picture story
 
 **Goal:** The owner found `/journey` too messy (44 events on a 5-lane subway map plus day-by-day chapters) and did not want to say what was done every day. Show instead what has been built overall and where we are on the roadmap, about the hand only.

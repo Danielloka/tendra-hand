@@ -2,6 +2,14 @@
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
+  "permissions": {
+    "allow": [
+      "mcp__fusion__fusion_mcp_read",
+      "Bash(ffprobe *)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run lint)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {

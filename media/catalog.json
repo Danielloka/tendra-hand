@@ -255,6 +255,50 @@
       "used_in": [
         "website/content/journey.json"
       ]
+    },
+    {
+      "file": "screenshots/2026-12-04-v1-wallpaper-desktop.png",
+      "type": "screenshot",
+      "date": "2026-12-04",
+      "hand": "v1",
+      "tags": [
+        "v1",
+        "render",
+        "sim",
+        "mujoco",
+        "tendons",
+        "artwork",
+        "wallpaper",
+        "vision"
+      ],
+      "description": "Desktop wallpaper (16:9) made from a MuJoCo render of the V1 hand: the five-finger hand seen from the palm side, fingers gently curled and thumb out, blue tendons visible, with a blue glow behind it on a deep navy background, a faint neural-network constellation and a perspective grid floor. The forearm fades into the dark. Left side text: 'Open-source robotics', 'Tendra Hand', 'Teaching machines to do what human hands do.' and the roadmap Hand > Senses > Skills > Understanding > Home with Hand highlighted; footer 'V1 · 20 joints · 16 servos · tendon-driven · 3D-printed · tendrahand.com'.",
+      "alt": "A white robotic hand with blue tendons glows against a dark blue background next to the title Tendra Hand.",
+      "caption": "Tendra Hand V1: teaching machines to do what human hands do.",
+      "width": 1920,
+      "height": 1080,
+      "used_in": []
+    },
+    {
+      "file": "screenshots/2026-12-04-v1-wallpaper-phone.png",
+      "type": "screenshot",
+      "date": "2026-12-04",
+      "hand": "v1",
+      "tags": [
+        "v1",
+        "render",
+        "sim",
+        "mujoco",
+        "tendons",
+        "artwork",
+        "wallpaper",
+        "vision"
+      ],
+      "description": "Phone wallpaper (portrait, made at 1080x2340, stored at 2000 px tall) of the same V1 hand render: the glowing hand fills the middle, the top is left empty for the lock-screen clock, and the centred text below reads 'Open-source robotics', 'Tendra Hand', 'Teaching machines to do what human hands do.', the roadmap Hand > Senses > Skills > Understanding > Home and 'V1 · 20 joints · tendon-driven · tendrahand.com'.",
+      "alt": "A glowing white robotic hand with blue tendons above the title Tendra Hand, in portrait format.",
+      "caption": "Tendra Hand V1 phone wallpaper.",
+      "width": 923,
+      "height": 2000,
+      "used_in": []
     }
   ]
 }

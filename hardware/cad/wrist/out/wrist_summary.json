@@ -1,0 +1,299 @@
+{
+ "frame": "V1 world (mm); wrist centre W = [-27.5306, 26.25, -12.0236]",
+ "kinematics": {
+  "drive": {
+   "ratio_flex": 1.4033731661618827,
+   "ratio_dev": 3.958813741395134,
+   "transmission_min_deg": 34.09903365070827,
+   "det_sign_changes": 0,
+   "mis_crank_max_deg": 10.128477883738636,
+   "rod_tilt_in_fork_max_deg": 40.81891421336308,
+   "rod_force_per_Nm": 91.49631955206972,
+   "phi_range_deg": [
+    -46.04050591734092,
+    61.702009905732
+   ],
+   "phi_range_right_deg": [
+    -46.04050591734092,
+    57.83622377697328
+   ],
+   "phi_range_left_deg": [
+    -39.83709387804187,
+    61.702009905732
+   ],
+   "swivel_range_deg": [
+    -179.96467468559624,
+    179.98715282281364
+   ],
+   "rod_length": [
+    74.04769340175936,
+    65.32832743283721
+   ],
+   "servo_travel_deg": 259.69182423578553,
+   "flex_cont_Nm": 1.3762389459941424,
+   "flex_peak_Nm": 4.128716837982428,
+   "dev_cont_Nm": 3.8822700777052583,
+   "dev_peak_Nm": 11.646810233115776,
+   "crank_pin_y_max": 32.00996912239496,
+   "crank_pin_z_min": -90.89108233891378
+  },
+  "servos": {
+   "R": {
+    "shaft": [
+     27.208711305964286,
+     -83.98
+    ],
+    "z": [
+     -119.06,
+     -73.83
+    ],
+    "y": [
+     14.843711305964286,
+     39.57371130596429
+    ]
+   },
+   "L": {
+    "shaft": [
+     -25.848711305964287,
+     -81.35
+    ],
+    "z": [
+     -116.42999999999999,
+     -71.19999999999999
+    ],
+    "y": [
+     -38.21371130596429,
+     -13.483711305964286
+    ]
+   }
+  },
+  "bundle": {
+   "min_bend_R": 16.848225996145665,
+   "worst_pose": [
+    52.0,
+    -32.0
+   ],
+   "ring_envelope_half": [
+    10.082561220884571,
+    13.730418747930372
+   ],
+   "ring_opening_half": [
+    11.0,
+    19.0
+   ],
+   "free_length_q0": [
+    81.0,
+    81.0
+   ],
+   "cut_length_add": 7.0
+  },
+  "pinion_stress_MPa_at_stall": 239.42016601562494,
+  "pinion_stress_MPa_at_rated": 79.80672200520831
+ },
+ "valid": {
+  "wrist_ring": true,
+  "palm_flange": true,
+  "dev_lug_B": true,
+  "dev_lug_F": true,
+  "forearm_frame": true,
+  "front_cover": true,
+  "crank_R": true,
+  "crank_L": true,
+  "swivel_R": true,
+  "swivel_L": true,
+  "clamp_plate_1": true,
+  "clamp_plate_2": true,
+  "clamp_plate_3": true,
+  "clamp_plate_4": true,
+  "clamp_plate_5": true,
+  "clamp_plate_6": true,
+  "clamp_lid": true
+ },
+ "mass_g_solid": {
+  "wrist_ring": 7.1,
+  "palm_flange": 10.1,
+  "dev_lug_B": 6.0,
+  "dev_lug_F": 6.0,
+  "forearm_frame": 144.9,
+  "front_cover": 22.6,
+  "crank_R": 5.3,
+  "crank_L": 5.3,
+  "swivel_R": 0.9,
+  "swivel_L": 0.9,
+  "clamp_plate_1": 1.1,
+  "clamp_plate_2": 0.4,
+  "clamp_plate_3": 0.5,
+  "clamp_plate_4": 0.5,
+  "clamp_plate_5": 0.4,
+  "clamp_plate_6": 0.4,
+  "clamp_lid": 0.5
+ },
+ "mass_g_printed_total": 212.9,
+ "forearm_top": {
+  "width": 79.6,
+  "depth": 87.4,
+  "z_range": [
+   -125.5,
+   8.0
+  ],
+  "top_deck_z": [
+   -36.0,
+   -32.0
+  ],
+  "rod_clearances_numpy": {
+   "rod_servo_R": 8.096944266709968,
+   "gimbal_servo_R": 44.81480461871108,
+   "rod_pinion_R": 5.472499471612767,
+   "gimbal_pinion_R": 50.05085461594586,
+   "rod_bulkhead_R": 12.282043834099849,
+   "gimbal_bulkhead_R": 36.37598062198053,
+   "rod_lug_B": 15.808503743678628,
+   "gimbal_lug_B": 11.662499935834731,
+   "rod_servo_L": 29.73415188220449,
+   "gimbal_servo_L": 47.14674776550678,
+   "rod_pinion_L": 32.6862121307908,
+   "gimbal_pinion_L": 49.94267546588521,
+   "rod_bulkhead_L": 12.253559787703484,
+   "gimbal_bulkhead_L": 29.386277673843317,
+   "rod_lug_F": 31.44825061416913,
+   "gimbal_lug_F": 28.508052785018442,
+   "gimbal_top_deck": 2.232740810188176,
+   "rod_gear": 2.0962430749174237,
+   "rod_ring": 1.66065916977941,
+   "gimbal_ring": 6.379999999999992
+  }
+ },
+ "interference": {
+  "-52/-32": [],
+  "-52/+0": [],
+  "-52/+22": [],
+  "-25/-32": [],
+  "-25/+0": [],
+  "-25/+22": [],
+  "+0/-32": [],
+  "+0/+0": [],
+  "+0/+22": [],
+  "+25/-32": [],
+  "+25/+0": [],
+  "+25/+22": [],
+  "+52/-32": [],
+  "+52/+0": [],
+  "+52/+22": []
+ },
+ "interference_clear": true,
+ "stops": {
+  "flex+": {
+   "inside": 0.0,
+   "past": 0.774,
+   "ok": true
+  },
+  "flex-": {
+   "inside": 0.0,
+   "past": 0.774,
+   "ok": true
+  },
+  "dev+": {
+   "inside": 0.0,
+   "past": 0.774,
+   "ok": true
+  },
+  "dev-": {
+   "inside": 0.0,
+   "past": 0.774,
+   "ok": true
+  }
+ },
+ "sanity": {
+  "in_place": [],
+  "pushed_3mm": [
+   [
+    "wrist_ring",
+    "dev_lug_B",
+    252.88
+   ]
+  ],
+  "ok": true
+ },
+ "bundle_gap_to_boxes": {
+  "servo_R": 7.064000556824801,
+  "pinion_R": 14.037579946131881,
+  "bulkhead_R": 2.2496724807318906,
+  "lug_B": 5.3407184525583515,
+  "servo_L": 5.220171978093553,
+  "pinion_L": 12.71150252899518,
+  "bulkhead_L": 2.4458934183907632,
+  "lug_F": 5.3407184525583515
+ },
+ "palm_chassis_checked": true,
+ "print": {
+  "wrist_ring": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "flat, z up: the pin bores run along the layers"
+  },
+  "palm_flange": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "top face (palm side) down: lugs stand up, pin holes horizontal along layers"
+  },
+  "dev_lug_B": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "lying on its outer y face: layers in the XZ plane, pin hole vertical"
+  },
+  "dev_lug_F": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "as dev_lug_B"
+  },
+  "forearm_frame": {
+   "material": "PETG",
+   "orientation": "on its back face (y+ down): all walls vertical"
+  },
+  "front_cover": {
+   "material": "PETG",
+   "orientation": "flat"
+  },
+  "crank_R": {
+   "material": "PA-CF",
+   "orientation": "arm face down (x+), axis vertical: bearing seats round"
+  },
+  "crank_L": {
+   "material": "PA-CF",
+   "orientation": "mirror of crank_R"
+  },
+  "swivel_R": {
+   "material": "PA-CF",
+   "orientation": "a cheek flat on the bed: the clamp screw load runs across the layers' plane"
+  },
+  "swivel_L": {
+   "material": "PA-CF",
+   "orientation": "mirror of swivel_R"
+  },
+  "clamp_plate_1": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_2": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_3": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_4": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_5": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_6": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_lid": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  }
+ },
+ "seconds": 475
+}

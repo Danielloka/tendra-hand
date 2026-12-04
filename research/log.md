@@ -11,6 +11,44 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-04: Slimmer palm and thumb base, stepped sheath sockets, reachable wrist screws
+**Goal:** owner: palm and thumb slimmer, better looking and working; trim the side that sticks out; join the knuckle posts; sheath sockets as a Ø2 bore + Ø1.1 hole with a clean stop; easy to mount on the wrist.
+**Result:** `hardware/cad/palm/`:
+- Sockets: one stepped hole per sheath (Ø2.0 × 6, chamfered mouth, 1.5 mm shoulder, Ø1.1 strand hole). The shoulder is the lower half of the knuckle plate. First try (shoulder under the plate, 2.9 pitch) broke the little finger's R ≥ 15 ribbon (13.7 mm), and per-tube fallback paths clashed. Moving the stop into the plate gave back 2.5 mm, and pitch 2.8 × 2.6 keeps the ribbons parallel: 0 clashes, R_min 15.0.
+- Knuckle posts joined by a flat bar in each gap; little side trimmed from x −79 to −74.5; back 1.5 mm thinner; flat thenar facet instead of the thin slivers round the thumb.
+- Thumb base: 6701 → 6700ZZ, drum flange r 8.6 → 8, housing + idler tail as one prism (octagon 21 across flats), U623 → MR63ZZ idlers. A scan of strand direction / wrap picked 20° / 95° (all routes valid, 4.3 mm to the idlers). Checks: free range 0 mm³, stops 2° past both limits, thumb sweep 0 mm³ (20 poses).
+- Chassis 31.5 → 26.4 cm³ (41 → 34 g), base part 4.1 → 3.7 cm³.
+- Wrist mount: the flange is solid only on its two lug tops, so screws from below are impossible. The 4 × M3 moved onto the lug tops (±19, −7.5/+7); a search found key directions (10–24° tilt) so every screw is driven from the open back with a 2.5 ball-end key; tested.
+**Conclusion / next:** print one knuckle post to tune the bore fit and check the stop; the thumb yoke width (26.5) is set by the V2 metacarpal hub, so port and slim the thumb itself next; MR63 strand radius 3.25 is 6.5 × the strand, watch wear.
+
+## 2026-12-03: Wrist with 2 servos and push rods
+**Goal:** owner: "make the full wrist and how you think it shall work … work in the real world"; chose 2 servos + push rods, scope wrist + drive + forearm top.
+**Result:** `hardware/cad/wrist/`: hollow cardan (dev outer on ±Y, flex inner), 4 mm pins in 624ZZ, 2 × STS3215 → 20/50 T gear (2.5:1) → crank on MR105 → rod with rod ends → swivel gimbal on the palm flange. Flexion 1.38 N·m continuous / 4.13 peak, deviation 3.88 / 11.6; transmission angle ≥ 34.1°, no toggle; free sheath bundle R ≥ 16.8. All parts valid, 15 poses (flex × dev) collision-free incl. the palm chassis (sanity 253 mm³), stops hit 2° past each limit. Forearm top 79.6 × 87.4 mm, frame bottom z −125.5. Lesson: the free sheath bundle sweeps ±19 mm near the joint, so nothing of the forearm may stand above z −32 inside it.
+**Conclusion / next:** pinion stress 239 MPa at stall (brass limit ~250): limit servo torque to 70 % or use a steel pinion; check the rod end's 13° on a real part; print and test the bearing fits; design the lower forearm.
+
+## 2026-12-03: Thumb base built into the palm, rotation strands from the back
+**Goal:** owner: thumb base "way cleaner", `cmc_rot` tendons in from the back side, only the base shown (no thumb).
+**Result:** the separate mount is gone: 2 × 6701ZZ press into a bore in an octagon thenar housing that is part of the palm; stop posts on the palm; one printed spinning base (sleeve, drum, yoke), no cap or screws. The two `cmc_rot` strands leave the drum on the back side, roll over a U623ZZ idler each (inside the housing's tail, 105°) and continue as PTFE sheaths (R ≥ 15, 0 clashes, ≥ 0.8 mm from every finger sheath). Checks (`check_thumb_base.py`, each proven by a forced overlap): no contact over −31…110°, stops 2° past each limit, idlers clear of the lug, the V2 thumb above the base clear of the palm in 20 poses. Chassis 32 cm³.
+**Conclusion / next:** print a bearing test ring to tune `BEAR_FIT`; port the V2 thumb (above the base) into the repo; finish the wrist (`hardware/cad/wrist/`, interrupted by a usage limit).
+
+## 2026-12-03: Compact thumb base (mount + rotating base)
+**Goal:** owner: make the thumb base "way smaller and cleaner", fewer separate parts; only the base (mount + rotating base).
+**Setup:** edited `cloud-claude/2026-11-09-v2-hand-cad/cad/thumb.py` in place (git keeps the original); palm interface numbers in `hardware/cad/palm/params.py`.
+**Result:** 2 × 6704ZZ (20 × 27) → 2 × 6701ZZ (12 × 18): housing Ø31 → Ø23, flange Ø42 → Ø35 (bolts R 18.5 → 14.5), rot-strand socket block moved in under the cheek sweep (w 15.3–23.5 → 10.5–16.5), stop posts as small sectors instead of a full collar. Cap + 3 × M2 screws removed: the lower inner race is pressed on the sleeve and the PTFE neck eyelet (now Ø4) is pressed into the sleeve end. Base parts 21.7 → 13.9 cm³, max radius 25.5 → 19.0 mm. Checks: hard stops 2–4° past every limit (unchanged), 0 of 28 poses collide, strand routing and coupling identical, palm: 0 interference over the thumb sweep, PTFE routes 0 clashes; `cmc_rot` strand wrap 236 → 219°.
+**Conclusion / next:** press-fit inner race means the base comes apart only by pressing; if that's a problem, add a 12 mm circlip groove. Then port the thumb into `hardware/cad/thumb/`.
+
+## 2026-12-03: New palm in CadQuery: sheaths stop right under each finger
+**Goal:** owner's brief: a new palm for the V1 fingers. Tendons run in sheaths from the forearm through the wrist into the palm and stop right under each finger (the knuckle plate's square holes), 1X-like, with a 1X-like thumb from the V2 study, correct sizes, non-organic so it is easy to customise. Owner chose: wrist centre → middle MCP **95 mm**, frame + dorsal cover, palm-side wrist interface only, **CadQuery**.
+**Setup:** `hardware/cad/palm/` (`params.py` = every size, `routing.py` = sheath paths + checks, `palm.py` = CAD → STEP/STL). Finger seats measured from the owner's `hardware/cad/palm.f3d`; thumb and wrist from `cloud-claude/2026-11-09-v2-hand-cad/` (thumb placed by a pure shift anchored on the middle MCP).
+**Result:** chassis 27 cm³ (~35 g PETG; V1's solid palm was 149 cm³) + 4 cm³ cover. Per finger one 2 × 3 socket pocket (2.6 pitch, 1 mm stop shoulder, Ø1.2 strand holes); each finger's six PTFE 1 × 2 sheaths are a ribbon of parallel offset arc–line–arc curves (R ∓ δ) into a 6 × 6 bundle at the wrist; thumb strands in bent 18G steel guides, `cmc_rot` over 2 MR63 idlers in a thenar block. Checks: PTFE R ≥ 15.1 mm, 0 tube clashes (6 pairs touch ≤ 0.43 mm, accepted), thumb sweep (20 poses) and V2 wrist ±50° flex × −30…+20° dev (15 poses) interference-free (each test proven by a forced overlap), V2 thumb still opposes every V1 finger (pads 0.4–2.0 mm, tip pinch 0). 7 tests in `hardware/cad/tests/test_palm_routing.py`; full suite 377 passed.
+**Conclusion / next:** port the thumb out of the study into `hardware/cad/thumb/`, then the wrist (cardan + sheath clamp) and forearm servo bay for the 16-servo layout. Bench-test friction of the thumb guides (122–157°, `cmc_rot` up to 236° incl. idler) and PTFE creep under load before printing the full palm.
+
+## 2026-12-03: Buy HLS3606M servos for a test
+**Goal:** owner decision: buy Feetech HLS3606M servos to close the fingertip-force gap (~3.4 N now vs 45–80 N in leading hands).
+**Setup:** plan from `research/references/hands/README.md` (open question 1) and `research/references/hands/actuators-and-control.md`. HLS3606M: 0.59 N·m at 6 V (2.6× the SCS0009), 1:205 coreless, 12-bit magnetic sensor, current feedback + constant-current (force) mode, 20.6 g, 23 × 12 × 27.5 mm, ~US$30.
+**Result:** buy **1–2 first**, not 6. Test one on the V0 index MCP rig (`index_mcp_flex`) before committing to the 6 high-load V1 joints (4 × `mcp_flex`, `thumb_cmc_flex`, `thumb_cmc_rot` = servo IDs 2, 6, 7, 9, 12, 15).
+**Conclusion / next:** before it can run: new spools for its 25T / 4.95 mm spline (SCS0009: 20T / 3.95 mm), an `HlsServo` `MotorDriver` (HLS memory table, goal current reg 44 at 6.5 mA/unit, protection current reg 28), and preferably its own bus (Feetech advises against mixing HLS and SCS). Check the mounting-ear hole positions and that 0.4 mm line and printed drums survive ~80 N of tendon force. Measure the tendon force the index really needs, then decide on the other 4–5.
+
 ## 2026-12-02: Better Claude Code setup (split CLAUDE.md, hooks)
 **Goal:** owner: research how Claude Code works best and what people add to it, then apply it here.
 **Setup:** web research on common practice (short root CLAUDE.md, hooks for hard rules, skills for repeated workflows, subagents with a fixed model, permission allowlists).

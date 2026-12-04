@@ -1,8 +1,8 @@
 """Tendra V2 concept thumb (study 2026-11-09, thumb designer): CadQuery model, tendon routing, checks.
 
 Kinematics come from thumb_kinematics.py (optimised "roll-pitch" CMC, see reports/02-thumb.md):
-- cmc_rot: axis a1 through the CMC centre P. The base turns on a hollow printed sleeve (OD 20) in two
-  thin-section 6704 bearings held by the fixed `thumb_mount` (bolted into the palm's thenar bay).
+- cmc_rot: axis a1 through the CMC centre P. The base turns on a hollow printed sleeve (OD 12) in two
+  thin-section 6701 bearings (12 x 18 x 4; 6704 before 2026-12-03) held by the fixed `thumb_mount` (bolted into the palm's thenar bay).
 - cmc_flex: axis a2, perpendicular to a1 and THROUGH P (the axes intersect, unlike V1's 5.5 mm offset).
   The metacarpal hub turns on two 3 mm steel stub pins pressed into the base's cheeks.
 - mcp_flex (axis a3) and ip (axis a4): 2 mm steel stub pins in the parent's fork cheeks.
@@ -59,10 +59,13 @@ PLATE_Z = (-12.6, -HUB_CMC_R - 0.3)  # base plate under the hub
 DRUM_ROT_Z = (-17.2, -12.6)  # rot drum disc (its bottom face bears on the upper bearing's inner race)
 ROT_GROOVE_Z = {"flex": -16.0, "ext": -14.2}
 ROT_DRUM_FLANGE = 8.6
-BEARING = {"name": "6704ZZ", "id": 20.0, "od": 27.0, "w": 4.0}  # thin-section, 2 back to back
+# Compact CMC base (2026-12-03, owner: "way smaller, cleaner, fewer parts"): 2 x 6701ZZ (12 x 18 x 4) instead of
+# 2 x 6704ZZ (20 x 27 x 4). The strands only need the neck eyelet on the axis, so a 12 mm sleeve is enough.
+BEARING = {"name": "6701ZZ", "id": 12.0, "od": 18.0, "w": 4.0}  # thin-section, 2 back to back
 BEAR_TOP_Z, BEAR_BOT_Z = (-21.2, -17.2), (-25.4, -21.4)
 SLEEVE_Z = (-25.4, -17.2)  # printed journal sleeve of the base (OD 20) in the bearings
-CAP_Z = (-26.6, -25.4)  # base cap: holds the lower inner race, carries the top neck eyelet
+CAP_Z = (-26.6, -25.4)  # sleeve end below the lower bearing (no separate cap: the lower inner race is pressed on)
+SLEEVE_BORE_R = 2.0  # neck eyelet seat (PTFE, OD 4) at the sleeve's lower end; strand bores above it
 NECK_Z = -26.0  # top neck (PTFE eyelet, 1.6 mm hole) on the rot axis, turns with the base
 NECK_R = 0.36  # strand offsets inside the neck (fix round: hole 1.6 -> 1.2, six 0.36 strands)
 NECK_HOLE_R = 0.6
@@ -79,13 +82,14 @@ EXIT_L = 4.0  # spinneret -> where the routed path starts (inside the mount)
 SHEATH_END_Z = -31.5  # fix round: PTFE spinneret plate (hex r 2.3) here; the 6 sheaths start below it along g
 BUNDLE_R = 3.4  # fix round: spinneret hex radius (was 2.3); with HEX_ROT the sheaths leaving along g are >= 2.1 apart
 MOUNT_Z = (-37.0, -17.2)
-MOUNT_OD = 31.0
-FLANGE_Z, FLANGE_OD, BOLT_R = (-30.0, -27.0), 42.0, 18.5
+MOUNT_OD = 23.0  # 18 bearing + 2.5 wall
+FLANGE_Z, FLANGE_OD, BOLT_R = (-30.0, -27.0), 35.0, 14.5  # M3 head (5.5) clears the housing
 SPIN_ANG = {"cmc_flex_ext": 0, "ip_ext": 60, "ip_flex": 120, "cmc_flex_flex": 180, "mcp_flex": 240,
             "mcp_ext": 300}
-ROT_SOCKET_W = (15.3, 23.5)  # rot strand sheath sockets along w (strand exit direction)
-POST_R = (15.6, 18.6)
-LUG_R = (10.0, 18.0)
+ROT_SOCKET_W = (10.5, 16.5)  # rot strand sheath sockets along w (strand exit direction), under the cheek sweep
+SOCKET_TOP = -12.9  # top of the rot socket block: below the cheeks (z >= -12.6) so it can sit inside their sweep
+POST_R = (15.4, 17.4)  # stop posts just outside the cheek sweep (r 15.0)
+LUG_R = (10.0, 17.2)
 LUG_Z = (-12.4, -10.1)
 LUG_HALF = 7.0  # deg
 STOP_TOP = -10.5
@@ -607,11 +611,14 @@ def make_mount():
     for end, sgn in ((rng[1], +1), (rng[0], -1)):
         a = lug_rest + end + sgn * (LUG_HALF + post_half)
         s = s.fuse(sector_z(POST_R[0] - 0.5, POST_R[1], MOUNT_Z[1] - 4.0, STOP_TOP, a - post_half, a + post_half))
-    s = s.fuse(ring_z(MOUNT_OD / 2 - 1, POST_R[1], MOUNT_Z[1] - 4.0, MOUNT_Z[1]))
-    blk = box(ROT_SOCKET_W[0], ROT_SOCKET_W[1], -10.0, 10.0, MOUNT_Z[1] - 4.0, STOP_TOP)
+    for end, sgn in ((rng[1], +1), (rng[0], -1)):  # foot under each post, from the housing wall
+        a = lug_rest + end + sgn * (LUG_HALF + post_half)
+        s = s.fuse(sector_z(MOUNT_OD / 2 - 1, POST_R[1], MOUNT_Z[1] - 4.0, MOUNT_Z[1], a - 2 * post_half,
+                            a + 2 * post_half))
+    blk = box(MOUNT_OD / 2 - 1, ROT_SOCKET_W[1], -9.5, 9.5, MOUNT_Z[1] - 4.0, SOCKET_TOP)
     s = s.fuse(blk.rotate(V(0, 0, 0), V(0, 0, 1), W_ANG))
     tools = [cyl_z(BEARING["od"] / 2, BEAR_BOT_Z[0], MOUNT_Z[1] + 1),  # bearing seat (shoulder below)
-             cyl_z(BEARING["od"] / 2 - 1.5, CAP_Z[0] - 0.4, BEAR_BOT_Z[0] + 0.01),  # room for the base cap
+             cyl_z(BEARING["id"] / 2 + 0.6, CAP_Z[0] - 0.4, BEAR_BOT_Z[0] + 0.01),  # sleeve end (shoulder 2.4)
              cyl_z(BUNDLE_R + 0.7, SHEATH_END_Z, CAP_Z[0] - 0.39)]  # strand fan from the sheath ends to the neck
     for b in range(3):
         a = np.radians(W_ANG + 180 + (b - 1) * 100)
@@ -625,19 +632,14 @@ def make_mount():
         else:  # the bore continues beyond 'exit' along the routed path (cut by the integrator's palm module)
             tools.append(cyl_ab(e + 0.5 * K.unit(e - k), k, P.SHEATH_BORE / 2))
     # clear the base drum and the rot strands' path inside the block radius
-    tools.append(cyl_z(ROT_SOCKET_W[0], MOUNT_Z[1], STOP_TOP + 1))
+    tools.append(cyl_z(ROT_DRUM_FLANGE + 0.6, MOUNT_Z[1], STOP_TOP + 1))
     s = cut(s, *tools)
     return place(s, C)
 
 
-def make_cap():
-    """Screw-on cap under the base sleeve (3 x M2 into the sleeve): clamps the lower inner race."""
-    return place(cut(cyl_z(BEARING["id"] / 2 + 1.0, *CAP_Z), cyl_z(3.05, CAP_Z[0] - 1, CAP_Z[1] + 1)), J0["C"])
-
-
 def make_neck():
-    """PTFE eyelet on the rot axis (all 6 strands pass its 1.6 mm hole), pressed into the cap."""
-    return place(cut(cyl_z(3.0, *CAP_Z), cyl_z(NECK_HOLE_R, CAP_Z[0] - 1, CAP_Z[1] + 1)), J0["C"])
+    """PTFE eyelet on the rot axis (all 6 strands pass its 1.2 mm hole), pressed into the base sleeve's end."""
+    return place(cut(cyl_z(SLEEVE_BORE_R, *CAP_Z), cyl_z(NECK_HOLE_R, CAP_Z[0] - 1, CAP_Z[1] + 1)), J0["C"])
 
 
 def make_bearing(z):
@@ -646,7 +648,7 @@ def make_bearing(z):
 
 def make_base():
     C = J0["C"]
-    s = fuse(cyl_z(BEARING["id"] / 2, SLEEVE_Z[0], DRUM_ROT_Z[0] + 0.01), cyl_z(ROT_DRUM_FLANGE, *DRUM_ROT_Z),
+    s = fuse(cyl_z(BEARING["id"] / 2, CAP_Z[0], DRUM_ROT_Z[0] + 0.01), cyl_z(ROT_DRUM_FLANGE, *DRUM_ROT_Z),
              cyl_z(10.5, PLATE_Z[0], PLATE_Z[1]))
     for sgn in (+1, -1):
         x0, x1 = (CHEEK_CMC[0], CHEEK_CMC[1]) if sgn > 0 else (-CHEEK_CMC[1], -CHEEK_CMC[0])
@@ -654,10 +656,8 @@ def make_base():
     s = fuse(s, box(-CHEEK_CMC[1], CHEEK_CMC[1], -7.0, 7.0, PLATE_Z[0], PLATE_Z[1]))
     lug_a = W_ANG + 180.0 - ROT_MID
     s = s.fuse(sector_z(LUG_R[0], LUG_R[1], LUG_Z[0], LUG_Z[1], lug_a - LUG_HALF, lug_a + LUG_HALF))
-    tools = [cyl_z(4.0, SLEEVE_Z[0] - 0.01, PLATE_Z[1] + 0.01)]
-    for k in range(3):  # cap screws M2
-        a = np.radians(30 + 120 * k)
-        tools.append(cyl_z(0.8, SLEEVE_Z[0] - 0.01, SLEEVE_Z[0] + 6, 7.0 * np.cos(a), 7.0 * np.sin(a)))
+    tools = [cyl_z(SLEEVE_BORE_R, CAP_Z[0] - 0.01, CAP_Z[1]),  # neck eyelet seat (press fit)
+             cyl_z(1.2, CAP_Z[1] - 0.01, PLATE_Z[0] + 0.01)]  # strand passage up to the strand bores
     for side in ("flex", "ext"):
         z = ROT_GROOVE_Z[side]
         tools.append(ring_z(GROOVE_FLOOR, ROT_DRUM_FLANGE + 1, z - 0.5, z + 0.5))
@@ -888,7 +888,7 @@ def make_stubs():
 def rest_parts():
     t0 = time.time()
     parts = {"thumb_mount": make_mount(), "bearing_top": make_bearing(BEAR_TOP_Z),
-             "bearing_bottom": make_bearing(BEAR_BOT_Z), "base_cap": make_cap(), "neck_top": make_neck(),
+             "bearing_bottom": make_bearing(BEAR_BOT_Z), "neck_top": make_neck(),
              "thumb_base": make_base()}
     mc, pins_c = make_metacarpal()
     parts["thumb_metacarpal"] = mc
@@ -907,15 +907,15 @@ def rest_parts():
 
 
 PART_BODY = {"thumb_mount": "mount", "bearing_top": "mount", "bearing_bottom": "mount",
-             "base_cap": "base", "neck_top": "base", "thumb_base": "base",
+             "neck_top": "base", "thumb_base": "base",
              "pin_cmc_a": "base", "pin_cmc_b": "base", "thumb_metacarpal": "metacarpal", "thenar_pad": "metacarpal",
              "nip_cmc_a": "metacarpal", "nip_cmc_b": "metacarpal", "pin_mcp_a": "metacarpal", "pin_mcp_b": "metacarpal",
              "thumb_proximal": "proximal", "nip_mcp_a": "proximal", "nip_mcp_b": "proximal", "pin_ip_a": "proximal",
              "pin_ip_b": "proximal", "thumb_distal": "distal", "thumb_pad": "distal"}
 MATERIAL = {"thumb_mount": "PETG", "thumb_base": "PETG", "thumb_metacarpal": "PETG", "thumb_proximal": "PETG",
             "thumb_distal": "PETG", "thumb_pad": "TPU 95A (or cast silicone A30)", "thenar_pad": "TPU 95A",
-            "bearing_top": "6704ZZ 20x27x4", "bearing_bottom": "6704ZZ 20x27x4", "base_cap": "PETG, 3 x M2x6",
-            "neck_top": "PTFE eyelet (6 mm rod, 1.6 mm hole, both ends rounded R0.8)",
+            "bearing_top": "6701ZZ 12x18x4", "bearing_bottom": "6701ZZ 12x18x4 (inner race pressed on the sleeve)",
+            "neck_top": "PTFE eyelet (4 mm rod, 1.2 mm hole, ends rounded R0.4), pressed into the sleeve end",
             "pin_cmc_a": "steel dowel 3 mm", "pin_cmc_b": "steel dowel 3 mm", "nip_cmc_a": "steel pin 1 mm",
             "nip_cmc_b": "steel pin 1 mm", "nip_mcp_a": "steel pin 1 mm", "nip_mcp_b": "steel pin 1 mm",
             "pin_mcp_a": "steel dowel 2 mm", "pin_mcp_b": "steel dowel 2 mm", "pin_ip_a": "steel dowel 2 mm",
@@ -983,7 +983,7 @@ def interface():
         "mount": {"part": "thumb_mount", "bore_axis_point": o.tolist(), "bore_axis": z.tolist(),
                   "housing": {"od": MOUNT_OD, "z_local": MOUNT_Z, "frame": "C (origin P, z = cmc_rot axis)"},
                   "flange": {"od": FLANGE_OD, "z_local": FLANGE_Z}, "bolts": bolts,
-                  "bearings": f"2 x {BEARING['name']} (20 x 27 x 4)"},
+                  "bearings": f"2 x {BEARING['name']} ({BEARING['id']:g} x {BEARING['od']:g} x {BEARING['w']:g})"},
         "rest_pose_note": "q = 0: thumb straight (MCP, IP 0), standing out in front of the thenar in a C-ready "
                           "posture; out-of-the-way 'flat' pose = " + str(DESIGN_JSON["eval"]["flat"]["q_thumb"]),
         "cmc_centre": o.tolist(),
@@ -997,7 +997,7 @@ def interface():
 IGNORE = [("pin_cmc_*", "thumb_base"), ("pin_cmc_*", "thumb_metacarpal"), ("nip_cmc_*", "thumb_metacarpal"),
           ("pin_mcp_*", "thumb_metacarpal"), ("pin_mcp_*", "thumb_proximal"), ("nip_mcp_*", "thumb_proximal"),
           ("pin_ip_*", "thumb_proximal"), ("pin_ip_*", "thumb_distal"), ("bearing_*", "thumb_base"),
-          ("bearing_*", "thumb_mount"), ("neck_top", "base_cap"), ("thumb_pad", "thumb_distal"),
+          ("bearing_*", "thumb_mount"), ("neck_top", "thumb_base"), ("thumb_pad", "thumb_distal"),
           ("thenar_pad", "thumb_metacarpal")]
 
 
@@ -1089,7 +1089,7 @@ def stop_check(step=2.0, beyond=30.0):
     A good hard stop touches 0-6 deg past the soft limit."""
     from tools.checks import interference
     out = {}
-    groups = {"cmc_rot": (["thumb_mount"], ["thumb_base", "base_cap"]),
+    groups = {"cmc_rot": (["thumb_mount"], ["thumb_base"]),
               "cmc_flex": (["thumb_base"], ["thumb_metacarpal", "thenar_pad"]),
               "mcp_flex": (["thumb_metacarpal"], ["thumb_proximal"]),
               "ip": (["thumb_proximal"], ["thumb_distal", "thumb_pad"])}

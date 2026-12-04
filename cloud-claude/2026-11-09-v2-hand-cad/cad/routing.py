@@ -228,9 +228,9 @@ def obstacles():
         for r in np.arange(0, 15.1, 1.5):
             for t in np.linspace(0, 2 * np.pi, max(6, int(r * 4)), endpoint=False):
                 zone.append(o + cz * zc + r * (np.cos(t) * cx + np.sin(t) * cy))
-    # real swept volume of the rotating base (base + cap + neck) over the cmc_rot range (the convex hull is too fat)
+    # real swept volume of the rotating base (base + neck) over the cmc_rot range (the convex hull is too fat)
     sweep = []
-    for part in ("thumb_base", "base_cap", "neck_top"):
+    for part in ("thumb_base", "neck_top"):
         vb, fb = tessellate(rp[part], 0.2, 0.3)
         vox = trimesh.Trimesh(vb, fb).voxelized(1.0).fill().points
         for ang in np.linspace(thumb.RANGES["cmc_rot"][0], thumb.RANGES["cmc_rot"][1], 15):

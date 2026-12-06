@@ -129,6 +129,35 @@ Power the servos from their own supply (SCS0009: 4–7.4 V). 16 servos under loa
 4. Calibrate scale: send `M i 1000`, measure the joint angle (in degrees), then `K i <1000 / angle_in_rad>`. Write the value down (it'll go into `config.h`).
 5. Only then use `J i q` / `P ...` with real angles.
 
+## Tactile bench (env `tactile_bench`)
+
+Reads **MLX90393** magnetometer chips (the sensing fingertip: 4 pad chips 0x0C-0x0F + tip 0x10, or 1-2 breakouts; Adafruit 4022 ships at **0x18**) over I2C and streams them to the PC. It has its own `main` (`src/tactile/`), **drives no motor or other output**, and nothing streams until you send `start`. Build: `pio run -e tactile_bench` (flash only with the motor boards unplugged, see pins).
+
+- **Pins:** I2C `Wire`: SDA GPIO 8, SCL GPIO 9, 400 kHz; GPIO 10/11 are reserved for `Wire1` but **Wire1 is not used yet**; 3V3 pull-ups (2.2 k) on the finger side. Free on `hand_v1_servo` (uses only 17/18). **Clashes with V0** (steppers use 8-11; V0 leaves only GPIO 3 and 44 free), so unplug the ULN2003 boards. As a backup, boot parks every V0 motor pin LOW first (like the motor firmware), then checks SDA/SCL with pull-ups: if either reads LOW (a ULN2003 input or a stuck bus) it prints `ERR SDA/SCL pulled low ...`, drives both LOW, does not start I2C and only answers `info`, `stats` and `stop`. GPIO 17/18 (the V1 servo UART) are only set to pulled-down inputs, never driven. On pins with an ADC (GPIO 1-10) the check measures the voltage and refuses below 2.9 V, because the fingertip's pull-ups lift a ULN2003 input to about 2.4 V. A refused board still answers `info`, `stats` and `stop`. **Power the servo bus (V1) off before flashing `tactile_bench`.** Change with `-DTACTILE_SDA=..`.
+- **Chips:** auto-detected at boot (`0x0C-0x1B`), optional TCA9548A mux at 0x70 (`mux on`, then `scan`; 8 channels). Up to 32 chips.
+- **Modes:** `burst` (default: chips convert by themselves, a scan is just the reads; chip limit ~490 Hz at DIG_FILT 2, bus limit ~650 Hz for 5 chips) and `single` (SM to all, one wait, read all: fresh samples, ~260 Hz for 5 chips).
+- **Settings:** (OSR/DIG_FILT pairs the datasheet forbids, (0,0), (1,0), (0,1), are rejected) `GAIN_SEL 0`, `RES 0`, `OSR 0`, `DIG_FILT 2` (range +-24.6 mT XY, +-39.6 mT Z; recommended by the magnet study). RES 2/3 are refused (offset-binary data not decoded).
+
+Text commands (one per line, replies start with `OK` or `ERR`, detail lines with `#`):
+
+| Command | Meaning |
+|---|---|
+| `info` | version, pins, chips, mode, settings |
+| `scan` | stop streaming, re-detect chips (`mux on` / `mux off` first for the mux) |
+| `addrs 0c 0d ...` | scan only these hex addresses 08..77 (no mux) |
+| `start [hz]` | stream at `hz` (0 = as fast as possible, or 1..2000; anything else is rejected) |
+| `stop` | stop streaming |
+| `mode bin` / `text` / `burst` / `single` | output format / chip mode |
+| `set gain 0-7`, `set res 0-1`, `set osr 0-3`, `set filt 0-7` | chip settings (all chips) |
+| `recover` | free a stuck I2C bus (9 SCL pulses + STOP), restart chips; also done automatically (max once a second) when every chip fails |
+| `stats` | frames, achieved Hz, overruns, dropped frames (USB buffer full), bus recoveries, longest scan, per-chip counters (`not_ready` = polled faster than the chip converts) |
+
+Output: **binary frames** (default) or, with `mode text`, one line per scan: `S <seq> <t_us> | <addr> <x> <y> <z> | ...` in microtesla, plus `# <hz> Hz` once a second. The achieved rate is in `stats` and in the text mode.
+
+Binary frame, little endian: `A5 5A` sync, version (1), n chips, seq u32, t_us u32 (wraps at 71 min), cfg0 = `GAIN<<4 | RES`, cfg1 = `FILT<<2 | OSR`, then per chip 9 bytes `mux_ch (0xFF = none), addr, status, x i16, y i16, z i16` (raw ADC counts; status = MLX90393 status byte with bit 7 = our "read failed" flag), then CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over everything after the sync. Raw counts are sent (not microtesla) so a frame stays small (61 bytes for 5 chips = ~18 kB/s at 300 Hz) and the PC applies the sensitivity table for the gain/res in the header. Format source: `src/tactile/tactile_frame.h`; PC side: `software/tendra/tactile.py`.
+
+PC bench test: `uv run python -m tendra.tactile --port COMx --hz 200 --plot --log run.npz` (keep the tip free for the first second: it sets the baseline). `--fake` runs the same without hardware. The frame test on the PC is `test/host/test_tactile_frame.cpp` (prints the golden frame the Python tests compare against).
+
 ## Host tests
 
 Run from `firmware/` (a throwaway C++ compiler from the `ziglang` Python package, no install needed):

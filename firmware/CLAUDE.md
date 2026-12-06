@@ -45,6 +45,10 @@ The mapping and the joint directions were confirmed by the owner in the MuJoCo v
 - Servo order and joint list: root `CLAUDE.md` → "Hardware at a glance"; source `include/config_v1.h`. `RealHand` refuses the old 20-servo 0.3.x.
 - Joint names and limits in `config.h` / `config_v1.h` must match `software/tendra/joints.py` (tests check it): change both together.
 
+## Tactile bench firmware (env `tactile_bench`, 0.2.0)
+
+- MLX90393 fingertip chips over I2C (Wire GPIO 8/9, Wire1 10/11, 400 kHz), own `main` in `src/tactile/`, no motor pins (the two other envs exclude that folder). **Clashes with V0's pins (8-11): unplug the ULN2003 boards** (boot parks all V0 pins LOW, except GPIO 17/18 = pulled-down inputs because they are the V1 servo UART, and refuses to start I2C if SDA/SCL read LOW or below 2.9 V). Wire1 (10/11) is reserved, not used. Power the servo bus off before flashing it. Text commands + binary CRC frames; protocol and bench run: `firmware/README.md` ("Tactile bench"), PC side `tendra.tactile`.
+
 ## Serial link
 
 Native USB CDC. The baud rate setting is ignored for native USB (it always runs at USB speed), but keep it at 921600 for tools that need a value.

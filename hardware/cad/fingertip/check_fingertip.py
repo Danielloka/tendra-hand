@@ -1,0 +1,484 @@
+"""Checks for the sensing fingertip (builds the model fresh from params.py, then measures it).
+
+Run (about 2-4 min):
+    uv run --no-project --with cadquery --with numpy python hardware/cad/fingertip/check_fingertip.py
+Writes hardware/cad/fingertip/out/checks.json and prints a report. Exit code 1 if a hard check fails.
+
+What it checks:
+ 1. interference between every pair of parts (core, boards, chips, caps, flex, magnets, shell, soft, nail,
+    screws, brass tube), and between the mould parts and the casts
+ 2. printed walls around the core's holes (>= MIN_WALL), and the core's narrowest cross-section
+ 3. magnets on their chip axes (lateral offset <= 0.1) and the real magnet -> chip gap
+ 4. DIP sweep vs the middle phalanx: rigid overlap must be 0 inside the joint's mechanical range; silicone
+    overlap <= 0.3 mm is reported as acceptable
+ 5. wire length change over the sweep
+ 6. skin thickness over the whole outer surface (>= SKIN_MIN), flange thickness and clamp area
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from cadquery import Vector
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import fingertip as F  # noqa: E402
+
+G, P = F.G, F.P
+TOL_VOL = 0.01  # mm3: below this an intersection counts as touching
+FAILS: list[str] = []
+REPORT: dict = {}
+
+
+def dist(a, b) -> float:
+    d = BRepExtrema_DistShapeShape(a.wrapped, b.wrapped)
+    d.Perform()
+    return float(d.Value())
+
+
+def vol(a, b) -> tuple[float, object]:
+    i = a.intersect(b)
+    return float(i.Volume()), i
+
+
+def check(ok: bool, msg: str) -> str:
+    if not ok:
+        FAILS.append(msg)
+    return ("PASS " if ok else "FAIL ") + msg
+
+
+def compound(shapes):
+    import cadquery as cq
+
+    return cq.Compound.makeCompound(list(shapes))
+
+
+# --------------------------------------------------------------------------------------------------
+# 1. interference
+# --------------------------------------------------------------------------------------------------
+
+
+def check_interference(parts: dict) -> None:
+    names = [
+        "core",
+        "env_pad_board",
+        "env_tip_board",
+        "env_chips",
+        "env_caps",
+        "env_flex",
+        "env_tail",
+        "env_magnets",
+        "skin_shell",
+        "skin_soft",
+        "nail",
+        "env_board_screw",
+        "env_nail_screws",
+        "env_brass_tube",
+    ]
+    print(
+        "\n1. Interference between parts (mm3; screws are modelled at their pilot / core diameter)"
+    )
+    worst = []
+    for a, b in itertools.combinations(names, 2):
+        v, _ = vol(parts[a], parts[b])
+        if v > TOL_VOL:
+            worst.append((v, a, b))
+    REPORT["interference"] = [dict(a=a, b=b, mm3=round(v, 4)) for v, a, b in worst]
+    print(
+        "  "
+        + check(
+            not worst,
+            f"{len(names)} parts, {len(names) * (len(names) - 1) // 2} pairs: "
+            + ("no overlaps" if not worst else ", ".join(f"{a}/{b} {v:.3f}" for v, a, b in worst)),
+        )
+    )
+    # moulds vs casts
+    mp = ["mould_pad_half", "mould_back_half"]
+    pairs = [(m, c) for m in mp for c in ("skin_shell", "skin_soft")]
+    pairs += [("mould_pad_half", "mould_back_half")]
+    pairs += [("mould_insert_cast1", x) for x in (*mp, "skin_shell")]
+    pairs += [
+        ("mould_dummy_core_cast2", x) for x in (*mp, "skin_shell", "skin_soft", "env_magnets")
+    ]
+    bad = []
+    for a, b in pairs:
+        v, _ = vol(parts[a], parts[b])
+        if v > TOL_VOL:
+            bad.append((v, a, b))
+    REPORT["mould_interference"] = [dict(a=a, b=b, mm3=round(v, 4)) for v, a, b in bad]
+    print(
+        "  "
+        + check(
+            not bad,
+            f"moulds vs casts, {len(pairs)} pairs: "
+            + ("no overlaps" if not bad else ", ".join(f"{a}/{b} {v:.3f}" for v, a, b in bad)),
+        )
+    )
+    # the cavity is completely filled by shell + insert (cast 1) and shell + soft + magnets + dummy (cast 2)
+    cap_env = REPORT_EXTRA["cap_env"]
+    fills = {
+        "cast 1": [parts["skin_shell"], parts["mould_insert_cast1"], parts["mould_back_half"]],
+        "cast 2": [
+            parts["skin_shell"],
+            parts["skin_soft"],
+            parts["env_magnets"],
+            parts["mould_dummy_core_cast2"],
+            parts["mould_back_half"],
+            REPORT_EXTRA["channels"],
+        ],
+    }
+    for name, fill in fills.items():
+        miss = cap_env
+        for f in fill:
+            miss = miss.cut(f)
+        m = float(miss.Volume())
+        REPORT[f"{name.replace(' ', '')}_unfilled_mm3"] = round(m, 3)
+        print("  " + check(m < 1.0, f"{name}: cavity {cap_env.Volume():.0f} mm3, unfilled {m:.2f} mm3 "
+                           "(pour / vent holes excluded)"))
+
+
+REPORT_EXTRA: dict = {}
+
+# --------------------------------------------------------------------------------------------------
+# 2. walls
+# --------------------------------------------------------------------------------------------------
+
+
+def face_points(f, n=3):
+    """A few points that really lie on a (trimmed) face: centroids of its first mesh triangles."""
+    v, t = f.tessellate(0.01, 0.2)
+    pts = []
+    for tri in t[: max(1, len(t))][:: max(1, len(t) // n)][:n]:
+        a, b, c = (v[k] for k in tri)
+        pts.append(((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3))
+    return pts
+
+
+def on_shape(f, shape_faces, tol=0.02) -> bool:
+    import cadquery as cq
+
+    pts = face_points(f)
+    return bool(pts) and all(dist(cq.Vertex.makeVertex(*p), shape_faces) < tol for p in pts)
+
+
+def check_walls(core, tools: dict) -> None:
+    """Each group of holes we cut (conduit = wire channel + turn cavity + tube bore; pilots) vs every face of the
+    core that is not part of that group and does not touch it (touching faces = the hole's own opening)."""
+    print(f"\n2. Printed walls around the core's holes (min {P.MIN_WALL} mm)")
+    tool_faces = {k: compound(v.Faces()) for k, v in tools.items()}
+    groups: dict[str, list] = {k: [] for k in tools}
+    for f in core.Faces():
+        for k, tf in tool_faces.items():
+            if on_shape(f, tf):
+                groups[k].append(f)
+                break
+    res = {}
+    all_faces = core.Faces()
+    for k, hole in groups.items():
+        if not hole:
+            res[k] = None
+            continue
+        # the wire channel opens into the service pocket: one cavity, so neither counts as the other's wall
+        joined = {"conduit": "tail_pocket", "tail_pocket": "conduit"}.get(k)
+        edges = {e.hashCode() for f in hole for e in f.Edges()}
+        ids = {f.hashCode() for f in hole} | {f.hashCode() for f in groups.get(joined, [])}
+        others = [
+            f
+            for f in all_faces
+            if f.hashCode() not in ids and not any(e.hashCode() in edges for e in f.Edges())
+        ]
+        d = BRepExtrema_DistShapeShape(compound(hole).wrapped, compound(others).wrapped)
+        d.Perform()
+        w = float(d.Value())
+        q = d.PointOnShape1(1)
+        res[k] = dict(mm=round(w, 3), at=[round(q.X(), 2), round(q.Y(), 2), round(q.Z(), 2)])
+        # the conduit crosses the reference hub (z < Z_KEEP): its 5 mm tongue also holds a tendon slot, so the
+        # limit there is 0.8 (2 perimeters); everything else gets MIN_WALL
+        lim = 0.8 if k == "conduit" else P.MIN_WALL
+        print("  " + check(w >= lim - 1e-3, f"{k}: {w:.2f} mm at ({q.X():.1f}, {q.Y():.1f}, {q.Z():.1f})"
+                           + (" (hub; limit 0.8)" if lim < P.MIN_WALL else "")))
+    REPORT["walls"] = res
+    # core thickness behind the pad and tip pockets, and the narrowest cross-section up to the fold corner
+    areas = []
+    for z in np.arange(P.Z_KEEP, float(G.QB[1]) + 0.01, 0.5):
+        s = core.intersect(F.box(-F.XB, F.XB, -F.XB, F.BIG, z, z + 0.02))
+        areas.append((float(s.Volume() / 0.02), float(z)))
+    a_min = min(areas)
+    tip_t = float(np.dot(G.NAIL_EDGE - G.STEP_P, G.N_TIP))
+    REPORT["core_min_section"] = dict(mm2=round(a_min[0], 1), at_z=a_min[1], step_wall_height_mm=round(tip_t, 2))
+    print("  " + check(a_min[0] >= 60, f"core bridge: narrowest section between the hub and the fold {a_min[0]:.0f} mm2 "
+                       f"at z {a_min[1]:.1f} (reference neck z 0.5..5: ~70 mm2)"))
+
+
+# --------------------------------------------------------------------------------------------------
+# 3. magnets over chips
+# --------------------------------------------------------------------------------------------------
+
+
+def check_taxels(env) -> None:
+    print("\n3. Magnets over their chips")
+    rows = []
+    for t, m, c in zip(G.taxels(), env["magnet_list"], env["chip_list"]):
+        cm, cc = m.Center(), c.Center()
+        off = np.array([cm.x - cc.x, cm.y - cc.y, cm.z - cc.z])
+        lat = float(np.linalg.norm(off - np.dot(off, t.normal) * t.normal))
+        gap = dist(m, c)
+        rows.append(
+            dict(taxel=t.name, lateral_mm=round(lat, 4), gap_mm=round(gap, 4), polarity=t.polarity)
+        )
+        print(
+            "  "
+            + check(
+                lat <= 0.1 and abs(gap - P.SOFT_GAP) < 0.01,
+                f"{t.name:11s} lateral offset {lat:.3f} mm, magnet->chip gap {gap:.3f} mm (param {P.SOFT_GAP})",
+            )
+        )
+    REPORT["taxels"] = rows
+
+
+# --------------------------------------------------------------------------------------------------
+# 4. DIP sweep
+# --------------------------------------------------------------------------------------------------
+
+
+def pen_depth(inter, mid_faces) -> float:
+    """Max distance of the intersection's vertices from the middle's surface (= how deep we go in)."""
+    best = 0.0
+    for v in inter.Vertices():
+        best = max(best, dist(v, mid_faces))
+    return best
+
+
+def check_sweep(parts, extra) -> None:
+    print(
+        f"\n4. DIP sweep vs the middle phalanx (flexion +, {P.SWEEP_DEG[0]}..{P.SWEEP_DEG[-1]} deg; "
+        f"mechanical stops of the reference pair {P.DIP_STOPS_DEG[0]:.0f}..{P.DIP_STOPS_DEG[1]:.0f} deg)"
+    )
+    mid = extra["mid"]
+    mid_faces = compound(mid.Faces())
+    groups = {
+        "reference distal": extra["dist"],
+        "core": parts["core"],
+        "nail": parts["nail"],
+        "skin": parts["skin_shell"].fuse(parts["skin_soft"]),
+    }
+    o = Vector(0, 0, 0)
+    ax = Vector(1, 0, 0)
+    rows = []
+    print("  angle | reference | core      | nail      | skin (depth)")
+    worst_rigid_in, worst_skin_in = 0.0, 0.0
+    for a in P.SWEEP_DEG:
+        r = {"deg": a}
+        for k, s in groups.items():
+            v, i = vol(s.rotate(o, ax, a), mid)
+            r[k] = round(v, 3)
+            if k == "skin" and v > TOL_VOL:
+                r["skin_depth"] = round(pen_depth(i, mid_faces), 3)
+        rows.append(r)
+        inside = P.DIP_STOPS_DEG[0] <= a <= P.DIP_STOPS_DEG[1]
+        if inside:
+            worst_rigid_in = max(worst_rigid_in, r["core"], r["nail"])
+            worst_skin_in = max(worst_skin_in, r.get("skin_depth", 0.0))
+        print(
+            f"  {a:5.0f} | {r['reference distal']:9.3f} | {r['core']:9.3f} | {r['nail']:9.3f} | "
+            f"{r['skin']:7.3f} ({r.get('skin_depth', 0):.2f})"
+            + ("" if inside else "   <- outside the stops")
+        )
+    REPORT["sweep"] = rows
+    print(
+        "  "
+        + check(
+            worst_rigid_in <= TOL_VOL,
+            f"rigid parts inside the stops: max overlap {worst_rigid_in:.3f} mm3 (touch <= {TOL_VOL})",
+        )
+    )
+    print(
+        "  "
+        + check(
+            worst_skin_in <= 0.3,
+            f"silicone inside the stops: max depth {worst_skin_in:.2f} mm (<= 0.3 ok)",
+        )
+    )
+    out_rows = [r for r in rows if not P.DIP_STOPS_DEG[0] <= r["deg"] <= P.DIP_STOPS_DEG[1]]
+    worse = [r["deg"] for r in out_rows if r["core"] > r["reference distal"] + 0.05]
+    print(
+        "  "
+        + check(
+            not worse,
+            "outside the stops the core never overlaps more than the reference part did"
+            + (f" (worse at {worse})" if worse else ""),
+        )
+    )
+    tv, _ = vol(parts["env_brass_tube"], mid)
+    REPORT["tube_vs_unmodified_middle_mm3"] = round(tv, 3)
+    print(
+        f"  note: brass tube vs the UNMODIFIED middle phalanx {tv:.2f} mm3 = the 4.1 mm hole to add in its "
+        f"{'-x' if P.TUBE_SIDE < 0 else '+x'} cheek (x {P.TUBE_SIDE * 5.5:.1f}..{P.TUBE_SIDE * 6.5:.1f})"
+    )
+
+
+# --------------------------------------------------------------------------------------------------
+# 5. wire length
+# --------------------------------------------------------------------------------------------------
+
+
+def check_wire() -> None:
+    print("\n5. Wire length over the DIP sweep")
+    w = G.sweep_wire()
+    b = G.sweep_wire(G.wire_length_back_exit)
+    dw = max(w.values()) - min(w.values())
+    db = max(b.values()) - min(b.values())
+    REPORT["wire"] = dict(
+        chosen_mm=round(min(w.values()), 2),
+        change_mm=round(dw, 4),
+        back_exit_change_mm=round(db, 2),
+    )
+    print(
+        "  "
+        + check(
+            dw < 0.1,
+            f"chosen route (hollow pin on the axis): {min(w.values()):.1f} mm, change {dw:.3f} mm",
+        )
+    )
+    print(f"  for comparison, leaving the hub's back (r 7.5): change {db:.1f} mm")
+
+
+# --------------------------------------------------------------------------------------------------
+# 6. skin thickness, flange
+# --------------------------------------------------------------------------------------------------
+
+
+def check_skin(parts, extra) -> None:
+    print(f"\n6. Skin (min {P.SKIN_MIN} mm everywhere)")
+    import cadquery as cq
+
+    shell, nail = parts["skin_shell"], parts["nail"]
+    outer = extra["outer"]
+    outer_faces = compound(outer.Faces())
+    rigid = cq.Compound.makeCompound(
+        [
+            parts[n]
+            for n in (
+                "core",
+                "env_pad_board",
+                "env_tip_board",
+                "env_chips",
+                "env_caps",
+                "env_flex",
+                "env_tail",
+                "env_board_screw",
+            )
+        ]
+    )
+    pts = []
+    for f in shell.Faces():
+        if not on_shape(f, outer_faces, tol=0.02):
+            continue  # not on the outer surface
+        for u in np.linspace(0.05, 0.95, 7):
+            for v in np.linspace(0.05, 0.95, 7):
+                q = f.positionAt(float(u), float(v))
+                pts.append(cq.Vertex.makeVertex(q.x, q.y, q.z))
+    near_nail = 0
+    thick = []
+    for p in pts:
+        if (
+            dist(p, nail) < 1.5
+        ):  # at the nail edge the skin dives under the nail: measured as the flange
+            near_nail += 1
+            continue
+        thick.append((dist(p, rigid), p))
+    tmin, pmin = min(thick, key=lambda t: t[0])
+    c = pmin.Center()
+    REPORT["skin_min_mm"] = dict(
+        value=round(tmin, 3), at=[round(c.x, 2), round(c.y, 2), round(c.z, 2)], samples=len(thick)
+    )
+    print(
+        "  "
+        + check(
+            tmin >= P.SKIN_MIN - 1e-3,
+            f"over the outer surface ({len(thick)} samples): min {tmin:.2f} mm at "
+            f"({c.x:.1f}, {c.y:.1f}, {c.z:.1f})",
+        )
+    )
+    # flange: thickness between the core and the nail, and the area clamped by the nail
+    fl = extra["zones"]["flange_zone"].intersect(shell)
+    clamp = 0.0
+    nail_faces = compound(nail.Faces())
+    for f in shell.Faces():
+        if on_shape(f, nail_faces, tol=0.02):
+            clamp += f.Area()
+    REPORT["flange"] = dict(
+        thickness_mm=P.FLANGE_T,
+        squeeze_mm=P.FLANGE_SQUEEZE,
+        volume_mm3=round(fl.Volume(), 1),
+        clamp_area_mm2=round(clamp, 1),
+    )
+    print(
+        "  "
+        + check(
+            P.FLANGE_T >= P.SKIN_MIN,
+            f"flange {P.FLANGE_T} mm thick (cast {P.FLANGE_T + P.FLANGE_SQUEEZE}, "
+            f"squeezed {P.FLANGE_SQUEEZE}), clamped area under the nail {clamp:.0f} mm2",
+        )
+    )
+    # tip taxel vs nail and mould seam
+    tip = [t for t in G.taxels() if t.name == "tip"][0]
+    d_nail = dist(cq.Vertex.makeVertex(*map(float, tip.surface)), nail)
+    REPORT["tip_surface_to_nail_mm"] = round(d_nail, 2)
+    print(
+        "  "
+        + check(
+            d_nail >= P.MAG_D / 2 + 2.0,
+            f"nail edge {d_nail:.1f} mm from the tip taxel's surface point",
+        )
+    )
+
+
+# --------------------------------------------------------------------------------------------------
+
+
+def main() -> int:
+    t0 = time.time()
+    print("Building ...")
+    res = F.build(moulds=True, log=lambda *a: None)
+    parts, extra = res["parts"], res["extra"]
+    REPORT_EXTRA["cap_env"] = extra["moulds"]["_cap_env"]
+    REPORT_EXTRA["channels"] = extra["moulds"]["_channels"]
+    print(f"built in {time.time() - t0:.0f} s")
+    print("\n0. Single solids")
+    for n, s in parts.items():
+        k = len(s.Solids())
+        expect = {"env_chips": 5, "env_caps": len(P.CAPS), "env_magnets": 5, "env_nail_screws": 2}.get(n, 1)
+        if k != expect:
+            print("  " + check(False, f"{n}: {k} solids (expected {expect})"))
+        if not s.isValid():
+            print("  " + check(False, f"{n}: invalid solid (a boolean went wrong)"))
+    print(f"  {len(parts)} parts checked")
+    check_interference(parts)
+    check_walls(parts["core"], extra["void_tools"])
+    check_taxels(extra["env"])
+    check_sweep(parts, extra)
+    check_wire()
+    check_skin(parts, extra)
+    REPORT["summary"] = G.summary()
+    REPORT["fails"] = FAILS
+    F.OUT.mkdir(exist_ok=True)
+    (F.OUT / "checks.json").write_text(json.dumps(REPORT, indent=2))
+    print(
+        f"\n{len(FAILS)} failed check(s) in {time.time() - t0:.0f} s" + ("" if not FAILS else ":")
+    )
+    for f in FAILS:
+        print("  - " + f)
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,280 @@
+{
+  "interference": [],
+  "mould_interference": [],
+  "cast1_unfilled_mm3": 0.0,
+  "cast2_unfilled_mm3": 0.0,
+  "walls": {
+    "conduit": {
+      "mm": 0.983,
+      "at": [
+        0.43,
+        -2.72,
+        3.18
+      ]
+    },
+    "tail_pocket": {
+      "mm": 1.249,
+      "at": [
+        1.25,
+        -1.75,
+        5.0
+      ]
+    },
+    "board_pilot": {
+      "mm": 2.304,
+      "at": [
+        -0.0,
+        1.0,
+        13.65
+      ]
+    },
+    "nail_pilot_1": {
+      "mm": 1.594,
+      "at": [
+        -0.0,
+        8.3,
+        9.19
+      ]
+    },
+    "nail_pilot_2": {
+      "mm": 1.623,
+      "at": [
+        -0.0,
+        7.49,
+        15.29
+      ]
+    }
+  },
+  "core_min_section": {
+    "mm2": 89.7,
+    "at_z": 19.0,
+    "step_wall_height_mm": 0.0
+  },
+  "taxels": [
+    {
+      "taxel": "pad_prox_l",
+      "lateral_mm": 0.0,
+      "gap_mm": 3.5,
+      "polarity": 1
+    },
+    {
+      "taxel": "pad_prox_r",
+      "lateral_mm": 0.0,
+      "gap_mm": 3.5,
+      "polarity": -1
+    },
+    {
+      "taxel": "pad_dist_l",
+      "lateral_mm": 0.0,
+      "gap_mm": 3.5,
+      "polarity": -1
+    },
+    {
+      "taxel": "pad_dist_r",
+      "lateral_mm": 0.0,
+      "gap_mm": 3.5,
+      "polarity": 1
+    },
+    {
+      "taxel": "tip",
+      "lateral_mm": 0.0,
+      "gap_mm": 3.5,
+      "polarity": 1
+    }
+  ],
+  "sweep": [
+    {
+      "deg": -5,
+      "reference distal": 13.156,
+      "core": 13.143,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 0,
+      "reference distal": 0.0,
+      "core": 0.0,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 5,
+      "reference distal": 0.0,
+      "core": 0.0,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 10,
+      "reference distal": 0.0,
+      "core": 0.0,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 15,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 20,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 25,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 30,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 35,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 40,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 45,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 50,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 55,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 60,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 65,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 70,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 75,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 80,
+      "reference distal": 0.001,
+      "core": 0.001,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 85,
+      "reference distal": 0.0,
+      "core": 0.0,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 90,
+      "reference distal": 0.0,
+      "core": 0.0,
+      "nail": 0.0,
+      "skin": 0.0
+    },
+    {
+      "deg": 95,
+      "reference distal": 15.262,
+      "core": 10.351,
+      "nail": 0.0,
+      "skin": 16.352,
+      "skin_depth": 0.71
+    }
+  ],
+  "tube_vs_unmodified_middle_mm3": 5.019,
+  "wire": {
+    "chosen_mm": 22.01,
+    "change_mm": 0.0,
+    "back_exit_change_mm": 10.14
+  },
+  "skin_min_mm": {
+    "value": 1.0,
+    "at": [
+      -7.5,
+      -0.25,
+      13.31
+    ],
+    "samples": 1083
+  },
+  "flange": {
+    "thickness_mm": 0.9,
+    "squeeze_mm": 0.15,
+    "volume_mm3": 111.0,
+    "clamp_area_mm2": 162.1
+  },
+  "tip_surface_to_nail_mm": 7.29,
+  "summary": {
+    "stack_pad_mm": 6.95,
+    "stack_tip_mm": 6.95,
+    "pocket_floor_y": -2.05,
+    "fold_corner": [
+      -2.05,
+      19.41
+    ],
+    "tip_surface": [
+      -2.485,
+      27.184
+    ],
+    "outer_top_z": 28.486,
+    "tip_face_flat_below_above": [
+      5.502,
+      1.8
+    ],
+    "nail_edge": [
+      4.497,
+      23.191
+    ]
+  },
+  "fails": []
+}

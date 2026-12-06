@@ -1,0 +1,54 @@
+{
+  "stack_pad_mm": 6.95,
+  "stack_tip_mm": 6.95,
+  "pocket_floor_y": -2.05,
+  "fold_corner": [
+    -2.05,
+    19.41
+  ],
+  "tip_surface": [
+    -2.485,
+    27.184
+  ],
+  "outer_top_z": 28.486,
+  "tip_face_flat_below_above": [
+    5.502,
+    1.8
+  ],
+  "nail_edge": [
+    4.497,
+    23.191
+  ],
+  "volumes_mm3": {
+    "core": 2564.85,
+    "nail": 255.76,
+    "skin_shell": 1126.34,
+    "skin_soft": 1495.2,
+    "env_pad_board": 52.85,
+    "env_tip_board": 16.2,
+    "env_chips": 45.0,
+    "env_caps": 1.5,
+    "env_flex": 1.3,
+    "env_tail": 1.87,
+    "env_magnets": 15.71,
+    "env_board_screw": 11.05,
+    "env_nail_screws": 28.47,
+    "env_brass_tube": 27.6,
+    "mould_pad_half": 9092.29,
+    "mould_back_half": 5500.93,
+    "mould_insert_cast1": 6256.78,
+    "mould_dummy_core_cast2": 4575.02
+  },
+  "outer_size_mm": {
+    "width_x": 15.01,
+    "thickness_y": 18.52,
+    "tip_z": 28.49
+  },
+  "polarity": {
+    "pad_prox_l": 1,
+    "pad_prox_r": -1,
+    "pad_dist_l": -1,
+    "pad_dist_r": 1,
+    "tip": 1
+  }
+}

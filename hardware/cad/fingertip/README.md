@@ -1,0 +1,206 @@
+# Sensing fingertip (CadQuery, started 2026-12-05)
+
+A replacement distal phalanx for the **"Tendra Finger"** (Fusion) with touch sensing: **4 taxels on the pad (2 × 2) + 1 taxel on the tip top**, each a 3-axis magnetometer chip under a small magnet embedded in a silicone skin. Plan and background: `research/experiments/2026-12-05-fingertip-sensor/PLAN.md` and `research/references/hands/magnetic-fingertip.md`.
+
+## Reference geometry (`ref/`)
+
+Exported read-only from the Fusion design "Tendra Finger" (visible bodies, 2026-12-05):
+- `ref/tendra_finger_distal.step` / `.stl`: the current distal phalanx (occurrence `Body30 (1) (1):1`), **world** coordinates of that design.
+- `ref/tendra_finger_middle.step`: the middle phalanx (root body `Body30`), world coordinates, for DIP clearance checks.
+
+**Fingertip frame** used by all code here: the world frame shifted so the origin is the **DIP axis centre** (world (−8.53, 19.02, 140.98) mm), axes unchanged:
+- **X** = DIP axis (finger width), **−Y = palm / pad side**, **+Y = back (nail) side**, **+Z = toward the tip**. Same directions as the V1 world frame. Flexion bends the tip toward −Y.
+- Load with: `importStep(...).translate((8.53, -19.02, -140.98))`.
+
+Measured in this frame:
+
+| Feature | Value |
+|---|---|
+| DIP pin bores (in the distal) | Ø3.96, axis along X through the origin, at x −5.5…−2.5 and +2.5…+5.5 (3 mm each); the middle phalanx has Ø8.1 bores on the same axis |
+| Knuckle hub | r 7.5 about the axis (z −7.5…+0.5); narrow neck z 0.5…5 |
+| Main block | z 5 … 25.5, **x ±6.5 (13 wide), y −7.5 … +8.5 (16 thick)** |
+| Pad (palm) face | flat at y = −7.5 from z ≈ 5 to z 20.5, then a r 5 arc (centre y −2.5, z 20.5) to the tip top |
+| Back (nail) side | flat y = +8.5 to z 13.5, then a straight bevel to y ≈ +5.2 at z 21, then a r 4 arc (centre y 0.62, z 21.5) |
+| Tip top | z = 25.5 |
+| Tendon anchor holes | Ø2 along X at (y −5.47, z −1.53) and (y −5.47, z +1.52); a strand channel near the palm side at z 1–2. **Keep everything at z < 5 unchanged.** |
+| Volume | 4.23 cm³ |
+
+## What it is
+
+```
+ back (+Y)   NAIL plate (printed, 2 × M2 screws) clamps the skin's back flange; hard edge for thin objects
+             │
+ core ───────┤  tip taxel: MLX90393-012 on a 6 × 6 tip tab, on a flat facet tilted 30° toward the palm
+ (PETG)      │       ╲  magnet 5
+ pad (−Y)  [m][m]   ← N52 magnets Ø2 × 1 in the outer shell, 1 mm under the surface, checkerboard N/S
+           ~~~~~~   ← soft layer (Dragon Skin 10), 3.5 mm magnet-to-chip gap: this is what squeezes
+           [c][c]   ← 2 × 2 MLX90393 at x ±3, z 10 / 16, on the flex's pad section (screwed to the core)
+           ======   ← flex pad section; a 4 mm neck folds round the corner (r 2) to the tip tab
+           tail     → down into a service pocket (4 solder pads) → wire channel → hollow brass DIP pin
+```
+
+Everything at z < 5 (the knuckle hub, pin stubs, tendon holes) is the original distal phalanx, unchanged,
+except the +x pin stub, which becomes a brass tube, and the unused flexor slot around the axis (see "Wires").
+
+Inputs: `research/experiments/2026-12-05-fingertip-sensor/electronics/PCB_SPEC.md` (board stack, chips,
+tail, wires) and `.../magnetics/RESULTS.md` (magnet, gap, polarity, soft material).
+
+### Key numbers (all in `params.py`)
+
+| | |
+|---|---|
+| Outer size | 15.0 wide × 18.5 thick, tip 28.5 mm from the DIP axis (original: 13 × 16, 25.5) |
+| Skin | outer shell 1.0 mm Dragon Skin 20 (≥ 0.8 everywhere, checked); soft layer **Dragon Skin 10** (Ecoflex 00-50 = softer option; Ecoflex 00-30 is too soft for 5 N). The bench force-travel test decides |
+| Pad stack (surface → pocket floor) | cover 1.0 + magnet 1.0 + gap 3.5 + chip top above floor 1.45 = 6.95 mm; skin over each chip 5.5 mm |
+| Pad positions | surface y −9.0, magnet faces −8.0 / −7.0, chip tops −3.5, pocket floor −2.05 |
+| Board | 2-layer flex 0.11 + 0.2 FR4 stiffener under the chips: chip top 1.45 above the floor, "pocket depth" 1.5. `BOARD_OPTION = "rigid"` switches to the 0.6 mm FR4 fallback (1.65); both pass all checks |
+| Pad section | 12 × 10 mm, z 8…18 (the spec's z 7…19 does not fit: below z 8 the middle phalanx sweeps the palm side at full flexion, and every mm past the chips makes the tip longer) |
+| Tip tab | 6 × 6 on a flat facet at 30°, chip centre 2.1 mm from the fold-side edge (so the U5 pads clear the stiffener edge) |
+| Flex neck | 4 wide, 0.11 thick (JLC finished thickness incl. coverlay). It lies on a **raised band** on the core (4.4 wide, 0.25 high = stiffener + adhesive) from the pad stiffener's edge round the corner to the tip stiffener's edge, so it runs flush off both stiffeners (no kink). Inner bend radius 2.0 (the core corner under the band is r 1.75); developed length 3.15 mm: 0.5 flat + 2.15 arc (60°) + 0.5 flat |
+| Tip taxel (fingertip frame) | chip top (0, 0.27, 22.42), magnet centre (0, −1.73, 25.89), skin surface (0, −2.48, 27.18), normal (0, −0.5, 0.866) |
+| Board retention | one M1.6 × 3 pan-head screw, **brass, not steel** (a steel screw 3 mm from four magnetometers would swamp them), at the grid centre (0, 13), pilot Ø1.3 |
+| Nail | 1.2 mm PETG plate, 2 × **M2 × 5 countersunk self-tapping** (A2 or brass) at z 10 and 16.5, pilots Ø1.6 |
+| Skin flange | 0.9 mm (cast 1.05; the nail squeezes it 0.15), clamped area ≈ 159 mm² |
+| Registration | 2 Ø1.6 pins on the core through the flange into the nail (the cap can only go on one way) |
+
+**Polarity** (+1 = N pole out of the skin), the same on every finger: (−3, 10) +1, (+3, 10) −1,
+(−3, 16) −1, (+3, 16) +1, tip +1. **Chip addresses:** (+3, 16) 0x0C, (−3, 16) 0x0D, (+3, 10) 0x0E,
+(−3, 10) 0x0F, tip 0x10 (`CHIP_ADDR`).
+
+**Why a screw for the pad section (not snap tabs):** tabs would need room at the board's edges, which the
+skin's side walls already use, and printed tabs creep in PETG. One screw through the centre (between the 4
+chips and the 2 caps, where nothing else is) holds it flat and is easy to undo. It must be non-magnetic: a
+steel screw 3 mm from four magnetometers would swamp them. The PCB spec prefers no hole in the flex; if the
+board is glued instead, set the screw aside (the pilot does no harm).
+
+**No hard stop rim.** The magnetics study asked for a rigid stop so a magnet never comes closer than
+1.7 mm to its chip. A rim standing 1.8 mm above the chip tops would not do that: a flat object only bottoms
+out on it after squeezing the 3.7 mm of silicone above it, and by then the magnets (which sit 2 mm under
+the surface) would already be past the chips. A real stop would have to stand about 1.8 mm under the skin
+surface, where it would be felt and would carry load that the taxels should see. There is also no room for
+it: the 12 mm board fills the 13 mm core, so a rim at the sides would be 0.35 mm wide. A stiffer soft layer
+does the same job (that is why it is Dragon Skin 10 now).
+
+### Wires: tail, service pocket, hollow DIP pin
+
+The flex continues below the pad section as a **tail**, straight down in the floor plane to 4 solder pads
+(3V3, GND, SDA, SCL) at z 5.4…7.6 in a **service pocket** in the core (x ±1.25, z 5…8). The core is
+only 5 mm wide there (the original tongue, x −2.5…+2.5), so the tail is **2 mm wide with the pads in a
+2 × 2 grid** (0.5 × 1.0 pads, 0.75 across, 1.2 along) instead of the spec's 3 mm row of 4: that keeps
+1.25 mm walls. Pad order on the board (looking at the component side, tip up): top row **GND, SCL**,
+bottom row **3V3, SDA**. Four 36 AWG silicone wires (0.5 OD) leave the pocket's floor through a Ø1.5 channel to the DIP
+axis, turn there, and run **along the axis** inside a brass tube (4.0 OD / 3.1 ID) that replaces the **+x**
+pin stub (the V1 DIP linkage plates and bar are on −x). Because they sit on the axis, bending the joint does not stretch them: **length change over
+−5…95° = 0.000 mm**. Leaving the back of the hub would stretch them **10.1 mm** per bend, so that was
+rejected.
+
+**Change needed in the middle phalanx (not modelled here):** drill/print a **Ø4.1 hole** through its
++x cheek (x 5.5…6.5) on the DIP axis, so the tube passes out of the side of the finger. The tube is
+the pin on that side (glue it into the distal core; it turns in the middle's bearing like the old stub).
+**Flexor slot filled:** the original distal has a flexor-tendon slot in the +x half of the tongue that passes
+~0.3 mm from the axis. V1's DIP has no tendon (the linkage drives it), so the core fills that slot within
+r 4.5 of the axis (`FILL_TENDON_SLOT`), clear of the tendon anchor holes. For a tendon-driven DIP (V0) set
+`TUBE_SIDE = -1` and `FILL_TENDON_SLOT = False`.
+
+## Parts
+
+| Part | File (in `out/`) | Material / how |
+|---|---|---|
+| Core | `core.step/.stl` | PETG, 0.4 nozzle, 0.12–0.16 layers, 100 % infill near the pilots. Orientation not tried yet: test in the slicer (the round hub and the pocket overhang both want supports somewhere) |
+| Nail | `nail.step/.stl` | PETG, print outer face down |
+| Skin outer shell | `skin_shell.*` | Dragon Skin 20, cast 1 |
+| Skin soft layer | `skin_soft.*` | Dragon Skin 10 (or Ecoflex 00-50), cast 2 |
+| Mould pad half | `mould_pad_half.*` | PLA or resin, cavity face up, fine layers (it is the visible skin surface) |
+| Mould back half | `mould_back_half.*` | same; split at y = nail edge, so the seam hides under the nail |
+| Cast-1 insert | `mould_insert_cast1.*` | carries the magnet bosses; shape of the inside of the shell |
+| Cast-2 dummy core | `mould_dummy_core_cast2.*` | shape of the real core + boards + chips; pour hole down the handle, 2 vents |
+| Envelopes | `env_*.step` | boards, chips, caps, flex neck, tail, magnets, screws, tube: for checks and the assembly, not printed |
+
+`fingertip_assembly.step` holds everything in place (git-ignored, regenerate it). `views_*.png` and
+`svg_*.svg` are drawings.
+
+## Casting the skin, step by step
+
+You need: Dragon Skin 20 and Dragon Skin 10 (A + B parts each), mould release (Ease Release 200 or a thin
+coat of petroleum jelly), 4 × N52 Ø2 × 1 mm magnets, a small scale (0.01 g), cups, sticks, M3 bolts, and
+ideally a vacuum chamber.
+
+1. **Prepare the moulds.** Sand the cavity faces smooth if needed. Spray release on every face that will
+   touch silicone. Let it dry.
+2. **Cast 1 (outer shell, Dragon Skin 20).** Mix A:B 1:1 by weight, ~2 g total. **Degas** (vacuum
+   chamber ~2 min until the foam collapses; without one, pour in a thin stream from high up and tap the
+   cup). Fill the **pad half** a little over the brim, put the **back half** on (pins align it), bolt the
+   halves, then press the **cast-1 insert** down its handle until it bottoms out. Silicone pushes out at
+   the top; that is fine. Cure 4 h at room temperature (or as the datasheet says).
+3. **Open and keep the shell in the mould halves.** Pull out the insert only. The shell stays in the outer
+   mould, now with 5 empty magnet pockets.
+4. **Place the magnets: polarity matters.** Each pocket with a **small dot (dimple) beside it** gets a
+   magnet **N facing out** (toward the mould wall); pockets without a dot get **S out**. Check each
+   magnet with a compass or a marked reference magnet before you push it in. The pad is a checkerboard
+   (diagonal neighbours equal), the tip is N out. Same on every finger. A wrong magnet still works, but its neighbours'
+   crosstalk gets worse and the calibration will look odd.
+5. **Cast 2 (soft layer, Dragon Skin 10).** Insert the **dummy core** (it fits only one way). Mix ~2.5 g (A:B 1:1 by weight),
+   degas, and pour slowly into the hole in the dummy's handle until silicone comes out of **both vents**
+   on the back. Cure 4 h.
+6. **Demould.** Unbolt, take the halves apart, pull the dummy core out of the cap. Trim the pour/vent
+   sprues and any flash at the seam with small scissors. Check every magnet is still in its pocket.
+
+## Assembly order
+
+1. Glue the brass tube into the core's +x pin hole (end flush with the tongue side), wires not yet in.
+2. Solder the 4 wires to the tail's pads (red 3V3, black GND, yellow SCL, green SDA), feed them down the
+   core's channel and out through the tube, and lay the tail in the service pocket.
+3. Fold the flex neck round the corner, seat the tip board on its tilted floor, seat the pad board in its
+   pocket and fix it with the M1.6 × 3 brass screw (snug, not tight: PETG pilot).
+4. Slide the silicone cap over the core; its flange holes go over the 2 registration pins.
+5. Put the nail on the pins and drive the 2 M2 screws until the nail sits flat (it squeezes the flange
+   0.15 mm, which seals it).
+6. Fit the finger: tube side through the middle phalanx's new Ø4.1 hole, the other side on its normal pin.
+7. Power up and read all 5 sensors before closing anything else up.
+
+## How to run
+
+CadQuery is not in the project venv, so run with uv's temporary environment (from the repo root):
+
+```
+uv run --no-project --with cadquery --with numpy --with matplotlib python hardware/cad/fingertip/fingertip.py   # build + export to out/ (~20 s)
+uv run --no-project --with cadquery --with numpy python hardware/cad/fingertip/check_fingertip.py              # all checks (~20 s), writes out/checks.json
+uv run pytest hardware/cad/tests/test_fingertip.py                                                              # fast rule tests (the CAD one is skipped without cadquery)
+```
+
+`--no-views` skips the PNG/SVG drawings. `geom.py` holds all 2D layout maths (numpy only), `fingertip.py`
+the solids, `check_fingertip.py` the checks.
+
+### What the checks cover (all passing, 2026-12-05, with both board options)
+
+- Every part is one valid solid; no part overlaps another; the moulds don't overlap the casts and fill
+  their cavity completely (besides the pour/vent channels).
+- Walls around holes in the core ≥ 1.2 mm (service pocket 1.25; the wire channel near the hub 0.98 mm,
+  allowed 0.8 there because the 5 mm tongue also carries a tendon slot); narrowest core section 83 mm²
+  (original neck ≈ 70).
+- All 5 magnets exactly over their chip axes (0.000 mm), gap 3.5 mm.
+- DIP sweep −5…95° against the middle phalanx: no rigid overlap inside the original stops (0…90°), no
+  silicone contact; beyond the stops the core collides no more than the original part did.
+- Wire length change 0.000 mm (hollow pin) vs 10.1 mm (back exit).
+- Skin ≥ 0.8 mm everywhere (min 1.00), flange clamp area 162 mm², nail edge 7.3 mm from the tip taxel.
+- The 6 caps sit where the KiCad board puts them (`CAPS`, checked against the board's CPL file by pytest).
+
+## Open questions
+
+- **Decided (owner, 2026-12-06):** the larger fingertip (15 × 18.5 mm, top 28.7 mm past the DIP; now 28.5) is OK.
+  The 4 fingers use the DIP **linkage**, so the default build (`TUBE_SIDE = +1`, tendon slot filled) is the
+  finger version. The **thumb** keeps its IP **tendon**: its version later uses `TUBE_SIDE = -1`,
+  `FILL_TENDON_SLOT = False` and needs its own reference tip (thumb tip is 19.4 × 19.5 mm). Focus is on
+  the fingers first.
+- **Tip taxel:** re-simulated 2026-12-05 at chip top (0, 0.21, 22.62), magnet (0, −1.79, 26.08). Since the
+  raised neck band and TIP_CHIP_FROM_EDGE 2.1 (2026-12-06) it sits at (0, 0.27, 22.42) / (0, −1.73, 25.89):
+  0.2 mm away, same gap and normal, so the result should hold;
+  (`magnetics/final_tip.py`): 8.2 mT rest, 82 % of range at the stop, tip polarity no longer matters (N out kept).
+- **PCB outline differs from PCB_SPEC:** pad section z 8…18 (not 7…19), tail 2 wide with 2 × 2 pads (not
+  3 wide with 4 in a row), one Ø1.8 hole at (0, 13) for the screw (keep-out Ø3.4; the caps sit beside
+  their chips and C6 at (−0.2, 15.9), all clear of the screw head).
+- **Middle phalanx:** needs the Ø4.1 hole in its +x cheek (away from the linkage on −x). Check that
+  nothing else of V1 (e.g. a PIP drum or strand path) uses that cheek.
+- **Hub wall near the tendon slot:** the wire channel passes 0.98 mm from what is left of the flexor slot. Fine for
+  PETG at 2 perimeters; print a test hub first.
+- **Magnet size:** Ø2 × 1 on all five; Ø3 × 1 is possible via `MAG_D`, but the bosses need more pitch.

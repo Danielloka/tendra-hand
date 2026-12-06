@@ -10,6 +10,7 @@ Research pass of 2026-09-30. Six research agents covered one topic each. A fact-
 | [tendon-mechanics.md](tendon-mechanics.md) | Tendon material, capstan friction, pretension and tensioners, force budget, joints, compliance, print materials, bench tests |
 | [actuators-and-control.md](actuators-and-control.md) | Servo options, why hobby-servo hands are jerky and how to fix it, force control on position servos, teleop, imitation learning, VLAs, sim-to-real |
 | [sensing.md](sensing.md) | Tactile tech (magnetic, barometric, vision), joint-angle sensing, tendon force, a staged sensing plan |
+| [magnetic-fingertip.md](magnetic-fingertip.md) | Review of the 4-magnet + 4-sensor silicone fingertip idea: risks, design choices, first bench test (2026-12-04) |
 
 Confidence: numbers in **bold** below were checked against a primary source on 2026-09-30. Everything else is flagged in the detailed report.
 

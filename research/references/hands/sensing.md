@@ -57,6 +57,8 @@ Fingertip target for Tendra: ~15–20 mm wide, ~20–25 mm long. Wires must go t
 ### Slip detection in one paragraph
 Slip shows up as (1) **shear rising faster than normal force** (ratio near the friction coefficient), or (2) **small high-frequency vibrations** as the surface starts to move. So you want either a shear-capable sensor (magnetic, gel camera) or a fast one (barometer, PVDF, IMU). AnySkin showed learned slip detection with cheap magnetic skins **[confirmed]**, and "Under Pressure" did the same with barometric sensors **[background]**. The classic control loop (Romano et al., 2011, PR2 gripper **[background]**) is: grip lightly, detect slip, then raise grip force by a set factor.
 
+**Follow-up (2026-12-04):** the 4-magnet fingertip idea is reviewed in `magnetic-fingertip.md`.
+
 **Takeaway for Tendra:** a **magnetic** fingertip (one Hall/magnetometer chip and a magnet or magnetised skin) is the best value. It is cheap, uses I²C, fits 15–20 mm, measures shear (slip), and the skin is replaceable. Camera tips are for later and only on a PC-connected research finger.
 
 ---

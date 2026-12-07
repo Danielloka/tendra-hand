@@ -1,0 +1,57 @@
+{
+ "hub": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 1839.2,
+  "size_mm": [
+   21.0,
+   21.0,
+   15.2
+  ]
+ },
+ "test_stand": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 18877.2,
+  "size_mm": [
+   60.0,
+   28.0,
+   25.0
+  ]
+ },
+ "tensioner_pt10": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 780.6,
+  "size_mm": [
+   17.4,
+   17.0,
+   8.2
+  ]
+ },
+ "tensioner_pt12": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 787.9,
+  "size_mm": [
+   17.4,
+   17.0,
+   8.2
+  ]
+ },
+ "tensioner_pt14": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 794.3,
+  "size_mm": [
+   17.4,
+   17.0,
+   8.2
+  ]
+ },
+ "_note": {
+  "pawl_force_stall_N": 68.4,
+  "ratchet_step_deg": 4.0,
+  "screw": "M2.5 x 20 (any head) into the stand's pilot; the real build uses M2.3 x 20 pan head (JIS) through the hub post into the servo shaft, cut to length (verify)"
+ }
+}

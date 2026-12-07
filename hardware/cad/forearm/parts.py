@@ -149,7 +149,7 @@ def hub() -> cq.Workplane:
     return out
 
 
-def _pawl_pts(k: int, n: int = 24):
+def _pawl_pts(k: int, n: int = 24, pawl_t: float | None = None):
     """One flexure pawl: a spiral arm from the central ring (r 5) out to the tip (near the tooth root),
     running in -theta from root to tip so the locking load compresses it."""
     pitch = 360.0 / P.TEETH_N
@@ -161,7 +161,7 @@ def _pawl_pts(k: int, n: int = 24):
         t = i / n
         a = tip_a + sweep * (1 - t)  # t = 0 at the root (larger angle), 1 at the tip
         r = r_root + (r_tip - r_root) * t**1.3
-        th = P.PAWL_T * (1.0 + 0.6 * (1 - t))  # thicker at the root
+        th = (pawl_t or P.PAWL_T) * (1.0 + 0.6 * (1 - t))  # thicker at the root
         outer.append((r * math.cos(a), r * math.sin(a)))
         ri = r - th
         inner.append((ri * math.cos(a), ri * math.sin(a)))
@@ -169,14 +169,33 @@ def _pawl_pts(k: int, n: int = 24):
     return outer + inner[::-1]
 
 
-def tensioner() -> cq.Workplane:
+def _tighten_arrow(z_top: float, depth: float = 0.4) -> cq.Workplane:
+    """A curved arrow engraved in the hex top: the direction to turn the tensioner to tighten (+theta, i.e.
+    anticlockwise seen from outside the spool). The other way it does not turn."""
+    r, w = 5.0, 0.7
+    a0, a1 = math.radians(150.0), math.radians(240.0)
+    n = 16
+    outer = [((r + w / 2) * math.cos(a0 + (a1 - a0) * i / n), (r + w / 2) * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    inner = [((r - w / 2) * math.cos(a0 + (a1 - a0) * i / n), (r - w / 2) * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    body = poly(outer + inner[::-1], z_top - depth, z_top + 1)
+    tip = a1 + math.radians(14.0)
+    head = [
+        ((r + 0.85) * math.cos(a1), (r + 0.85) * math.sin(a1)),
+        (r * math.cos(tip), r * math.sin(tip)),
+        ((r - 0.85) * math.cos(a1), (r - 0.85) * math.sin(a1)),
+    ]
+    return body.union(poly(head, z_top - depth, z_top + 1))
+
+
+def tensioner(pawl_t: float | None = None) -> cq.Workplane:
+    """`pawl_t`: pawl arm thickness (default P.PAWL_T); thicker = stiffer clicks and more holding force."""
     z = P.Z
     bore = P.POST_R + P.CLEAR_TURN
     zp0, zp1 = z["pawl"]
     hubring = cyl(5.2, zp0, z["t_flange0"][0] + 0.01)
     out = hubring
     for k in range(P.PAWLS):
-        out = out.union(poly(_pawl_pts(k), zp0, zp1))
+        out = out.union(poly(_pawl_pts(k, pawl_t=pawl_t), zp0, zp1))
     out = out.union(cyl(P.FLANGE_R, z["t_flange0"][0], z["t_flange0"][1]))
     out = out.union(cyl(P.GROOVE_R, z["ext_groove"][0] - 0.01, z["ext_groove"][1] + 0.01))
     out = out.union(cyl(P.FLANGE_R, z["t_flange1"][0], z["t_flange1"][1]))
@@ -188,6 +207,7 @@ def tensioner() -> cq.Workplane:
     out = out.union(hexb.extrude(z["hex"][1] - z["hex"][0] + 0.01))
     out = out.cut(cyl(bore, zp0 - 1, z["hex"][1] + 1))
     out = out.cut(_anchor(sum(z["ext_groove"]) / 2, 20.0))
+    out = out.cut(_tighten_arrow(z["hex"][1]))
     return out
 
 

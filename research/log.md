@@ -793,3 +793,15 @@ Then (same day) project skills for the repeated workflows: `/media-inbox`, `/reg
 - Decisions: name **Tendra Hand**; MuJoCo first (no NVIDIA GPU, so no local Isaac Sim); PlatformIO; Python 3.12 via uv; USB CDC serial link.
 - Licensing: Apache-2.0 (code), CERN-OHL-S-2.0 (hardware), CC BY 4.0 (docs). NonCommercial and GPL options were considered and rejected. The business edge should come from brand, kits, quality and speed; share-alike on hardware keeps improvements open.
 - Next: git + licenses, Python environment, URDF → MJCF converter, joint-slider viewer.
+
+## 2026-12-07: Ratchet spool test print (PLA, no servo yet)
+
+**Setup:** `hardware/cad/forearm/print_spools.py` writes oriented STLs and a Bambu 3MF plate to
+`hardware/print/forearm/spool_test/`. It holds 2 hubs (plate down), 3 tensioners (hex down, so the flexure pawls print
+in the layer plane) with pawl arms 1.0 / 1.2 / 1.4 mm, and a test stand. The stand is a fake horn (boss + 4 printed
+pins + an M2.5 pilot) with a tie block 40 mm away, so a closed strand loop can be tightened by hand. The tensioner
+now has an engraved arrow on its hex for the tightening direction (+theta, anticlockwise seen from outside).
+
+**Conclusion / next:** the owner prints in PLA as a fit and click test. Feed the chosen pawl thickness and the fits
+(hub on the boss/pins, tensioner on the post) back into `params.py`, then print 16 sets in PETG. Measure a real
+HLS3606M horn when the servos arrive.

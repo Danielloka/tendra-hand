@@ -1,0 +1,130 @@
+"""Print files for the ratchet spool test set (2026-12-07).
+
+Writes oriented STLs and one Bambu-ready 3MF plate to `hardware/print/forearm/spool_test/`:
+
+- `hub.stl`: printed plate-down (as it sits on the horn), x2.
+- `tensioner_pt10/12/14.stl`: printed hex-down, pawls on top (flexures in the layer plane = strongest).
+  Pawl arm 1.0 / 1.2 (design) / 1.4 mm: pick the one with the best clicks.
+- `test_stand.stl`: stands in for the servo + horn (no servo yet): the horn's hub boss, 4 printed drive pins
+  where the M2 set screws go, an M2.5 pilot for the centre screw, and a tie block 40 mm away with one hole
+  per strand. Hub on the pins, tensioner on the post, screw in; tie both strands to the block and wind the
+  tensioner with a 12 mm socket or spanner: the loop gets tight and stays tight.
+
+Run:  uv run --no-project --python 3.12 --with cadquery --with trimesh --with networkx --with lxml python hardware/cad/forearm/print_spools.py
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import cadquery as cq
+
+import params as P
+import parts as S
+
+OUT = Path(__file__).resolve().parents[2] / "print" / "forearm" / "spool_test"
+
+PAWL_VARIANTS = {"tensioner_pt10": 1.0, "tensioner_pt12": 1.2, "tensioner_pt14": 1.4}
+
+# Test stand (servo frame: z = 0 is the case top; the stand's top face is the horn disc top)
+STAND_TOP = P.HORN_DISC_TOP  # 3.3: the hub sits on this face, as on the horn
+STAND_BOT = STAND_TOP - 10.0
+PIN_PRINT_D = 1.9  # printed pin; the hub hole is 2.1
+BOSS_PRINT_D = P.HORN["hub_d"] - 0.1  # the hub recess is 7.4
+PILOT = 2.0  # M2.5 self-tapping into PLA
+TIE_X = 40.0  # tie block (strand ends) 40 mm from the shaft
+TIE_HOLE_D = 1.2
+
+
+def test_stand() -> cq.Workplane:
+    base = S.box(-14, TIE_X + 6, -14, 14, STAND_BOT, STAND_TOP)
+    base = base.edges("|Z").fillet(4)
+    boss = S.cyl(BOSS_PRINT_D / 2, STAND_TOP - 0.01, P.HORN_HUB_TOP)
+    out = base.union(boss)
+    for x, y in S._pin_xy():
+        out = out.union(S.cyl(PIN_PRINT_D / 2, STAND_TOP - 0.01, STAND_TOP + P.PIN["up"], x, y))
+    out = out.cut(S.cyl(PILOT / 2, STAND_BOT + 1.5, P.HORN_HUB_TOP + 1))
+    # tie block: strands leave the grooves tangentially at y = +-SPOOL_R; one hole per groove and side,
+    # so either wrap direction works (the tensioner strand must pull it the locked way: see the README)
+    top = P.EXT_GROOVE_Z + 4
+    block = S.box(TIE_X, TIE_X + 6, -12, 12, STAND_TOP - 0.01, top)
+    block = block.edges("|X and >Z").fillet(2)
+    out = out.union(block)
+    for zc in (P.FLEX_GROOVE_Z, P.EXT_GROOVE_Z):
+        for yc in (P.SPOOL_R, -P.SPOOL_R):
+            hole = cq.Workplane("YZ").workplane(offset=TIE_X - 1).center(yc, zc)
+            out = out.cut(hole.circle(TIE_HOLE_D / 2).extrude(8))
+    # labels on the block's face toward the spool: H = hub groove, T = tensioner groove
+    for zc, txt in ((P.FLEX_GROOVE_Z, "H"), (P.EXT_GROOVE_Z, "T")):
+        lab = (
+            cq.Workplane("YZ")
+            .workplane(offset=TIE_X - 0.01)
+            .center(0, zc)
+            .text(txt, 3.0, 0.4, combine=False, halign="center", valign="center")
+        )
+        out = out.cut(lab)
+    return out
+
+
+def on_bed(wp: cq.Workplane, flip: bool) -> cq.Workplane:
+    """Rotate (flip about X if asked) and drop onto z = 0, centred in x/y."""
+    if flip:
+        wp = wp.rotate((0, 0, 0), (1, 0, 0), 180)
+    bb = wp.val().BoundingBox()
+    return wp.translate((-(bb.xmin + bb.xmax) / 2, -(bb.ymin + bb.ymax) / 2, -bb.zmin))
+
+
+def main() -> None:
+    import trimesh
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    parts = {"hub": (S.hub(), False), "test_stand": (test_stand(), False)}
+    for name, t in PAWL_VARIANTS.items():
+        parts[name] = (S.tensioner(pawl_t=t), True)  # hex down
+
+    info, meshes = {}, {}
+    for name, (wp, flip) in parts.items():
+        wp = on_bed(wp, flip)
+        s = wp.val()
+        bb = s.BoundingBox()
+        info[name] = {
+            "valid": s.isValid(),
+            "solids": len(wp.solids().vals()),
+            "volume_mm3": round(s.Volume(), 1),
+            "size_mm": [round(bb.xlen, 1), round(bb.ylen, 1), round(bb.zlen, 1)],
+        }
+        path = OUT / f"{name}.stl"
+        cq.exporters.export(wp, str(path), tolerance=0.01, angularTolerance=0.05)
+        meshes[name] = trimesh.load(path)
+
+    # one plate: 2 hubs, the 3 tensioners, the stand (Bambu Studio opens it as separate objects)
+    layout = [
+        ("hub", (-30, 30)),
+        ("hub", (-6, 30)),
+        ("tensioner_pt10", (-30, 6)),
+        ("tensioner_pt12", (-6, 6)),
+        ("tensioner_pt14", (18, 6)),
+        ("test_stand", (0, -30)),
+    ]
+    scene = trimesh.Scene()
+    for i, (name, (x, y)) in enumerate(layout):
+        m = meshes[name].copy()
+        m.apply_translation((x, y, 0))
+        scene.add_geometry(m, node_name=f"{name}_{i}", geom_name=f"{name}_{i}")
+    (OUT / "spool_test_plate.3mf").write_bytes(trimesh.exchange.threemf.export_3MF(scene))
+
+    info["_note"] = {
+        "pawl_force_stall_N": P.summary()["pawl_force_stall_N"],
+        "ratchet_step_deg": 360 / P.TEETH_N / P.PAWLS,
+        "screw": "M2.5 x 20 (any head) into the stand's pilot; the real build uses "
+        + P.CENTRE_SCREW,
+    }
+    (OUT / "print_info.json").write_text(json.dumps(info, indent=1))
+    print(json.dumps(info, indent=1))
+    ok = all(v["valid"] and v["solids"] == 1 for k, v in info.items() if not k.startswith("_"))
+    raise SystemExit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

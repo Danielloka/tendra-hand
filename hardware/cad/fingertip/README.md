@@ -224,6 +224,33 @@ the solids, `check_fingertip.py` the checks.
   PETG at 2 perimeters; print a test hub first.
 - **Magnet size:** Ø2 × 1 on all five; Ø3 × 1 is possible via `MAG_D`, but the bosses need more pitch.
 
+## Sensing tips on the owner's tip shapes (ref_tip/, preview, 2026-12-07)
+
+The owner modelled a human-like finger tip and thumb tip in Fusion: `ref/owner_finger_tip.stl` and
+`ref/owner_thumb_tip.stl` (world coordinates of their designs; joint axes at (−88.531, 19.03, 141.0) and
+(−143.781, 19.03, 145.15)). `ref_tip/build_ref_tip.py` puts the sensing tip inside those shapes: the joint
+part below z 5 stays **exactly** as modelled, the owner's surface is the skin's outer surface, and the stack
+(chips, magnets, two silicone layers, nail, screws) comes from `params.py`. Mesh-based (~1 min per tip), no
+moulds and no STEP: it is for looking, before the shape moves into `fingertip.py`.
+
+```
+uv run --no-project --python 3.12 --with trimesh --with manifold3d --with libigl --with scikit-image --with shapely --with numpy --with matplotlib --with scipy --with networkx --with rtree python hardware/cad/fingertip/ref_tip/build_ref_tip.py
+```
+
+Opens as `ref_tip/out/ref_tip_viewer.html` (finger/thumb, skin solid/see-through/off, cuts, explode). Also
+`sections_<tip>.png`, `report.json` (checks) and the STLs per part. Differences from the CadQuery tip: tilted
+pad board, grid at z 14, 10.8 mm finger pad board, 4.6 mm tip tab (C5 beside the chip), and an **S-shaped flex
+neck** (`fold_geometry`): the tip chip sits almost level with the pad board's plane, so one arc does not fit
+between the two clamped board edges. The neck lifts off slightly, then wraps a cylinder on the core corner
+(the raised band). Inner bend radius: thumb 2.0 mm, finger 1.5 mm (largest that fits; ~14× the 0.11 mm flex,
+fine for a one-time bend at assembly). See `research/log.md`.
+
+**In Fusion (2026-12-07):** `../fusion_scripts/SensingTips/` builds the same tips as real solids (26 bodies per
+tip, named and coloured) from `ref_tip/fusion_layout.json`, which this script writes. Order: `prep.py` STAGE
+`export` with the Palm design open (read-only), open a new design, `prep.py` STAGE `inner`, then
+`sensing_tips.py` with TIP `finger` (OFFSET_MM 0) and `thumb` (30). Checked in Fusion: every body solid, joint
+part volume identical to the owner's, the only overlaps are the nail screws in their PETG pilots.
+
 ## 3D explorer (viewer/)
 
 `viewer/build_viewer.py` packs every part above (plus the moulds, the bench rig and the PCB renders) into one interactive page: assembly animation, casting steps, a live "how it senses" demo, section cut, explode and DIP bend. Rebuild after changing the CAD:

@@ -30,7 +30,7 @@ Measured in this frame:
 ```
  back (+Y)   NAIL plate (printed, 2 × M2 screws) clamps the skin's back flange; hard edge for thin objects
              │
- core ───────┤  tip taxel: MLX90393-012 on a 6 × 6 tip tab, on a flat facet tilted 30° toward the palm
+ core ───────┤  tip taxel: MLX90393-012 on a 6 × 6 tip tab, tilted 30° toward the palm, under the round tip
  (PETG)      │       ╲  magnet 5
  pad (−Y)  [m][m]   ← N52 magnets Ø2 × 1 in the outer shell, 1 mm under the surface, checkerboard N/S
            ~~~~~~   ← soft layer (Dragon Skin 10), 3.5 mm magnet-to-chip gap: this is what squeezes
@@ -49,13 +49,14 @@ tail, wires) and `.../magnetics/RESULTS.md` (magnet, gap, polarity, soft materia
 
 | | |
 |---|---|
-| Outer size | 15.0 wide × 18.5 thick, tip 28.5 mm from the DIP axis (original: 13 × 16, 25.5) |
+| Outer size | 15.0 wide × 16.6 thick, tip 29.0 mm from the DIP axis (original: 13 × 16, 25.5; box shape 15 × 18.5, 28.5) |
+| Outer shape (`SHAPE = "round"`, owner 2026-12-06: "round like a normal finger, grip all round") | cross-section: a gently curved pad (superellipse, `N_PAD` 3.5) meeting round sides at the equator y −2.3 (board level) and an elliptic back; side view: the pad line runs into one arc (R ≈ 13.2) through the tip taxel's surface point at its 30° tilt, so chips, board and fold are unchanged; front: a half circle. Below z 15.6 the section is constant (an exact prism), above it a loft through 30 rows closes at the apex. `SHAPE = "box"` rebuilds the 2026-12-05 shape |
 | Skin | outer shell 1.0 mm Dragon Skin 20 (≥ 0.8 everywhere, checked); soft layer **Dragon Skin 10** (Ecoflex 00-50 = softer option; Ecoflex 00-30 is too soft for 5 N). The bench force-travel test decides |
 | Pad stack (surface → pocket floor) | cover 1.0 + magnet 1.0 + gap 3.5 + chip top above floor 1.45 = 6.95 mm; skin over each chip 5.5 mm |
 | Pad positions | surface y −9.0, magnet faces −8.0 / −7.0, chip tops −3.5, pocket floor −2.05 |
 | Board | 2-layer flex 0.11 + 0.2 FR4 stiffener under the chips: chip top 1.45 above the floor, "pocket depth" 1.5. `BOARD_OPTION = "rigid"` switches to the 0.6 mm FR4 fallback (1.65); both pass all checks |
 | Pad section | 12 × 10 mm, z 8…18 (the spec's z 7…19 does not fit: below z 8 the middle phalanx sweeps the palm side at full flexion, and every mm past the chips makes the tip longer) |
-| Tip tab | 6 × 6 on a flat facet at 30°, chip centre 2.1 mm from the fold-side edge (so the U5 pads clear the stiffener edge) |
+| Tip tab | 6 × 6 at 30° (round shape: the surface stays within 0.1 mm of the taxel's tangent plane over the magnet boss), chip centre 2.1 mm from the fold-side edge (so the U5 pads clear the stiffener edge) |
 | Flex neck | 4 wide, 0.11 thick (JLC finished thickness incl. coverlay). It lies on a **raised band** on the core (4.4 wide, 0.25 high = stiffener + adhesive) from the pad stiffener's edge round the corner to the tip stiffener's edge, so it runs flush off both stiffeners (no kink). Inner bend radius 2.0 (the core corner under the band is r 1.75); developed length 3.15 mm: 0.5 flat + 2.15 arc (60°) + 0.5 flat |
 | Tip taxel (fingertip frame) | chip top (0, 0.27, 22.42), magnet centre (0, −1.73, 25.89), skin surface (0, −2.48, 27.18), normal (0, −0.5, 0.866) |
 | Board retention | one M1.6 × 3 pan-head screw, **brass, not steel** (a steel screw 3 mm from four magnetometers would swamp them), at the grid centre (0, 13), pilot Ø1.3 |
@@ -163,15 +164,28 @@ ideally a vacuum chamber.
 CadQuery is not in the project venv, so run with uv's temporary environment (from the repo root):
 
 ```
-uv run --no-project --with cadquery --with numpy --with matplotlib python hardware/cad/fingertip/fingertip.py   # build + export to out/ (~20 s)
-uv run --no-project --with cadquery --with numpy python hardware/cad/fingertip/check_fingertip.py              # all checks (~20 s), writes out/checks.json
+uv run --no-project --with cadquery --with numpy --with matplotlib python hardware/cad/fingertip/fingertip.py   # build + export to out/
+uv run --no-project --with cadquery --with numpy python hardware/cad/fingertip/check_fingertip.py              # all checks, writes out/checks.json
 uv run pytest hardware/cad/tests/test_fingertip.py                                                              # fast rule tests (the CAD one is skipped without cadquery)
 ```
+
+**The round shape is slow** (curved surfaces make every boolean take 10 s to minutes): a full build is
+~25 min on the owner's laptop, the checks ~35 min. The slow stages (core, silicone volume, shell/soft split,
+mould insert, moulds) are cached as BREP in `out/.cache/`, keyed by `params.py`, `geom.py`, the reference
+STEP and the code of the functions they use, so a run that is stopped (e.g. by a 10 min tool timeout) just
+continues where it was on the next run, and a change only rebuilds what it affects. Each stage also stops
+with an error if it came out broken (a failed boolean can silently return pieces or nothing).
+Booleans here must never meet two coincident curved surfaces (they fail or crawl): see the comments in
+`build_core`, `build_skin`, `cap_envelope`, `build_moulds`.
 
 `--no-views` skips the PNG/SVG drawings. `geom.py` holds all 2D layout maths (numpy only), `fingertip.py`
 the solids, `check_fingertip.py` the checks.
 
-### What the checks cover (all passing, 2026-12-05, with both board options)
+### What the checks cover (box shape: all passing, 2026-12-05, with both board options)
+
+> **Round shape (2026-12-07): full re-run still to do.** The last round run passed everything except a
+> cast-1 fill result that looks false (the check's own boolean fails on coincident faces; the volumes add up).
+> `out/checks.json` is from a run before the last fixes. Numbers below are from the box shape.
 
 - Every part is one valid solid; no part overlaps another; the moulds don't overlap the casts and fill
   their cavity completely (besides the pour/vent channels).
@@ -188,6 +202,11 @@ the solids, `check_fingertip.py` the checks.
 ## Open questions
 
 - **Decided (owner, 2026-12-06):** the larger fingertip (15 × 18.5 mm, top 28.7 mm past the DIP; now 28.5) is OK.
+  Then (same day) **round, like a real finger**: now 15 × 16.6 mm, tip 29.0 (`SHAPE = "round"`).
+- **Round shape, open:** the nail screws' flat Ø3.8 countersunk heads sit 0.3 mm proud at their rim, because
+  the round back falls away sideways (sinking them would leave no nail under the countersink). Options: a
+  local 0.4 mm thicker nail round each screw, or low-head screws. The shell is 2.1 mm thick over a 1 mm band
+  just below the nail edge (`FLANGE_LIP`, joins the flange to the shell).
   The 4 fingers use the DIP **linkage**, so the default build (`TUBE_SIDE = +1`, tendon slot filled) is the
   finger version. The **thumb** keeps its IP **tendon**: its version later uses `TUBE_SIDE = -1`,
   `FILL_TENDON_SLOT = False` and needs its own reference tip (thumb tip is 19.4 × 19.5 mm). Focus is on
@@ -204,3 +223,11 @@ the solids, `check_fingertip.py` the checks.
 - **Hub wall near the tendon slot:** the wire channel passes 0.98 mm from what is left of the flexor slot. Fine for
   PETG at 2 perimeters; print a test hub first.
 - **Magnet size:** Ø2 × 1 on all five; Ø3 × 1 is possible via `MAG_D`, but the bosses need more pitch.
+
+## 3D explorer (viewer/)
+
+`viewer/build_viewer.py` packs every part above (plus the moulds, the bench rig and the PCB renders) into one interactive page: assembly animation, casting steps, a live "how it senses" demo, section cut, explode and DIP bend. Rebuild after changing the CAD:
+```
+uv run --no-project --with cadquery --with numpy python hardware/cad/fingertip/viewer/build_viewer.py
+```
+Open `viewer/out/fingertip_viewer.html` (one file, works offline). `viewer/out/site/` is the same page with its data beside it, for publishing.

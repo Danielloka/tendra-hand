@@ -90,8 +90,13 @@ def test_pad_board_ends_before_the_fold():
 
 
 def test_tip_face_holds_the_magnet():
-    flat, margin = G.tip_face_flat()
-    assert flat / 2 >= G.R_MAG + P.BOSS_WALL
+    below, above = G.tip_face_flat()
+    if P.SHAPE == "round":
+        # no flat facet: the curved surface stays within 0.1 mm of the tip taxel's tangent plane over the
+        # magnet boss on both sides (the silicone cover itself is measured by check_fingertip.py)
+        assert min(below, above) >= G.R_MAG + P.BOSS_WALL
+    else:
+        assert below / 2 >= G.R_MAG + P.BOSS_WALL
 
 
 def test_nail_edge_clear_of_the_tip_taxel():

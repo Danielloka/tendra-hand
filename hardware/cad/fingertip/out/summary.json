@@ -10,20 +10,20 @@
     -2.485,
     27.184
   ],
-  "outer_top_z": 28.486,
+  "outer_top_z": 28.951,
   "tip_face_flat_below_above": [
-    5.502,
-    1.8
+    1.624,
+    1.624
   ],
   "nail_edge": [
-    4.497,
-    23.191
+    2.455,
+    26.728
   ],
   "volumes_mm3": {
-    "core": 2564.85,
-    "nail": 255.76,
-    "skin_shell": 1126.34,
-    "skin_soft": 1495.2,
+    "core": 1959.07,
+    "nail": 381.44,
+    "skin_shell": 911.98,
+    "skin_soft": 1221.37,
     "env_pad_board": 52.85,
     "env_tip_board": 16.2,
     "env_chips": 45.0,
@@ -34,15 +34,15 @@
     "env_board_screw": 11.05,
     "env_nail_screws": 28.47,
     "env_brass_tube": 27.6,
-    "mould_pad_half": 9092.29,
-    "mould_back_half": 5500.93,
-    "mould_insert_cast1": 6256.78,
-    "mould_dummy_core_cast2": 4575.02
+    "mould_pad_half": 8938.42,
+    "mould_back_half": 5744.42,
+    "mould_insert_cast1": 4608.35,
+    "mould_dummy_core_cast2": 3204.32
   },
   "outer_size_mm": {
-    "width_x": 15.01,
-    "thickness_y": 18.52,
-    "tip_z": 28.49
+    "width_x": 15.02,
+    "thickness_y": 16.59,
+    "tip_z": 28.95
   },
   "polarity": {
     "pad_prox_l": 1,

@@ -1,2 +1,3 @@
 out/fingertip_assembly.step
 __pycache__/
+out/.cache/

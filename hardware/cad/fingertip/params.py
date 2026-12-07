@@ -93,6 +93,20 @@ POLARITY_MARK_H = 0.4
 # =====================================================================================================
 # 4. Outer shape (the finished fingertip)
 # =====================================================================================================
+# SHAPE "round" (owner 2026-12-06: "round like a normal finger, grip all round, no flat pad"):
+#   cross-section = a gently curved pad (superellipse, exponent N_PAD) blending at the equator into round sides
+#   and a round back (N_BACK = 2: ellipse); side view = the pad line runs into ONE arc that passes through the
+#   tip taxel's surface point with exactly the tip taxel's tilt (so the tip chip, the board and the fold are
+#   unchanged) and ends at the apex; a smaller arc closes the nail side; front view = a half circle.
+#   N_PAD 3.5 keeps >= 0.9 mm of silicone over each Ø2 magnet's outer rim (check_fingertip measures it; 3.0
+#   left 0.75 < SKIN_MIN) while the sides are round; a full ellipse (2) would leave 0.5 mm there.
+# SHAPE "box": the 2026-12-05 shape (side profile extruded across, side edges rounded R_SIDE_EDGE).
+SHAPE = "round"
+Y_EQUATOR = -2.3  # widest line of the cross-section: at the board (the board edges need the full width)
+N_PAD = 3.5
+N_BACK = 2.0
+Y_BACK_ROUND = 7.5  # back (nail) surface on the centre line; the box shape used 9.5 (16.6 thick instead of 18.5)
+R_FRONT = 7.5  # front-view round of the tip (= half width: a full half circle)
 GROW_SIDE = 1.0  # outer = reference grown by this on the sides and back
 GROW_BACK = 1.0
 Y_PAD_OUT = -9.0  # outer pad surface (reference -7.5 grown by 1.5)
@@ -219,10 +233,15 @@ TURN_CAVITY = (3.1, 0.7)  # (diameter, |x| inner end): wires turn from the chann
 NAIL_T = 1.2
 FLANGE_T = 0.9  # skin flange under the nail (modelled compressed; the mould casts it FLANGE_SQUEEZE thicker)
 FLANGE_SQUEEZE = 0.15
-FLANGE_SIDE_IN = (
-    4.5  # |x| where the side flange bands start (core boss between them carries the nail)
-)
+# |x| where the side flange bands start (core boss between them carries the nail). Round shape: 2.6, because
+# the round back falls away to the sides, so under the nail (y > the nail edge) the flange band only exists
+# closer to the middle; the registration pins (base |x| 3.8) sit in it, the nail screw heads (r 1.9) clear it.
+FLANGE_SIDE_IN = 2.6 if SHAPE == "round" else 4.5
 FLANGE_W_TIP = 2.0  # flange band behind the nail's distal edge
+# Round shape: the flange follows the curved back 1.2-2.1 mm deep, the shell beside the nail is 0-1 mm, so they
+# would not touch. The shell is NAIL_T + FLANGE_T thick over this band just below the nail edge, joining the
+# flange to the shell (one cast) and stiffening the edge the nail clamps.
+FLANGE_LIP = 1.0 if SHAPE == "round" else 0.0
 # Nail screws: 2 x M2 countersunk self-tapping (ISO 7050 ST2.2 or M2 machine screw cut into a pilot), A2 stainless
 # or brass. Points (z on the back surface, x); direction = into the core along the local surface normal.
 NAIL_SCREW = dict(d=2.0, clear=2.2, head_d=3.8, csk_deg=90.0, pilot=1.6, length=5.0)

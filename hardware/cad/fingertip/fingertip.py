@@ -119,11 +119,59 @@ def prof_wire(d: float) -> cq.Wire:
 
 
 def prof_prism(d: float) -> cq.Solid:
+    """Side profile offset by d, extruded right across (box shape); the round shape's own offset solid."""
+    if P.SHAPE == "round":
+        return outer_solid(d)
     return ext_x(prof_wire(d), -XB, XB)
+
+
+_ROUND_CACHE: dict[float, cq.Solid] = {}
+
+
+def round_solid(d: float) -> cq.Solid:
+    """The round outer shape offset inward by d: a loft through the surface grid's rows, closed at the apex."""
+    if d in _ROUND_CACHE:
+        return _ROUND_CACHE[d]
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+    from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
+    from OCP.gp import gp_Pnt
+
+    rows, apex = G.round_grid(d)
+    z0 = [float(r[0, 2]) for r in G.round_grid(0.0)[0]]  # the rows' heights before the offset
+
+    def ring(pts, z=None):  # z=None: keep each point's own height (offset rows are not flat)
+        e = cq.Edge.makeSpline(
+            [Vector(float(p[0]), float(p[1]), float(p[2]) if z is None else z) for p in pts], periodic=True
+        )
+        return cq.Wire.assembleEdges([e])
+
+    # below Z_ARC0 the section does not change: an exact prism of the bottom row (offset in its plane), so
+    # booleans down there (core vs the reference distal) meet a plain extruded surface. The loft covers only
+    # the curved tip, starting from the prism's top ring.
+    base = ring(rows[0], P.Z_LOW)
+    prism = cq.Solid.extrudeLinear(cq.Face.makeFromWires(base), Vector(0, 0, G.Z_ARC0 - P.Z_LOW))
+    loft = BRepOffsetAPI_ThruSections(True, False, 1e-6)
+    loft.CheckCompatibility(False)
+    loft.AddWire(ring(rows[0], G.Z_ARC0).wrapped)
+    for r, z in zip(rows, z0):
+        if z > G.Z_ARC0 + 1e-6:
+            loft.AddWire(ring(r).wrapped)
+    loft.AddVertex(BRepBuilderAPI_MakeVertex(gp_Pnt(*map(float, apex))).Vertex())
+    loft.Build()
+    top = cq.Shape.cast(loft.Shape())
+    top = top.Solids()[0] if not isinstance(top, cq.Solid) else top
+    if top.Volume() < 0:
+        top = cq.Solid(top.wrapped.Reversed())
+    s = prism.fuse(top).clean()
+    s = s.Solids()[0] if len(s.Solids()) == 1 else s
+    _ROUND_CACHE[d] = s
+    return s
 
 
 def outer_solid(d: float) -> cq.Solid:
     """The finished outer shape offset inward by d (side view offset, width -2d, edge round -d)."""
+    if P.SHAPE == "round":
+        return round_solid(d)
     hw = P.HALF_W_OUT - d
     s = ext_x(prof_wire(d), -hw, hw)
     r = P.R_SIDE_EDGE - d
@@ -152,7 +200,14 @@ def back_zones() -> dict:
     band = prof_prism(P.NAIL_T).cut(prof_prism(P.NAIL_T + P.FLANGE_T)).intersect(fp)
     flange_zone = band.cut(middle).clean()
     squeeze = prof_prism(P.NAIL_T - P.FLANGE_SQUEEZE).cut(prof_prism(P.NAIL_T)).intersect(fp).cut(middle).clean()
-    return dict(fp=fp, nail_zone=nail_zone, flange_zone=flange_zone, squeeze=squeeze)
+    zones = dict(fp=fp, middle=middle, nail_zone=nail_zone, flange_zone=flange_zone, squeeze=squeeze)
+    if P.FLANGE_LIP > 0:
+        # the core steps back to the flange's depth over the lip band below the nail edge, so the skin there
+        # (all shell, see build_skin) joins the shell to the flange. Starts at depth 0.5, not at the core's
+        # surface (SHELL_T): a tool sharing that curved surface makes the boolean fail.
+        lip = box(-XB, XB, G.NAIL_EDGE_Y - P.FLANGE_LIP, G.NAIL_EDGE_Y + 0.01, P.Z_SKIN_START, BIG)
+        zones["lip_zone"] = prof_prism(0.5).cut(prof_prism(P.NAIL_T + P.FLANGE_T)).intersect(lip).clean()
+    return zones
 
 
 # --------------------------------------------------------------------------------------------------
@@ -260,14 +315,19 @@ def reg_pin_solids() -> dict:
 
 def build_core(dist: cq.Solid, zones: dict, nail: dict, reg: dict):
     low = dist.intersect(box(-XB, XB, -XB, XB, -XB, P.Z_KEEP))
-    hi0 = dist.intersect(box(-XB, XB, -XB, XB, P.Z_KEEP, BIG))
+    z_grow = 8.0  # above this the core fills the whole inner offset (grows the top / back under the nail)
+    hi0 = dist.intersect(box(-XB, XB, -XB, XB, P.Z_KEEP, z_grow))
     env = outer_solid(P.SHELL_T)
-    grow = env.intersect(box(-XB, XB, -XB, BIG, 8.0, BIG))  # grows the top / back under the nail
-    hi = hi0.fuse(grow).intersect(env)
+    grow = env.intersect(box(-XB, XB, -XB, BIG, z_grow, BIG))
+    # = (distal + grow) & env, written so that no boolean meets two coincident curved surfaces (that one
+    # returned an empty solid with the round, lofted shape): the two pieces only touch on the plane z_grow
+    hi = hi0.intersect(env).fuse(grow)
     core = low.fuse(hi)
     # .copy(): OpenCascade's clean() further down can change sub-shapes shared with the tools in place,
     # which silently broke the flange zone used later for the skin
     core = core.cut(zones["nail_zone"].copy()).cut(zones["flange_zone"].copy())
+    if "lip_zone" in zones:
+        core = core.cut(zones["lip_zone"].copy())
     core = core.cut(pad_tip_cut()).fuse(neck_band()).clean()
     sc = P.BOARD_SCREW
     board_pilot = cyl(
@@ -395,35 +455,42 @@ def build_envelopes() -> dict:
 # --------------------------------------------------------------------------------------------------
 
 
-def build_skin(core, voids, env: dict, zones: dict) -> dict:
-    outer = outer_solid(0)
-    capz = outer.intersect(box(-XB, XB, -XB, BIG, P.Z_SKIN_START, BIG))
-    rigid = fuse(
-        core,
-        voids,
-        env["pad_board"],
-        env["tip_board"],
-        env["chips"],
-        env["caps"],
-        env["flex"],
-        env["tail"],
-        env["board_screw"],
-    )
-    skin = capz.cut(zones["nail_zone"]).cut(rigid).cut(env["magnets"])
-    # shell = the outer 1 mm, the end wall at the lower edge, the flange under the nail and the magnet bosses.
-    # Computed by cutting those zones out of the skin one at a time (fusing the zones first gave an invalid
-    # solid on coplanar faces, which OpenCascade then ignored).
-    soft0 = skin
+def build_skin_volume(core, voids, env: dict, zones: dict) -> cq.Shape:
+    """All the silicone: the outer shape above the skin's lower edge minus the nail and everything rigid."""
+    capz = outer_solid(0).intersect(box(-XB, XB, -XB, BIG, P.Z_SKIN_START, BIG))
+    # cut the rigid parts one at a time, each first trimmed to the skin's height (fusing them all into one
+    # solid first used too much memory against the round, lofted outer surface)
+    skin = capz.cut(zones["nail_zone"])
+    for part in (core, voids):
+        skin = skin.cut(part.intersect(box(-XB, XB, -XB, BIG, P.Z_SKIN_START - 0.5, BIG)))
+    for k in ("pad_board", "tip_board", "chips", "caps", "flex", "tail", "board_screw", "magnets"):
+        skin = skin.cut(env[k])
+    return skin.clean()
+
+
+def build_skin(skin, env: dict, zones: dict) -> dict:
+    """Split the silicone into the shell (cast 1) and the soft layer (cast 2)."""
+    # soft = the skin inside the outer 1 mm, minus the end wall at the lower edge, the flange under the nail
+    # and the magnet bosses; shell = the rest. The tools are chosen so none shares a surface with the skin
+    # (skin & inner offset, not skin - outer band; the flange = the open part of the nail footprint outside
+    # the flange's inner offset): coincident curved faces made each boolean take minutes. Cut one at a time
+    # (fusing the zones first gave an invalid solid on coplanar faces, which OpenCascade then ignored).
+    fp_lip = box(-XB, XB, G.NAIL_EDGE_Y - P.FLANGE_LIP, BIG, P.Z_SKIN_START, BIG)
+    flange_tool = fp_lip.cut(zones["middle"]).cut(prof_prism(P.NAIL_T + P.FLANGE_T))
+    soft0 = skin.intersect(outer_solid(P.SHELL_T))
     for zone in (
-        outer.cut(outer_solid(P.SHELL_T)),
         box(-XB, XB, -XB, BIG, P.Z_SKIN_START, P.Z_SKIN_START + P.END_WALL_T),
-        zones["flange_zone"],
+        flange_tool,
         env["bosses"],
     ):
         soft0 = soft0.cut(zone)
-    shell = skin.cut(soft0).cut(env["marks"]).clean()
-    soft = skin.cut(shell).clean()
-    return dict(outer=outer, capz=capz, rigid=rigid, shell=shell, soft=soft)
+    # the polarity dimples in the shell's inner face are filled by the soft layer
+    soft = soft0.fuse(skin.intersect(env["marks"])).clean()
+    shell = skin.cut(soft0, tol=1e-4).cut(env["marks"]).clean()  # fuzzy: soft0's faces lie on the skin's
+    if len(shell.Solids()) != 1:  # the shell is one cast: a loose piece (e.g. the flange) means a gap
+        vols = [round(s.Volume(), 1) for s in shell.Solids()]
+        raise RuntimeError(f"skin shell is {len(vols)} pieces (mm3: {vols})")
+    return dict(shell=shell, soft=soft)
 
 
 def build_nail(zones: dict, nail_hw: dict, reg: dict, outer) -> cq.Solid:
@@ -435,8 +502,15 @@ def build_nail(zones: dict, nail_hw: dict, reg: dict, outer) -> cq.Solid:
     )
 
 
-def build_moulds(core, skin: dict, zones: dict, env: dict, reg: dict) -> dict:
-    cap_env = skin["capz"].cut(zones["nail_zone"])
+def cap_envelope(skin: dict, zones: dict) -> cq.Shape:
+    """The cast's outer envelope = the outer shape above the skin's edge minus the nail. Same as
+    capz - nail_zone, but the tool (nail footprint minus the nail's inner offset) shares no curved surface
+    with capz, which makes it about 3x faster."""
+    return skin["capz"].cut(zones["fp"].cut(prof_prism(P.NAIL_T)))
+
+
+def build_moulds(core, voids, skin: dict, zones: dict, env: dict, reg: dict, log=print) -> dict:
+    cap_env = cap_envelope(skin, zones)
     bb = cap_env.BoundingBox()
     w = P.MOULD_WALL
     z0 = P.Z_SKIN_START - w
@@ -486,17 +560,19 @@ def build_moulds(core, skin: dict, zones: dict, env: dict, reg: dict) -> dict:
         fuse(*[cyl((x, BIG, z), (0, -1, 0), d, BIG - ys + 0.5) for x, z, d in ports])
     )
     # cast 1 insert: everything inside the shell (magnet pins included) + handle
-    insert = (
-        cap_env.cut(skin["shell"]).cut(zones["squeeze"]).cut(reg["mould_pins"]).fuse(handle).clean()
-    )
+    # everything inside the shell: the slowest boolean of the moulds (the shell's outer face lies on cap_env's),
+    # so done once for both inserts and cached
+    inside = cached(
+        "mbase", _SKIN_FUNCS + ("cap_envelope",), ["inside"], lambda: dict(inside=cap_env.cut(skin["shell"])), log
+    )["inside"]
+    insert = inside.cut(zones["squeeze"]).cut(reg["mould_pins"]).fuse(handle).clean()
     # cast 2 dummy core: everything inside the soft layer (core, boards, chips as solid fill) + handle
-    dummy = (
-        cap_env.cut(skin["shell"])
-        .cut(skin["soft"])
-        .cut(env["magnets"])
-        .cut(reg["mould_pins"])
-        .fuse(handle)
-    )
+    # = cap_env - shell - soft - magnets, built from the rigid parts themselves (each trimmed to the cast's
+    # height): cutting the soft layer out of `inside` meets coincident faces and returned an empty solid
+    capbox = box(-XB, XB, -XB, BIG, P.Z_SKIN_START, BIG)
+    rigid = [core, voids] + [env[k] for k in ("pad_board", "tip_board", "chips", "caps", "flex", "tail", "board_screw")]
+    # & cap_env: the core's registration pins reach into the nail, which is not part of the cast
+    dummy = fuse(*[r.intersect(capbox) for r in rigid]).intersect(cap_env).cut(reg["mould_pins"]).fuse(handle)
     s_exit = G.S_TIP_BOARD1 - 0.8
     pex = G.QB + s_exit * G.T_TIP + P.TIP_BOARD[2] * G.N_TIP
     zb = z0 - P.HANDLE_LEN - 1.0
@@ -506,7 +582,7 @@ def build_moulds(core, skin: dict, zones: dict, env: dict, reg: dict) -> dict:
     )
     dummy = dummy.cut(pour).cut(vents).clean()
     back_half = back_half.cut(vents)
-    return dict(
+    out = dict(
         mould_pad_half=pad_half.clean(),
         mould_back_half=back_half.clean(),
         mould_insert_cast1=insert,
@@ -515,11 +591,100 @@ def build_moulds(core, skin: dict, zones: dict, env: dict, reg: dict) -> dict:
         _channels=fuse(pour, vents),
         _handle=handle,
     )
+    for k, v in out.items():  # a failed boolean can return an empty or split part: stop before caching it
+        if not k.startswith("_") and (len(v.Solids()) != 1 or v.Volume() < 100):
+            raise RuntimeError(f"{k} is broken: {len(v.Solids())} solids, {v.Volume():.0f} mm3")
+    return out
 
 
 # --------------------------------------------------------------------------------------------------
 # build everything
 # --------------------------------------------------------------------------------------------------
+
+
+CACHE = OUT / ".cache"
+
+
+def _snapshot_sources() -> dict[str, bytes]:
+    """The code and inputs as they were when this module was imported (the cache keys must describe the code
+    that actually runs: inspect.getsource re-reads the file, so an edit made during a run gave new keys to
+    results of the old code)."""
+    import ast
+
+    src = Path(__file__).read_text(encoding="utf-8")
+    out = {
+        n.name: (ast.get_source_segment(src, n) or "").encode()
+        for n in ast.parse(src).body
+        if isinstance(n, ast.FunctionDef)
+    }
+    out["params.py"] = Path(P.__file__).read_bytes()
+    out["geom.py"] = Path(G.__file__).read_bytes()
+    out["ref"] = Path(P.REF_DISTAL).read_bytes()
+    return out
+
+
+_SOURCES = _snapshot_sources()
+_HELPERS = ("v3", "yzv", "yz_wire", "yz_poly", "ext_x", "box", "cyl", "fuse", "tip_box", "load_ref")
+_CORE_FUNCS = _HELPERS + (
+    "round_solid", "outer_solid", "prof_wire", "prof_prism", "back_zones", "pad_tip_cut", "corner_band",
+    "neck_band", "wire_channel", "conduit_cuts", "nail_screw_solids", "reg_pin_solids", "build_core",
+)
+_SKIN0_FUNCS = _CORE_FUNCS + ("build_envelopes", "build_skin_volume")
+_SKIN_FUNCS = _SKIN0_FUNCS + ("build_skin",)
+
+
+def cached(stage: str, funcs: tuple, names: list[str], make, log=print) -> dict:
+    """Run make() (returns a dict of shapes keyed by names) or load its result from out/.cache (BREP).
+    The core and the skin take minutes each with the round shape, so a rerun (or a run stopped part way)
+    reuses them while params.py, geom.py, the reference STEPs and the code of funcs are unchanged."""
+    import hashlib
+
+    h = hashlib.sha256()
+    for f in ("params.py", "geom.py", "ref"):
+        h.update(_SOURCES[f])
+    for name in funcs:
+        h.update(_SOURCES[name])
+    key = h.hexdigest()[:16]
+    files = {n: CACHE / f"{stage}_{key}_{n}.brep" for n in names}
+    if all(f.exists() for f in files.values()):
+        log(f"  {stage} from cache ({key})")
+        return {n: cq.Shape.importBrep(str(f)) for n, f in files.items()}
+    res = make()
+    CACHE.mkdir(parents=True, exist_ok=True)
+    for old in CACHE.glob(f"{stage}_*.brep"):
+        old.unlink()
+    for n in names:
+        res[n].exportBrep(str(files[n]))
+    return res
+
+
+def cached_core(dist, zones, nail, reg, log=print):
+    names = ["core", "voids", "conduit", "tail_pocket", "board_pilot"]
+    names += [f"nail_pilot_{i + 1}" for i in range(len(nail["pilot_list"]))]
+
+    def make():
+        core, voids, tools = build_core(dist, zones, nail, reg)
+        # a failed boolean on the curved surfaces can silently return pieces or nothing: stop here
+        n = len(core.Solids())
+        zmax = core.BoundingBox().zmax
+        if n != 1 or zmax < P.Z_SKIN_START + 5:
+            raise RuntimeError(f"core is broken: {n} solids, top at z {zmax:.1f}")
+        return dict(core=core, voids=voids, **tools)
+
+    s = cached("core", _CORE_FUNCS, names, make, log)
+    return s.pop("core"), s.pop("voids"), s
+
+
+def cached_skin(core, voids, env, zones, log=print) -> dict:
+    """Two cached stages (the silicone volume, then its split), so a stopped run loses at most one."""
+
+    def volume():
+        return cached("skin0", _SKIN0_FUNCS, ["skin"], lambda: dict(skin=build_skin_volume(core, voids, env, zones)), log)["skin"]
+
+    s = cached("skin", _SKIN_FUNCS, ["shell", "soft"], lambda: build_skin(volume(), env, zones), log)
+    s["outer"] = outer_solid(0)
+    s["capz"] = s["outer"].intersect(box(-XB, XB, -XB, BIG, P.Z_SKIN_START, BIG))
+    return s
 
 
 def build(moulds: bool = True, log=print) -> dict:
@@ -529,12 +694,12 @@ def build(moulds: bool = True, log=print) -> dict:
     nail_hw = nail_screw_solids()
     reg = reg_pin_solids()
     log(f"  zones ready ({time.time() - t0:.0f} s)")
-    core, voids, void_tools = build_core(dist, zones, nail_hw, reg)
+    core, voids, void_tools = cached_core(dist, zones, nail_hw, reg, log)
     log(f"  core ready ({time.time() - t0:.0f} s)")
     env = build_envelopes()
     outer = outer_solid(0)
     nail = build_nail(zones, nail_hw, reg, outer)
-    skin = build_skin(core, voids, env, zones)
+    skin = cached_skin(core, voids, env, zones, log)
     log(f"  skin ready ({time.time() - t0:.0f} s)")
     parts = dict(
         core=core,
@@ -556,7 +721,12 @@ def build(moulds: bool = True, log=print) -> dict:
         dist=dist, mid=mid, voids=voids, void_tools=void_tools, zones=zones, env=env, skin=skin, nail_hw=nail_hw, reg=reg, outer=outer
     )
     if moulds:
-        m = build_moulds(core, skin, zones, env, reg)
+        names = ["mould_pad_half", "mould_back_half", "mould_insert_cast1", "mould_dummy_core_cast2"]
+        names += ["_cap_env", "_channels", "_handle"]
+        m = cached(
+            "moulds", _SKIN_FUNCS + ("cap_envelope", "build_moulds"), names,
+            lambda: build_moulds(core, voids, skin, zones, env, reg, log), log,
+        )
         parts.update({k: v for k, v in m.items() if not k.startswith("_")})
         extra["moulds"] = m
         log(f"  moulds ready ({time.time() - t0:.0f} s)")

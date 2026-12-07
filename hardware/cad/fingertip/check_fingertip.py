@@ -169,6 +169,24 @@ def on_shape(f, shape_faces, tol=0.02) -> bool:
     return bool(pts) and all(dist(cq.Vertex.makeVertex(*p), shape_faces) < tol for p in pts)
 
 
+def smooth_neighbours(faces, all_faces, max_deg=5.0) -> list:
+    """Faces sharing an edge with one of faces where the surface continues without a crease."""
+    out = []
+    for f in faces:
+        fe = {e.hashCode(): e for e in f.Edges()}
+        for g in all_faces:
+            if g.hashCode() == f.hashCode():
+                continue
+            for e in g.Edges():
+                if e.hashCode() in fe:
+                    p = e.positionAt(0.5)
+                    n1, n2 = f.normalAt(p), g.normalAt(p)
+                    if abs(n1.dot(n2)) > math.cos(math.radians(max_deg)):
+                        out.append(g)
+                    break
+    return out
+
+
 def check_walls(core, tools: dict) -> None:
     """Each group of holes we cut (conduit = wire channel + turn cavity + tube bore; pilots) vs every face of the
     core that is not part of that group and does not touch it (touching faces = the hole's own opening)."""
@@ -190,6 +208,10 @@ def check_walls(core, tools: dict) -> None:
         joined = {"conduit": "tail_pocket", "tail_pocket": "conduit"}.get(k)
         edges = {e.hashCode() for f in hole for e in f.Edges()}
         ids = {f.hashCode() for f in hole} | {f.hashCode() for f in groups.get(joined, [])}
+        # the faces the hole opens into, and faces that continue them smoothly (the round shape's surface is a
+        # prism and a loft meeting tangentially at Z_ARC0: one surface, so the seam is not a wall)
+        opening = [f for f in all_faces if f.hashCode() not in ids and any(e.hashCode() in edges for e in f.Edges())]
+        ids |= {f.hashCode() for f in smooth_neighbours(opening, all_faces)}
         others = [
             f
             for f in all_faces
@@ -223,9 +245,23 @@ def check_walls(core, tools: dict) -> None:
 # --------------------------------------------------------------------------------------------------
 
 
-def check_taxels(env) -> None:
+def check_taxels(env, outer=None) -> None:
     print("\n3. Magnets over their chips")
     rows = []
+    if outer is not None:  # silicone over each magnet's outer rim, measured to the (curved) outer surface
+        import cadquery as cq
+
+        faces = compound(outer.Faces())
+        for t in G.taxels():
+            n = t.normal
+            u = np.cross(n, [1.0, 0, 0]) if abs(n[0]) < 0.9 else np.cross(n, [0, 1.0, 0])
+            u /= np.linalg.norm(u)
+            w = np.cross(n, u)
+            c = t.mag_in + P.MAG_T * n
+            rim = [c + G.R_MAG * (np.cos(a) * u + np.sin(a) * w) for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
+            cov = min(dist(cq.Vertex.makeVertex(*map(float, q)), faces) for q in rim)
+            REPORT.setdefault("magnet_cover_mm", {})[t.name] = round(cov, 3)
+            print("  " + check(cov >= P.SKIN_MIN - 1e-3, f"{t.name:11s} silicone over the magnet's rim: min {cov:.2f} mm"))
     for t, m, c in zip(G.taxels(), env["magnet_list"], env["chip_list"]):
         cm, cc = m.Center(), c.Center()
         off = np.array([cm.x - cc.x, cm.y - cc.y, cm.z - cc.z])
@@ -464,7 +500,7 @@ def main() -> int:
     print(f"  {len(parts)} parts checked")
     check_interference(parts)
     check_walls(parts["core"], extra["void_tools"])
-    check_taxels(extra["env"])
+    check_taxels(extra["env"], extra["outer"])
     check_sweep(parts, extra)
     check_wire()
     check_skin(parts, extra)

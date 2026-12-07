@@ -233,12 +233,136 @@ def outer_vertices() -> tuple[list[np.ndarray], list[float]]:
 
 
 def outer_profile() -> list[Seg]:
+    if P.SHAPE == "round":
+        return round_profile()
     v, r = outer_vertices()
     return fillet_polygon(v, r)
 
 
+# --------------------------------------------------------------------------------------------------
+# round shape (SHAPE = "round"): side profile, front profile, cross-sections, surface grid
+# --------------------------------------------------------------------------------------------------
+
+HALF_W = P.HALF_W_OUT
+_XP = P.PAD_PITCH / 2  # pad chips' x
+# pad half: superellipse through the pad surface over the chips (x = +-3, y = Y_PAD_OUT)
+B_PAD = (P.Y_EQUATOR - P.Y_PAD_OUT) / (1 - (_XP / HALF_W) ** P.N_PAD) ** (1 / P.N_PAD)
+Y_PAD0 = P.Y_EQUATOR - B_PAD  # pad surface on the centre line (lowest point)
+# side view: pad line, then an arc of radius R_PAD_ARC that passes through TIP_SURF with normal N_TIP
+R_PAD_ARC = float((TIP_SURF[0] - Y_PAD0) / (1 - math.sin(TAU)))
+Z_ARC0 = float(TIP_SURF[1] - R_PAD_ARC * math.cos(TAU))  # pad line ends, arc starts
+Y_APEX = Y_PAD0 + R_PAD_ARC
+Z_APEX = Z_ARC0 + R_PAD_ARC
+R_BACK_ARC = P.Y_BACK_ROUND - Y_APEX
+Z_BACK_ARC0 = Z_APEX - R_BACK_ARC
+Z_FRONT0 = Z_APEX - P.R_FRONT
+F_EQ = (P.Y_EQUATOR - Y_PAD0) / (P.Y_BACK_ROUND - Y_PAD0)  # equator as a fraction pad -> back
+
+
+def round_profile() -> list[Seg]:
+    """Side view (centre line x = 0) of the round shape: pad line, pad arc, back arc, back line, bottom."""
+    c1 = np.array([Y_APEX, Z_ARC0])
+    c2 = np.array([Y_APEX, Z_BACK_ARC0])
+
+    def arc(c, r, a0, a1):
+        am = 0.5 * (a0 + a1)
+        pt = lambda a: c + r * np.array([math.cos(a), math.sin(a)])  # noqa: E731
+        return Seg("arc", pt(a0), pt(a1), pt(am), c, r)
+
+    p0 = np.array([Y_PAD0, P.Z_LOW])
+    p1 = np.array([Y_PAD0, Z_ARC0])
+    segs = [Seg("line", p0, p1), arc(c1, R_PAD_ARC, math.pi, math.pi / 2)]
+    segs.append(arc(c2, R_BACK_ARC, math.pi / 2, 0.0))
+    p4 = np.array([P.Y_BACK_ROUND, Z_BACK_ARC0])
+    p5 = np.array([P.Y_BACK_ROUND, P.Z_LOW])
+    segs += [Seg("line", p4, p5), Seg("line", p5, p0)]
+    return segs
+
+
+def round_bounds(z: float) -> tuple[float, float, float, float]:
+    """(y_pad, y_equator, y_back, half_width) of the round shape's cross-section at height z."""
+    if z <= Z_ARC0:
+        yp = Y_PAD0
+    else:
+        yp = Y_APEX - math.sqrt(max(R_PAD_ARC**2 - (z - Z_ARC0) ** 2, 0.0))
+    if z <= Z_BACK_ARC0:
+        yk = P.Y_BACK_ROUND
+    else:
+        yk = Y_APEX + math.sqrt(max(R_BACK_ARC**2 - (z - Z_BACK_ARC0) ** 2, 0.0))
+    if z <= Z_FRONT0:
+        a = HALF_W
+    else:
+        a = math.sqrt(max(P.R_FRONT**2 - (z - Z_FRONT0) ** 2, 0.0))
+    return yp, yp + F_EQ * (yk - yp), yk, a
+
+
+def round_section(z: float, n: int = 64) -> np.ndarray:
+    """Closed cross-section (n points, (x, y)) at height z, starting at -x on the equator, going round the pad."""
+    yp, ye, yk, a = round_bounds(z)
+    t = np.linspace(0.0, 2 * math.pi, n, endpoint=False) + math.pi  # pi .. 3pi: -x, pad, +x, back
+    c, s = np.cos(t), np.sin(t)
+    pad = s < 0
+    e = np.where(pad, P.N_PAD, P.N_BACK)
+    b = np.where(pad, ye - yp, yk - ye)
+    x = a * np.sign(c) * np.abs(c) ** (2 / e)
+    y = ye + b * np.sign(s) * np.abs(s) ** (2 / e)
+    return np.c_[x, y]
+
+
+def round_y_at(x: float, z: float, side: str = "pad") -> float:
+    """Outer surface y at (x, z) on the pad (or back) half."""
+    yp, ye, yk, a = round_bounds(z)
+    if abs(x) >= a:
+        return ye
+    if side == "pad":
+        return ye - (ye - yp) * (1 - (abs(x) / a) ** P.N_PAD) ** (1 / P.N_PAD)
+    return ye + (yk - ye) * (1 - (abs(x) / a) ** P.N_BACK) ** (1 / P.N_BACK)
+
+
+GRID_ROWS = [7, 30]  # rows on the straight part, steps of the pad arc (even-ish spacing: uneven rows make
+# the lofted surface overshoot)
+GRID_N = 32  # points per row: within 0.007 mm of 64 points, and booleans on the loft run twice as fast
+
+
+def round_grid(d: float = 0.0, n: int = GRID_N) -> tuple[list[np.ndarray], np.ndarray]:
+    """Rows of 3D points of the round outer surface offset inward by d (along the surface normals),
+    from z = Z_LOW up to the apex, and the (offset) apex point. Rows are dense where the surface turns."""
+    zs = list(np.linspace(P.Z_LOW, Z_ARC0, GRID_ROWS[0]))
+    # above the pad line: even steps of the pad arc's angle, ending just below the apex
+    for k in range(1, GRID_ROWS[1]):
+        ang = (math.pi / 2) * k / GRID_ROWS[1]
+        zs.append(Z_ARC0 + R_PAD_ARC * math.sin(ang))
+    zs = sorted(set(round(z, 6) for z in zs if z < Z_APEX - 1e-3))
+    rows = [np.c_[round_section(z, n), np.full(n, z)][:, [0, 1, 2]] for z in zs]
+    apex = np.array([0.0, Y_APEX, Z_APEX])
+    if d == 0:
+        return rows, apex
+    out = []
+    for i, r in enumerate(rows):
+        lo = rows[max(i - 1, 0)]
+        hi = rows[i + 1] if i + 1 < len(rows) else np.repeat(apex[None], n, 0)
+        tz = hi - lo  # up the surface
+        tt = np.roll(r, -1, 0) - np.roll(r, 1, 0)  # round the section (pad first: -x -> pad -> +x)
+        nrm = np.cross(tt, tz)
+        nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+        # outward check: away from the section's centre
+        ctr = np.array([0.0, r[:, 1].mean(), r[0, 2]])
+        flip = np.einsum("ij,ij->i", nrm, r - ctr) < 0
+        nrm[flip] *= -1
+        if i == 0:
+            nrm[:, 2] = 0.0  # the bottom row stays in its plane
+            nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+        out.append(r - d * nrm)
+    return out, apex - np.array([0.0, 0.0, d])
+
+
 def tip_face_flat() -> tuple[float, float]:
-    """Flat length of the tip face below and above S (must each be >= R_MAG + TIP_FACE_MARGIN)."""
+    """Flat length of the tip face below and above S (must each be >= R_MAG + TIP_FACE_MARGIN).
+    Round shape: the length along the side view over which the surface stays within 0.1 mm of the tip
+    taxel's tangent plane (on both sides of S)."""
+    if P.SHAPE == "round":
+        h = math.sqrt(2 * R_PAD_ARC * 0.1)
+        return h, h
     v, _ = outer_vertices()
     q, v3 = v[1], v[2]
     below = float(np.dot(TIP_SURF - q, T_TIP)) - P.R_PAD_TIP * math.tan(TURN / 2)
@@ -465,6 +589,18 @@ def nail_screws() -> list[tuple[np.ndarray, np.ndarray]]:
 
 def reg_pins() -> list[tuple[np.ndarray, np.ndarray]]:
     """(base point on the flange floor, outward direction) of the two flange registration pins."""
+    if P.SHAPE == "round":
+        # on the round back the surface at x = REG_PIN_X lies lower and tilts sideways: use the cross-section
+        # there (the shape is a prism below Z_ARC0, so the normal lies in the section's plane)
+        z, x, h = P.REG_PIN_Z, P.REG_PIN_X, 1e-3
+        y = round_y_at(x, z, "back")
+        dy = (round_y_at(x + h, z, "back") - round_y_at(x - h, z, "back")) / (2 * h)
+        n = unit(np.array([-dy, 1.0, 0.0]))  # outward (+y side), x component away from the middle
+        out = []
+        for sx in (-1, 1):
+            ns = n * np.array([sx, 1.0, 1.0])
+            out.append((np.array([sx * x, y, z]) - ns * FLANGE_DEPTH, ns))
+        return out
     p, nrm = back_point(P.REG_PIN_Z)
     base = p - nrm * FLANGE_DEPTH
     return [(np.array([sx * P.REG_PIN_X, *base]), np.array([0.0, *nrm])) for sx in (-1, 1)]
@@ -483,7 +619,7 @@ def summary() -> dict:
         pocket_floor_y=round(Y_FLOOR, 3),
         fold_corner=[round(float(c), 3) for c in QB],
         tip_surface=[round(float(c), 3) for c in TIP_SURF],
-        outer_top_z=round(Z_TOP_OUT, 3),
+        outer_top_z=round(Z_APEX if P.SHAPE == "round" else Z_TOP_OUT, 3),
         tip_face_flat_below_above=[round(t, 3) for t in tb],
         nail_edge=[round(float(c), 3) for c in NAIL_EDGE],
     )

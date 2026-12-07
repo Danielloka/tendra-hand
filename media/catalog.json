@@ -299,6 +299,26 @@
       "width": 923,
       "height": 2000,
       "used_in": []
+    },
+    {
+      "file": "videos/2026-12-07-v1-finger-and-palm-parts.mp4",
+      "type": "video",
+      "date": "2026-12-07",
+      "hand": "v1",
+      "description": "Short handheld clip (10 s, portrait, with cleaned-up room sound) of 3D-printed hand parts on a wooden table: a dark grey printed palm with finger slots along the top edge, a blue three-segment finger that is lifted and bent by hand, and two white knuckle base parts with ball bearings. Only fingertips of the person holding the finger are visible.",
+      "alt": "Printed hand parts on a table: a grey palm, a blue jointed finger being bent by hand, and white knuckle bases with bearings.",
+      "caption": "Fresh prints: the palm, a jointed finger and the knuckle bases.",
+      "tags": [
+        "print",
+        "palm",
+        "finger",
+        "knuckle",
+        "bearings",
+        "video"
+      ],
+      "width": 1080,
+      "height": 1920,
+      "used_in": []
     }
   ]
 }

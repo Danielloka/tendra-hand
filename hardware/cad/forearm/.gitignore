@@ -1,0 +1,11 @@
+# The assembly and the display meshes of bought parts, strands and sheaths are rebuilt by forearm.py (large).
+out/bay/forearm_bay.step
+out/bay/servos.stl
+out/bay/horns.stl
+out/bay/spools.stl
+out/bay/idlers.stl
+out/bay/dowels.stl
+out/bay/strands.stl
+out/bay/sheaths.stl
+out/bay/fan_sheaths.stl
+out/bay/*.png

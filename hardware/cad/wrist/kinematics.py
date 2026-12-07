@@ -4,15 +4,15 @@ Everything is in the wrist frame (mm, origin = wrist centre W, V1 world axes), s
 
 Drive (2-RSS)
 -------------
-Each side: servo -> spur pinion (20 T) -> gear (50 T) on a crank that turns about an axis parallel to X
-(point A, radius r, angle phi measured from +Y toward +Z) -> push rod (rod end at both ends) -> point B on the
-palm (a small gimbal, see `rod_frames`). Right side = +X, left = mirror. The two servos are stacked behind the
-sheath bundle (right one low, left one high), so the two crank axles sit at slightly different heights.
+Each side: HLS3606M servo -> two spur stages (12:64 m0.5, 15:48 m0.8, G = 17.07) -> crank that turns about an
+axis parallel to X (point A, radius r, angle phi measured from +Y toward +Z) -> push rod (rod end at both ends) ->
+point B on the palm (a small gimbal, see `rod_frames`). Right side = +X, left = mirror in x, except that each
+side has its own servo / idler position in the y-z plane (`servo_layout`).
 
 For small motions dL_i = u_i . dB_i - u_i . dC_i (u_i = unit rod vector crank pin -> B). With J[i, j] = u_i . dB_i/dq_j
 and b_i = r * (u_i . t_i) (t_i = crank pin tangent), the rod forces that hold an output torque tau are
 f = J^-T tau and the crank torques are b_i f_i; each servo gives at most tau_servo * G at its crank.
-    capacity(e) = G * tau_servo / max_i |b_i (J^-T e)_i|
+    capacity(e) = G * eta * tau_servo / max_i |b_i (J^-T e)_i|      (eta = gear efficiency)
 The transmission angle at the crank is asin|u . t| (90 deg = best, 0 = toggle). det J must keep one sign over
 the whole range, or the mechanism could pass a singular pose (lock up or flip).
 
@@ -148,9 +148,8 @@ def state(drive: dict, flex: float, dev: float) -> dict | None:
         return None
     jit = np.linalg.inv(jac.T)
     for name, tw in (("flex", np.array([1.0, 0.0])), ("dev", np.array([0.0, 1.0]))):
-        need = (
-            np.abs(b_arm * (jit @ tw)) / P.GEAR_RATIO
-        )  # servo N.m per output N.m (b in mm, J in mm/rad)
+        # servo N.m per output N.m (b in mm, J in mm/rad); the gear train multiplies torque by G * efficiency
+        need = np.abs(b_arm * (jit @ tw)) / (P.GEAR_RATIO * P.GEAR_EFF)
         out[name] = 1.0 / need.max()  # output N.m per servo N.m
         out["F_" + name] = float(np.abs(jit @ tw).max() * 1000.0)  # rod force (N) per output N.m
     out["det"] = det
@@ -184,43 +183,175 @@ def drive_summary(drive: dict, poses=None) -> dict | None:
         "rod_length": [rod_length(drive, 1), rod_length(drive, -1)],
     }
     s["servo_travel_deg"] = float(max(np.ptp(ph[:, 0]), np.ptp(ph[:, 1])) * P.GEAR_RATIO)
+    tau_peak = P.TAU_STALL * P.SERVO_TORQUE_LIMIT  # what the firmware lets each servo give
     s["flex_cont_Nm"] = s["ratio_flex"] * P.TAU_RATED
-    s["flex_peak_Nm"] = s["ratio_flex"] * P.TAU_STALL
+    s["flex_peak_Nm"] = s["ratio_flex"] * tau_peak
+    s["flex_stall_Nm"] = (
+        s["ratio_flex"] * P.TAU_STALL
+    )  # no torque limit (what the parts must survive)
     s["dev_cont_Nm"] = s["ratio_dev"] * P.TAU_RATED
-    s["dev_peak_Nm"] = s["ratio_dev"] * P.TAU_STALL
+    s["dev_peak_Nm"] = s["ratio_dev"] * tau_peak
+    s["dev_stall_Nm"] = s["ratio_dev"] * P.TAU_STALL
+    s["idler_travel_deg"] = float(max(np.ptp(ph[:, 0]), np.ptp(ph[:, 1])) * P.IDLER_PER_CRANK)
+    s["servo_turns"] = s["servo_travel_deg"] / 360.0
     pins = [crank_pin(drive, sd, phi) for r in rows for sd, phi in zip((1, -1), r["phi"])]
     s["crank_pin_y_max"] = float(max(p[1] for p in pins))
     s["crank_pin_z_min"] = float(min(p[2] for p in pins))
     return s
 
 
+def _rect_yz(c, alpha_deg: float, u0: float, u1: float, hw: float):
+    """Axis-aligned (y0, y1, z0, z1) of a servo-frame rectangle: along the case u0..u1 (servo x), across +-hw."""
+    ex = np.array([math.cos(alpha_deg * D), math.sin(alpha_deg * D)])
+    ey = np.array([-ex[1], ex[0]])
+    pts = np.array([c + ex * u + ey * w for u in (u0, u1) for w in (-hw, hw)])
+    return (
+        float(pts[:, 0].min()),
+        float(pts[:, 0].max()),
+        float(pts[:, 1].min()),
+        float(pts[:, 1].max()),
+    )
+
+
 def servo_layout(drive: dict) -> dict:
-    """Servo shaft positions from the crank axles. The right servo sits behind the bundle (y > 0), the left one in
-    front of it (y < 0), both at about the same height; each pinion meshes PINION_BETA below its gear, toward
-    the servo, and each servo hangs gear end up (so only the low part of its output face is under the gear)."""
-    c = P.GEAR_CENTRE
-    b = P.PINION_BETA * D
+    """Idler axle, servo shaft and servo case / tab rectangles (y, z) per side, from IDLER_PSI, SERVO_THETA and
+    SERVO_ALPHA (wrist_params section 6). Each side has its own (y, z) layout; x is mirrored."""
     out = {}
-    L, g = P.STS3215["L"], P.STS3215["shaft_from_gear_end"]
-    for side, ya, za in ((1, drive["yA"][0], drive["zA"][0]), (-1, drive["yA"][1], drive["zA"][1])):
-        ys = ya + side * c * math.cos(b)
-        zs = za - c * math.sin(b)
-        out["R" if side > 0 else "L"] = {
-            "shaft": (ys, zs),
-            "z": (zs - (L - g), zs + g),
-            "y": (ys - P.STS3215["W"] / 2, ys + P.STS3215["W"] / 2),
+    hw = P.HLS["W"] / 2
+    for i, (n, side) in enumerate((("R", 1), ("L", -1))):
+        a = np.array([drive["yA"][i], drive["zA"][i]])
+        psi, th, al = P.IDLER_PSI[i] * D, P.SERVO_THETA[i] * D, P.SERVO_ALPHA[i]
+        idl = a + P.G2_CENTRE * np.array([math.cos(psi), math.sin(psi)])
+        sh = idl + P.G1_CENTRE * np.array([math.cos(th), math.sin(th)])
+        case = _rect_yz(sh, al, P.HLS_X0, P.HLS_X1, hw)
+        tabs = _rect_yz(sh, al, P.HLS_TAB_X[0], P.HLS_TAB_X[1], hw)
+        dy0, dy1, dz0, dz1 = P.SENSOR_PCB_YZ
+        out[n] = {
+            "side": side,
+            "A": tuple(a),
+            "idler": tuple(idl),
+            "shaft": tuple(sh),
+            "alpha": al,
+            "case": case,  # (y0, y1, z0, z1)
+            "tabs": tabs,
+            "pcb": (idl[0] + dy0, idl[0] + dy1, idl[1] + dz0, idl[1] + dz1),
+            "x_case": tuple(sorted((side * P.SERVO_TOP_X, side * (P.SERVO_TOP_X - P.HLS["H"])))),
         }
     return out
 
 
-def packaging_penalty(drive: dict, s: dict) -> float:
+def _rect_gap(r, p) -> float:
+    """Distance from point p (y, z) to rectangle r = (y0, y1, z0, z1); negative inside (approx.)."""
+    dy = max(r[0] - p[0], p[0] - r[1])
+    dz = max(r[2] - p[1], p[1] - r[3])
+    if dy <= 0 and dz <= 0:
+        return max(dy, dz)
+    return math.hypot(max(dy, 0.0), max(dz, 0.0))
+
+
+def _rects_gap(r1, r2) -> float:
+    dy = max(r1[0] - r2[1], r2[0] - r1[1])
+    dz = max(r1[2] - r2[3], r2[2] - r1[3])
+    if dy <= 0 and dz <= 0:
+        return max(dy, dz)
+    return math.hypot(max(dy, 0.0), max(dz, 0.0))
+
+
+def funnel_half(z: float) -> float:
+    """Half width (x and y) of the free sheath funnel below the comb at height z (linear, extrapolated below)."""
+    zs = [q[0] for q in P.FUNNEL]
+    hs = [q[1] for q in P.FUNNEL]
+    if z >= zs[0]:
+        return hs[0]
+    for (z0, h0), (z1, h1) in zip(P.FUNNEL[:-1], P.FUNNEL[1:]):
+        if z >= z1:
+            return h0 + (h1 - h0) * (z - z0) / (z1 - z0)
+    (z0, h0), (z1, h1) = P.FUNNEL[-2:]
+    return h0 + (h1 - h0) * (z - z0) / (z1 - z0)
+
+
+def funnel_gap(rect) -> float | None:
+    """y gap from a (y0, y1, z0, z1) rectangle (x spanning the axis: conservative) to the funnel; None above it."""
+    y0, y1, z0, _z1 = rect
+    ztop = P.FUNNEL[0][0]
+    if z0 >= ztop:
+        return None
+    if y0 < 0 < y1:
+        return -1.0
+    return min(abs(y0), abs(y1)) - funnel_half(max(z0, P.FRAME_Z_BOTTOM))
+
+
+def crank_sweep_gap(
+    drive: dict, i: int, p, phi_range, arm: bool = True, rod_end: bool = True
+) -> float:
+    """Distance (y, z) from point p to what the crank sweeps over phi_range: arm=True: the arm plate (hub r 13 + arm
+    to the end disc r 6, x 22.6..28); rod_end=True: the crank-end rod end + screw head (r 6.6, x 29.5..36.4)."""
+    a = np.array([drive["yA"][i], drive["zA"][i]])
+    p = np.asarray(p, float)
+    best = np.linalg.norm(p - a) - P.CRANK_HUB_R if arm else 1e9
+    for phi in np.linspace(phi_range[0] - 2, phi_range[1] + 2, 60):
+        u = np.array([math.cos(phi * D), math.sin(phi * D)])
+        if arm:
+            t = min(max((p - a) @ u, 0.0), drive["r"])
+            best = min(best, np.linalg.norm(p - (a + t * u)) - P.CRANK_ARM_W / 2)
+        if rod_end:
+            best = min(best, np.linalg.norm(p - (a + drive["r"] * u)) - 6.6)
+    return float(best)
+
+
+def train_gaps(drive: dict, s: dict) -> dict:
+    """Clearances (mm) of the servo trains in the (y, z) plane; every value must be >= 1 (moving vs fixed) or >= 0.5
+    (fixed vs fixed). Keys say what is checked."""
     lay = servo_layout(drive)
-    pen = 0.0
-    for n in "RL":
-        pen += max(0.0, lay[n]["z"][1] - P.UPPER_SERVO_TOP)  # servos under the top deck
-    pen += max(0.0, P.SERVO_Y_MIN - lay["R"]["y"][0])  # back servo behind the bundle
-    pen += max(0.0, lay["L"]["y"][1] + P.SERVO_Y_MIN)  # front servo in front of it
-    pen += max(0.0, P.FRONT_INNER_Y + 1.0 - lay["L"]["y"][0])  # front servo inside the front wall
+    g1r = P.G1_MODULE * (P.G1_GEAR_T + 2) / 2
+    g2r = P.G2_MODULE * (P.G2_GEAR_T + 2) / 2
+    horn_r = P.HORN["d"] / 2
+    out = {}
+    circ = np.array(
+        [[math.cos(t), math.sin(t)] for t in np.linspace(0, 2 * math.pi, 48, endpoint=False)]
+    )
+    for i, n in enumerate("RL"):
+        L = lay[n]
+        a, idl, sh = np.array(L["A"]), np.array(L["idler"]), np.array(L["shaft"])
+        ph = s["phi_range_right_deg"] if n == "R" else s["phi_range_left_deg"]
+        # 64 T gear (x 30..35) vs the crank-end rod end / crank arm, and vs the crank dowel
+        out[f"{n}_g1_vs_rod_end_sweep"] = min(
+            crank_sweep_gap(drive, i, q, ph, arm=False)
+            for q in np.vstack([idl + g1r * circ, idl[None]])
+        )
+        out[f"{n}_g1_vs_deck"] = P.TOP_DECK_Z[0] - (idl[1] + g1r)
+        out[f"{n}_g1_vs_front"] = idl[0] - g1r - P.FRONT_INNER_Y
+        out[f"{n}_g1_vs_bottom"] = idl[1] - g1r - (P.FRAME_Z_BOTTOM + P.INTERFACE_T)
+        # horn + horn-pinion flange (r 9, x 24.5..29.5) vs the crank arm sweep
+        out[f"{n}_horn_vs_crank_sweep"] = crank_sweep_gap(drive, i, sh, ph) - horn_r
+        # servo case and tabs vs the 48 T crank gear (the case top and the tabs reach into its plane)
+        out[f"{n}_tabs_vs_crank_gear"] = _rect_gap(L["tabs"], a) - g2r
+        out[f"{n}_case_vs_idler_boss"] = _rect_gap(L["case"], idl) - 7.5
+        corners = [(L["case"][j], L["case"][k]) for j in (0, 1) for k in (2, 3)]
+        out[f"{n}_case_vs_crank_sweep"] = min(
+            crank_sweep_gap(drive, i, c, ph, rod_end=False) for c in corners
+        )
+        out[f"{n}_tabs_vs_deck"] = P.TOP_DECK_Z[0] - L["tabs"][3]
+        out[f"{n}_tabs_vs_bottom"] = L["tabs"][2] - (P.FRAME_Z_BOTTOM + P.INTERFACE_T)
+        out[f"{n}_case_vs_front"] = L["tabs"][0] - P.FRONT_INNER_Y
+        # nothing of the drive inside the sheath funnel below the comb
+        for key, rect in (("tabs", L["tabs"]), ("pcb", L["pcb"])):
+            g = funnel_gap(rect)
+            if g is not None:
+                out[f"{n}_{key}_vs_funnel"] = g
+        out[f"{n}_pcb_vs_own_case"] = _rects_gap(L["pcb"], L["case"])
+    # the two servo cases overlap in x (-4.3..4.3): their (y, z) rectangles (with tabs) must not
+    out["servo_R_vs_servo_L"] = _rects_gap(lay["R"]["tabs"], lay["L"]["tabs"])
+    # each sensor board (x from IDLER_SHAFT_X[0] inward by magnet + gap + chip + board) vs the other servo's case
+    pcb_back = P.IDLER_SHAFT_X[0] - P.MAGNET[1] - P.SENSOR_GAP - P.SENSOR_CHIP_T - P.SENSOR_PCB_T
+    for n, m in (("R", "L"), ("L", "R")):
+        yz = _rects_gap(lay[n]["pcb"], lay[m]["case"])
+        out[f"{n}_pcb_vs_{m}_case"] = yz if yz > 0 else pcb_back - (P.SERVO_TOP_X - P.HLS["H"]) * -1
+    return out
+
+
+def packaging_penalty(drive: dict, s: dict) -> float:
+    pen = sum(max(0.0, 0.5 - v) for v in train_gaps(drive, s).values())
     pen += max(0.0, s["crank_pin_y_max"] + P.ROD_END["head_d"] / 2 + 1.0 - P.BACK_INNER_Y)
     return pen
 
@@ -232,18 +363,44 @@ def fixed_boxes(drive: dict) -> dict:
     """Axis-aligned boxes (forearm frame) the rods, gimbals and sheaths must stay out of."""
     lay = servo_layout(drive)
     out = {}
+    hr = P.HORN["d"] / 2
     for i, (n, s) in enumerate((("R", 1), ("L", -1))):
-        ys, zs = lay[n]["shaft"]
-        x0, x1 = sorted((s * (P.SERVO_FACE_X + P.STS3215["spline_h"]), s * (P.SERVO_FACE_X - P.STS3215["H"])))
-        out["servo_" + n] = ((x0, lay[n]["y"][0], lay[n]["z"][0]), (x1, lay[n]["y"][1], lay[n]["z"][1]))
-        px0, px1 = sorted((s * P.PINION_X[0], s * P.PINION_X[1]))
-        rp = P.GEAR_MODULE * (P.PINION_T + 2) / 2
-        out["pinion_" + n] = ((px0, ys - rp, zs - rp), (px1, ys + rp, zs + rp))
+        L = lay[n]
+        y0, y1, z0, z1 = L["tabs"]
+        out["servo_" + n] = ((L["x_case"][0], y0, z0), (L["x_case"][1], y1, z1))
+        ys, zs = L["shaft"]
+        hx0, hx1 = sorted((s * (P.SERVO_TOP_X + P.HORN_Z0), s * (P.SERVO_TOP_X + 12.3)))
+        out["pinion_" + n] = (
+            (hx0, ys - hr, zs - hr),
+            (hx1, ys + hr, zs + hr),
+        )  # horn + horn pinion
+        yi, zi = L["idler"]
+        g1r = P.G1_MODULE * (P.G1_GEAR_T + 2) / 2
+        gx0, gx1 = sorted((s * P.G1_X[0], s * P.G1_X[1]))
+        out["idlergear_" + n] = ((gx0, yi - g1r, zi - g1r), (gx1, yi + g1r, zi + g1r))
+        py0, py1, pz0, pz1 = L["pcb"]
+        sx0, sx1 = sorted(
+            (
+                s
+                * (
+                    P.IDLER_SHAFT_X[0]
+                    - P.MAGNET[1]
+                    - P.SENSOR_GAP
+                    - P.SENSOR_CHIP_T
+                    - P.SENSOR_PCB_T
+                ),
+                s * P.IDLER_SHAFT_X[0],
+            )
+        )
+        out["sensor_" + n] = ((sx0, py0, pz0), (sx1, py1, pz1))
         ya, za = drive["yA"][i], drive["zA"][i]
         bx0, bx1 = sorted((s * P.BULKHEAD_X[0], s * P.BULKHEAD_X[1]))
-        out["bulkhead_" + n] = ((bx0, ya - 8, P.FRAME_Z_BOTTOM), (bx1, ya + 8, za + 9))
+        out["bulkhead_" + n] = ((bx0, ya - 8, za - 11), (bx1, ya + 8, za + 9))
         ly0, ly1 = sorted((s * P.FORE_LUG_Y[0], s * P.FORE_LUG_Y[1]))
-        out["lug_" + ("B" if s > 0 else "F")] = ((-P.FORE_LUG_HALF_X, ly0, P.TOP_DECK_Z[0]), (P.FORE_LUG_HALF_X, ly1, 8.0))
+        out["lug_" + ("B" if s > 0 else "F")] = (
+            (-P.FORE_LUG_HALF_X, ly0, P.TOP_DECK_Z[0]),
+            (P.FORE_LUG_HALF_X, ly1, 8.0),
+        )
     return out
 
 
@@ -292,8 +449,17 @@ def rod_clearances(drive: dict, poses=None) -> dict:
             gx0, gx1 = sorted((side * P.GEAR_X[0], side * P.GEAR_X[1]))
             inx = (rod[:, 0] >= gx0 - 3.2) & (rod[:, 0] <= gx1 + 3.2)
             rr = np.hypot(rod[:, 1] - drive["yA"][i], rod[:, 2] - za)
-            ro = P.GEAR_MODULE * (P.GEAR_T + 2) / 2
+            ro = P.G2_MODULE * (P.G2_GEAR_T + 2) / 2
             put("rod_gear", np.where(inx, rr - ro - 3.2, 1e9).min())
+            lay = servo_layout(drive)["R" if side > 0 else "L"]
+            for key, (x0, x1), (yc, zc), rad in (
+                ("rod_idlergear", P.G1_X, lay["idler"], P.G1_MODULE * (P.G1_GEAR_T + 2) / 2),
+                ("rod_horn", (P.SERVO_TOP_X, P.SERVO_TOP_X + 12.3), lay["shaft"], P.HORN["d"] / 2),
+            ):
+                gx0, gx1 = sorted((side * x0, side * x1))
+                inx = (rod[:, 0] >= gx0 - 3.2) & (rod[:, 0] <= gx1 + 3.2)
+                rr = np.hypot(rod[:, 1] - yc, rod[:, 2] - zc)
+                put(key, np.where(inx, rr - rad - 3.2, 1e9).min())
             # ring (ring frame): walls and bosses as boxes
             rl = (r_ring(d).T @ np.vstack([rod, sph]).T).T
             g = np.full(len(rl), 1e9)
@@ -310,7 +476,9 @@ _TUBES = None
 def bundle_points() -> np.ndarray:
     global _TUBES
     if _TUBES is None:
-        _TUBES = np.vstack([bundle_tubes(f, d).reshape(-1, 3) for f in P.POSE_GRID_FLEX for d in P.POSE_GRID_DEV])
+        _TUBES = np.vstack(
+            [bundle_tubes(f, d).reshape(-1, 3) for f in P.POSE_GRID_FLEX for d in P.POSE_GRID_DEV]
+        )
     return _TUBES
 
 
@@ -318,7 +486,7 @@ def bundle_gaps(drive: dict) -> dict:
     pts = bundle_points()
     out = {}
     for k, (lo, hi) in fixed_boxes(drive).items():
-        if k.startswith(("servo", "pinion", "bulkhead")):
+        if k.startswith(("servo", "pinion", "bulkhead", "idlergear", "sensor")):
             out[k] = float((_box_gap(pts, lo, hi) - P.TUBE_OD / 2).min())
     return out
 
@@ -326,12 +494,42 @@ def bundle_gaps(drive: dict) -> dict:
 # -----------------------------------------------------------------------------------------------------
 # Gear check (Lewis bending, tooth root) for the brass pinion
 # -----------------------------------------------------------------------------------------------------
-def lewis_stress(torque_nm: float, teeth: int = P.PINION_T) -> float:
-    y = {12: 0.245, 15: 0.290, 20: 0.320, 24: 0.337, 30: 0.358, 40: 0.389}.get(
-        teeth, 0.32
-    )  # Lewis Y, 20 deg
-    ft = torque_nm * 1000.0 / (P.GEAR_MODULE * teeth / 2)  # N
-    return ft / (P.GEAR_FACE * P.GEAR_MODULE * y)  # MPa
+LEWIS_Y = {
+    12: 0.245,
+    15: 0.290,
+    20: 0.320,
+    24: 0.337,
+    30: 0.358,
+    40: 0.389,
+    50: 0.409,
+    60: 0.421,
+    75: 0.435,
+}
+
+
+def lewis_y(teeth: int) -> float:
+    """Lewis form factor Y (20 deg full depth), linear between the table values."""
+    ks = sorted(LEWIS_Y)
+    return float(np.interp(teeth, ks, [LEWIS_Y[k] for k in ks]))
+
+
+def lewis_stress(torque_nm: float, teeth: int, module: float, face: float) -> float:
+    """Root bending stress (MPa) of a gear with `teeth` carrying `torque_nm` (Lewis: no load sharing)."""
+    ft = torque_nm * 1000.0 / (module * teeth / 2)  # N
+    return ft / (face * module * lewis_y(teeth))
+
+
+def gear_stresses(servo_torque_nm: float) -> dict:
+    """Lewis stress (MPa) of each gear of the train at a given servo torque (efficiency ignored: conservative)."""
+    t1 = servo_torque_nm  # horn pinion
+    t2 = t1 * P.G1_GEAR_T / P.G1_PINION_T  # idler shaft
+    t3 = t2 * P.G2_GEAR_T / P.G2_PINION_T  # crank
+    return {
+        "horn_pinion_12T": lewis_stress(t1, P.G1_PINION_T, P.G1_MODULE, P.G1_FACE),
+        "idler_gear_64T": lewis_stress(t2, P.G1_GEAR_T, P.G1_MODULE, P.G1_FACE),
+        "idler_pinion_15T": lewis_stress(t2, P.G2_PINION_T, P.G2_MODULE, P.G2_FACE),
+        "crank_gear_48T": lewis_stress(t3, P.G2_GEAR_T, P.G2_MODULE, P.G2_FACE),
+    }
 
 
 # -----------------------------------------------------------------------------------------------------
@@ -532,12 +730,37 @@ def optimise(seed: int = 1, pop: int = 400, gens: int = 40):
     return _drive_from(elite[0])
 
 
+def speeds(drive: dict, poses=None) -> dict:
+    """No-load wrist speed (deg/s): both cranks turn at most SERVO_SPEED / GEAR_RATIO; a pure flexion (or
+    deviation) move is limited by the crank that has to turn fastest. Real speed under load is lower."""
+    w = P.SERVO_SPEED / P.GEAR_RATIO  # crank deg/s
+    out = {"crank_deg_s": w}
+    e = 0.5
+    for name in ("flex", "dev"):
+        vals = []
+        for f, d in poses or grid(11, 6):
+            rates = []
+            for i, side in enumerate((1, -1)):
+                if name == "flex":
+                    p0, p1 = solve_phi(drive, side, f - e, d), solve_phi(drive, side, f + e, d)
+                else:
+                    p0, p1 = solve_phi(drive, side, f, d - e), solve_phi(drive, side, f, d + e)
+                rates.append(abs(p1 - p0) / (2 * e))  # crank deg per wrist deg
+            vals.append(w / max(rates))
+        out[name + "_min_deg_s"] = float(min(vals))
+        out[name + "_median_deg_s"] = float(np.median(vals))
+    return out
+
+
 def report() -> dict:
     s = drive_summary(P.DRIVE)
     b = bundle_summary()
-    return {"drive": s, "servos": servo_layout(P.DRIVE), "bundle": b,
-            "pinion_stress_MPa_at_stall": lewis_stress(P.TAU_STALL),
-            "pinion_stress_MPa_at_rated": lewis_stress(P.TAU_RATED)}  # fmt: skip
+    return {"drive": s, "servos": servo_layout(P.DRIVE), "bundle": b, "speeds": speeds(P.DRIVE),
+            "gear_ratio": P.GEAR_RATIO, "gear_eff": P.GEAR_EFF, "torque_limit": P.SERVO_TORQUE_LIMIT,
+            "gear_stress_MPa_rated": gear_stresses(P.TAU_RATED),
+            "gear_stress_MPa_at_limit": gear_stresses(P.TAU_STALL * P.SERVO_TORQUE_LIMIT),
+            "gear_stress_MPa_stall": gear_stresses(P.TAU_STALL),
+            "train_gaps": train_gaps(P.DRIVE, s)}  # fmt: skip
 
 
 if __name__ == "__main__":

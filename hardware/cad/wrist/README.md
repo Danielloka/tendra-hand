@@ -1,7 +1,8 @@
-# Tendra Hand wrist (CadQuery, 2026-12-03)
+# Tendra Hand wrist (CadQuery, 2026-12-03; HLS3606M drive 2026-12-07)
 
 A 2-DOF wrist for the new palm (`hardware/cad/palm/`): **flexion ±50°** (hard stops ±52°) and **deviation −30…+20°**
-(stops −32/+22°), driven by two Feetech STS3215 servos in the forearm. All 32 tendon sheaths pass through the
+(stops −32/+22°), driven by two Feetech **HLS3606M** servos in the forearm (since 2026-12-07; all hand and wrist servos are
+HLS3606M, numbers read from [`../forearm/params.py`](../forearm/params.py)). All 32 tendon sheaths pass through the
 middle of the wrist. Everything is code CAD: every size is a named number in [`wrist_params.py`](wrist_params.py).
 
 ```
@@ -29,13 +30,24 @@ into a lug and running in a 624ZZ ball bearing pressed into the ring.
 **The drive (2-RSS).** Each servo turns a crank (R = revolute joint), the crank pushes/pulls a rod with a
 ball joint at each end (S = spherical), and the rod's top end is fixed to the palm. Two such legs drive two
 joint angles: if both rods push up together the hand flexes, if one pushes and the other pulls it deviates. So
-**both servos share both motions**, and the full torque of both is available for flexion. Between servo and crank
-is a 2.5:1 spur gear stage (20 T brass pinion on the servo spline, 50 T steel gear on the crank), because a direct
-drive gives only ~0.7 N·m of continuous flexion torque and 2:1 only ~1.1 N·m (see "Drive choice").
+**both servos share both motions**, and the full torque of both is available for flexion. The HLS3606M is small
+and weak (0.147 N·m rated, 0.588 N·m stall), so between servo and crank sits a **two-stage spur gear train,
+17.07:1**: a 12-tooth pinion bolted to the servo horn drives a 64-tooth gear on an idler shaft (stage 1, module
+0.5), and a 15-tooth pinion on the same shaft drives the 48-tooth gear on the crank (stage 2, module 0.8). A
+gear pair multiplies torque by its tooth ratio and divides speed by it; two stages in a row multiply:
+64/12 × 48/15 = 17.07. Each mesh loses ~3 % to friction, so the train gives 0.94 × 17.07 ≈ 16 × the servo torque.
 At the palm end a rod end cannot tilt far enough (the rod swings up to ~41° sideways relative to the palm as
 the hand deviates; a rod end allows 13–25°). So the palm end has a small **gimbal**: a printed fork ("swivel")
 that turns on a 4 mm stub in a 684ZZ bearing about the palm's X axis, and the rod end sits in the fork on a screw
 across it. Fork + rod end together are a tiny universal joint.
+
+**Knowing the angle at power-up.** The HLS has an absolute magnetic encoder, but only over one servo turn;
+with 17:1 the servo turns ~4.9 times over the crank's range, and the servo forgets the turn count when the power
+goes off. The idler shaft turns only 48/15 = 3.2 × the crank, i.e. ~332° over the crank's whole range, so a
+magnet on the idler shaft's inner end and a magnetic angle sensor (MT6701 or AS5600) on the drive plate read the
+crank angle **absolutely**. At boot the firmware reads both sensors, works out the crank angles and from them
+how many turns each servo is from its centre, and writes that into the servo's multi-turn position. Nothing
+has to move.
 
 **Bowden sheaths.** Each tendon runs inside a PTFE tube (1 × 2 mm). The tube carries the tendon's push-back force
 from the forearm servo to the finger, so the tendon length does not change when the wrist moves, as long as the
@@ -52,35 +64,62 @@ Coordinates: wrist frame (origin = wrist centre W, axes as the V1 world; +Z towa
 | Item | Value |
 |---|---|
 | Range / hard stops | flex ±50° / ±52°, dev −30…+20° / −32…+22° |
-| Flexion torque (both servos, 12 V STS3215, 2.5:1) | **1.38 N·m continuous**, 4.13 N·m peak (stall) |
-| Deviation torque | 3.88 N·m continuous, 11.6 N·m peak |
+| Servos | 2 × Feetech HLS3606M (6 V: 0.147 N·m rated, 0.588 N·m stall, 111 rpm) |
+| Gear train (per side) | 12:64 m0.5 + 15:48 m0.8 = **17.07:1**, efficiency ~0.94 (2 × 0.97) |
+| Flexion torque (both servos) | **1.33 N·m continuous** (rated torque), **2.65 N·m peak** at the 50 % servo torque limit (5.3 at stall) |
+| Deviation torque | 3.74 N·m continuous, 7.5 N·m peak at the limit (15 at stall) |
+| Wrist speed (no load) | crank 39°/s; flexion ≥ 74°/s (median 90), deviation ≥ 25°/s (median 37) |
 | Transmission angle (worst pose) | 34.1° (target ≥ 30°); Jacobian determinant never changes sign (no toggle) |
-| Rod force | 91 N per N·m of wrist torque; ~125 N at rated flexion torque |
-| Servo travel | 260° of the 360° (crank −46…+62°) |
+| Rod force | 91 N per N·m of wrist torque; ~121 N at the continuous flexion torque, ~243 N at the peak |
+| Servo travel | 1773° = 4.9 turns over the whole crank range (HLS multi-turn window ±7 turns) |
+| Idler (sensor) travel | 332° over the whole crank range (< 360: absolute) |
 | Crank rod-end misalignment / rod tilt in the palm fork | 10.1° (rod end allows 13°) / 41° (taken by the swivel) |
-| Crank radius / axles (right, left) | r = 29.05 mm; y = +2.96 / −1.60, z = −69.98 / −67.35 |
+| Crank radius / axles (right, left) | r = 29.05 mm; y = +2.96 / −1.60, z = −69.98 / −67.35 (unchanged) |
 | Palm rod-end point B (right; left = mirror x) | (29.88, 12.58, 3.78) |
 | Rod length, ball centre to ball centre (right, left) | 74.05 / 65.33 mm |
-| Servos | both at the same height, shafts along X: right one behind the sheath bundle (y +15…+40), left one in front (y −38…−13), z −119…−71 |
-| Forearm top (frame + front cover) | **79.6 wide × 87.4 deep**; frame bottom at z −125.5, top deck z −36…−32; from the frame bottom to the palm base face 140.5 mm |
+| Servo / idler layout | both trains in front of the crank axles (y < −4). Right: idler (−21.4, −63.5), servo shaft (−26.0, −81.9), case hanging down (z −99…−76); left: idler (−24.1, −78.8), servo shaft (−28.6, −60.4), case up (z −66…−43). Servo cases x −4.3…23.2 (right; left mirrored) |
+| Forearm top (frame + front cover) | **79.6 wide × 87.0 deep**; frame bottom at **z −110.0** (was −125.5), top deck z −36…−32; from the frame bottom to the palm base face 125.0 mm |
+| Interface to the hand-servo bay | plate 5 thick, bundle opening **36 × 36** (r 3), 4 × M3 inserts at x ±28, y −25 / +36 |
+| Sheath funnel below the comb (comb top z −76) | kept free, square half width 8 at z −80, 14 at −106, 16.6 at the frame bottom (−110), 27 at −126 (continues in the bay); frame cut back 1 mm outside it; nearest drive part 6.5 mm away (right servo tabs) |
 | Sheaths | 32 PTFE 1 × 2, free length 81 mm, smallest bend radius 16.8 mm (flex +52 / dev −32); bundle envelope in the ring ±10.1 × ±13.7 (opening ±11 × ±19) |
-| Pinion tooth stress (Lewis) | 80 MPa at rated, 239 MPa at stall (brass yield ~250): limit servo torque to 70 % |
-| Printed mass | 213 g if printed solid (frame 145 g); less with infill |
+| Gear tooth stress (Lewis, S45C) | rated: ≤ 94 MPa; at the 50 % torque limit: ≤ 188 MPa (15 T idler pinion); at stall 376 MPa (hence the limit) |
+| Printed mass | 191.6 g if printed solid (frame 127.4 g); less with infill |
 
-## Drive choice (direct vs belt vs spur)
+## Drive choice (HLS3606M, 2026-12-07)
 
-| Option | Flex continuous (target ≥ 1.3 N·m) | Notes |
+The STS3215 (0.98 N·m rated) needed 2.5:1. The HLS3606M is 6.7 × weaker (0.147 N·m rated), so the old crank
+geometry (`DRIVE`, kept: it sets the cardan, gimbals and palm interface) needs G × η ≥ 1.3 / (0.147 × 0.561) ≈ 15.8
+for 1.3 N·m of continuous flexion.
+
+| Option | Flex continuous (≥ 1.3 N·m) | Notes |
 |---|---|---|
-| Direct (crank on the servo horn) | ~0.74 N·m (best geometry found) | fails: the servo's 0.98 N·m rated torque is not enough with ≤ 1:1 leverage over ±52° |
-| GT2 belt 2.5:1 | same as spur | needs tensioners, 2 more bearings, belt stretch adds backlash, larger |
-| Spur 2:1 | ~1.13 N·m | fails the target in this package |
-| **Spur 2.5:1 (chosen)** | 1.38 N·m | simplest, stiff, catalogue parts: goBILDA 2305 brass 20 T (25 T spline) + steel m0.8 50 T |
+| One spur stage | — | 16:1 needs a 190+ T gear (r ≥ 48 mm at m0.5): does not fit |
+| Worm (40:1, steel/bronze) | ~1.2 (η ~0.4) | self-locking (holds the wrist unpowered), but slow (~17°/s), wears, and the worm's axial thrust (~150 N) would load the micro servo's shaft; would need its own bearings |
+| GT2 belt first stage | same as spur | a 4:1 belt needs a ~60 T pulley (dia 38); tensioner, stretch |
+| Two spur stages 12:60 × 15:48 = 16 | 1.24 | just misses the target once gear losses are counted |
+| **Two spur stages 12:64 × 15:48 = 17.07 (chosen)** | **1.33** | stiff, backdrivable, ~74°/s no-load flexion; catalogue steel gears except the horn pinion; the 15:48 stage keeps the idler < 1 turn over the crank range, so it carries the absolute sensor |
 
-The spur stage was the simplest option that meets every target. The geometry (crank radius, axle positions,
-palm attachment point B) comes from an evolution search in `kinematics.optimise` that maximises the weakest of
-flex/1.3 and dev/1.0 while keeping: transmission angle ≥ 34° (target 30°), no change of sign of the Jacobian's
-determinant (no toggle) anywhere in the range, crank rod-end misalignment ≤ 12°, the servos below the top deck and
-out of the bundle, and every rod / gimbal ≥ 1 mm from the fixed parts (numpy boxes; the CAD check confirms).
+**Where things sit (x, right side).** The crank gear and the idler's 15 T pinion share the old gear plane
+(x 16.3–22.3). The 64 T stage-1 gear sits **outboard of the crank arm** (x 30–35), in front of the crank axle
+where neither the crank arm nor the crank-end rod end ever goes; the servo's horn and horn pinion reach it from
+the inside (servo case x −4.3…23.2, straddling the middle). The two servo cases overlap in x, so they sit at
+different heights in front of the sheath bundle (right one low, left one high). The idler and servo positions
+(`IDLER_PSI`, `SERVO_THETA`, `SERVO_ALPHA`) come from a grid search that kept every part ≥ 1 mm from the crank
+sweep, the deck, the bundle and the sheath column and traded the front wall against the frame bottom:
+
+| Lowest allowed part | Front of the parts (y) | Frame bottom |
+|---|---|---|
+| −97 (crank sweep limit) | −45.7 | −103.5 (forearm top 6 mm deeper than before) |
+| **−104 (chosen)** | **−40.6** | **−110.0** (depth 87.0, as before) |
+| −110 | −35.7 | −116.5 |
+
+**First gear on the horn.** No catalogue gear fits the HLS micro spline (25 T / dia 4.95) or the horn's PCD 12, and a
+small pinion has no room for the horn's bolt circle. So the horn pinion is one custom steel part: a dia 17 × 3
+flange that sits on the aluminium horn (a dia 7.1 recess centres it on the horn hub) with 4 × M2 × 5 countersunk
+screws into 4 of the horn's 8 M2 threads, and 12 T m0.5 teeth (6 wide, profile shift +0.3 against undercut; the
+64 T gets −0.3 so the centre distance stays 19.0) on top. It is a turned + hobbed (or wire-EDM) part: order it
+from a gear shop or a CNC service. The pinion overhangs the servo's own output bearing, like the hand's spools
+do (tooth force ~210 N at stall, ~105 N at the torque limit).
 
 ## Parts (BOM)
 
@@ -101,9 +140,17 @@ Bought:
 
 | Qty | Part | Where |
 |---|---|---|
-| 2 | Feetech STS3215, **12 V** version (C047/C018), 30 kg·cm stall, 10 kg·cm rated | Feetech, Waveshare ST3215 |
-| 2 | goBILDA 2305-0025-0020 brass servo gear, MOD 0.8, 20 T, 25 T spline | goBILDA |
-| 2 | Steel spur gear m0.8, 50 T, 6 mm face, bore 16 H7 (e.g. MISUMI GEAKB0.8-50-6 configured) + 3 × M3 × 8 thread-forming | MISUMI |
+| 2 | Feetech HLS3606M + its aluminium horn (dia 18, 8 × M2 on PCD 12) | Feetech (sponsor) |
+| 2 | **Horn pinion** (custom): steel C45, m0.5 12 T, x = +0.3, face 6, on a dia 17 × 3 flange, 4 × dia 2.2 countersunk on PCD 12, recess dia 7.1 × 2.6 | gear shop / CNC service |
+| 8 | M2 × 5 DIN 7991 countersunk (horn pinion to horn) | |
+| 2 | Spur gear m0.5 64 T, face 5, S45C, bore 5 + set screw, x = −0.3 (e.g. MISUMI GEAKB0.5-64-5-B-5 (verify)) | MISUMI |
+| 2 | Spur gear m0.8 15 T, face 6, S45C, bore 5 + set screw (e.g. MISUMI GEAKB0.8-15-6-B-5 (verify)) | MISUMI |
+| 2 | Spur gear m0.8 48 T, face 6, S45C, bore 16 H7 + 3 × M3 on PCD 22 (MISUMI GEAKB0.8-48-6 configured (verify)) + 3 × M3 × 8 thread-forming | MISUMI |
+| 2 | Idler shaft dia 5 h6 × 30 with two flats (e.g. MISUMI PSFJ5-30 + wrench flats (verify)); Loctite 638 on both gear bores | MISUMI |
+| 2 + 2 | 685ZZ (5 × 11 × 5) in the drive plates; MR105ZZ (5 × 10 × 4) in the side walls (idler shafts) | |
+| 2 | Diametric magnet dia 6 × 2 N35 (glued on the idler shaft end; the AS5600 kit magnet is 6 × 2.5 (verify)) | |
+| 2 | Angle sensor board, MT6701 (QFN, 14 bit) or AS5600 (SOIC-8, 12 bit), ≤ 9 × 14 mm, 2 × dia 2 holes on one long edge + 2 × M2 × 6 self-tapping | custom / module (verify size) |
+| 8 + 8 | M2 × 6 ISO 7380 (servo tabs) into M2 × 3 heat-set inserts (hole 3.2) | Ruthex |
 | 4 | 624ZZ (4 × 13 × 5) | cardan pins |
 | 4 | MR105ZZ (5 × 10 × 4) | crank hubs (one in the spigot, one in the arm hub) |
 | 2 | 684ZZ (4 × 9 × 4) | gimbal swivels |
@@ -117,8 +164,7 @@ Bought:
 | 4 | M3 × 8 (palm to flange) into M3 × 4 short heat-set inserts | |
 | 2 | M3 × 6 set screws (clamp squeeze) in M3 inserts | |
 | 6 | M3 × 10 (dev lugs to the top deck: 4 back, 2 front) into M3 × 5.7 inserts | |
-| 8 | PA3.0 × 8 self-tapping (servo back faces) | |
-| 4 + 4 | M3 inserts + M3 × 8 (front cover; frame to lower forearm) | |
+| 4 + 4 | M3 inserts + M3 × 8 (front cover; frame to the hand-servo bay) | |
 | 4 | M3 × 4 × 0.5 shim washers (cardan lugs) | |
 | 32 | PTFE 1 × 2 mm tube, cut to the q = 0 path + 7 mm | |
 
@@ -136,10 +182,17 @@ pin and bearing loads run **in** the layer plane, never pulling layers apart.
    the bearings; then the palm flange over the ring, press the flex pins. Press the 2 × 6 stop pins into the ring
    (they ride in the slots of the lugs). The joint should move freely and stop at ±52 / −32 + 22.
 3. Bolt the dev lugs onto the frame's top deck from below.
-4. Servos: set both to their centre (2048) with the Feetech tool, screw them to the back plates (PA3 × 8), press the
-   20 T pinions on the splines (M3 horn screw).
-5. Cranks: bolt the 50 T gears to the crank hubs (spigot in the gear bore), place each crank next to its bulkhead
-   with the arm at `phi0`, push the 5 × 28 axle through the side wall, the hub bearings and into the bulkhead.
+4. Servos (before the cranks and idlers, front cover off): set both to their centre (2048) with the Feetech tool,
+   fit the horn (M2.3 screw), then bolt the horn pinion to the horn (4 × M2 × 5 countersunk, Loctite 243). Slide
+   each servo in from the front through the open slot in its drive plate until its tabs sit on the two pads,
+   4 × M2 × 6 into the inserts (short arm of a 1.5 mm key). Right servo first (the left one sits in front of it).
+5. Idlers: press the 685ZZ into the drive plate and the MR105ZZ into the side wall; slide the idler shaft in from
+   the outside through the MR105, the 64 T gear (meshing with the horn pinion), the 15 T pinion and into the 685;
+   set screws on the flats + Loctite 638. Glue the magnet on the shaft's inner end (centred, diametric axis any
+   way), screw the sensor board onto its two posts (chip facing the magnet, 1 mm gap).
+   Cranks: bolt the 48 T gears to the crank hubs (spigot in the gear bore), place each crank next to its drive
+   plate with the arm at `phi0`, mesh with the 15 T, push the 5 × 28 axle through the side wall, the hub bearings
+   and into the drive plate.
 6. Rods: screw rod ends + jam nuts into the standoffs, set each to `rod_length` (± 0.2 mm, calipers between ball
    centres), clamp the crank end to the outer face of the crank arm (M3 × 12, 1.5 mm spacer between arm and rod end) and the palm end into the swivel (M3 × 16).
    Swivel stubs into the 684s.
@@ -147,20 +200,28 @@ pin and bearing loads run **in** the layer plane, never pulling layers apart.
    clamp plate from the −y side, close with the lid, squeeze with the two set screws (just snug: the tubes must not
    flatten). Cut each tube at its length (summary: `free_length_q0` + 7 mm slack).
 8. Bolt the palm to the flange (4 × M3 × 8 from inside the palm), front cover on, frame onto the lower forearm.
-9. Calibrate: move to flex 0 / dev 0 in small steps, record the servo counts, then check that the soft limits stay
-   2° inside the hard stops. Set the servo torque limit to 70 % (protects the brass pinion at stall).
+9. Calibrate: set the HLS to multi-turn mode and the torque limit to 50 %. Move to flex 0 / dev 0 in small steps,
+   record the servo multi-turn counts **and both idler sensor angles**; then check that the soft limits stay 2°
+   inside the hard stops. The sensor angle at the mid pose is stored per side (firmware config).
 
 ## Checks (all in code)
 
-- `uv run pytest hardware/cad/tests/test_wrist.py` (numpy, seconds): interface numbers equal the palm's, torque targets,
-  transmission ≥ 30° and no toggle, rod-end and servo travel limits, packaging, gear tooth stress, sheath bend
-  R ≥ 15 mm and the bundle inside the ring, rotation order, rods/gimbals clear of the fixed parts (min 1.66 mm, ring).
+- `uv run pytest hardware/cad/tests/test_wrist.py` (numpy, seconds): interface numbers equal the palm's, the servo
+  numbers come from `forearm/params.py`, torque targets (continuous at rated, peak at the torque limit, gear losses
+  included), transmission ≥ 30° and no toggle, rod-end limits, servo travel inside the multi-turn window, idler
+  travel < 345° (absolute sensor), packaging (`train_gaps`: gears vs crank sweep, deck, front, bottom, servo
+  cases vs crank gear / each other / sheath column, sensor boards), gear tooth stress (< 100 MPa rated,
+  < 200 MPa at the limit), wrist speed, sheath bend R ≥ 15 mm and the bundle inside the ring, rotation order,
+  rods/gimbals clear of the fixed parts (min 1.66 mm, ring) and the bundle ≥ 0.5 mm from every drive part.
 - `wrist.py` (CAD, OCC booleans): all parts valid; interference of every moving part against every other part and
   the palm chassis (`palm/out/palm_chassis.step`) at 15 poses (flex −52/−25/0/25/52 × dev −32/0/+22): **all clear**.
-  Intended contacts are listed in `IGNORE` (crank–gear, gear mesh, rod-end threads in the rods).
+  Intended contacts are listed in `IGNORE` (crank–gear, both gear meshes, rod-end threads in the rods). The
+  servo (real HLS3606M solid from `forearm/parts.py`), horn, horn pinion, idler gears and sensor boards are checked
+  like every other part (servo tabs sit on their pads: touching, 0 mm³).
+  Every part reaching below the comb is also checked against the sheath funnel solid (`funnel_solid`).
 - Hard stops: 2° inside each stop the stop pins touch nothing; 2° past it they hit the slot end (0.77 mm³): all four OK.
 - Sanity: the check finds 253 mm³ when the ring is pushed 3 mm into a lug, and nothing in place.
-- Sheath gaps to the servos / bulkheads / lugs (numpy boxes): ≥ 2.25 mm.
+- Sheath gaps to the drive parts (numpy boxes): ≥ 1.7 mm (sensor board / crank boss closest).
 
 ## Interface notes for the palm
 
@@ -174,10 +235,19 @@ pin and bearing loads run **in** the layer plane, never pulling layers apart.
 
 - Not printed or tested yet: tune `PRESS` on a test ring; check the PTFE friction and the tendon length change
   with real sheaths.
-- Forearm top grew to 79.6 × 87.4 (agreed ~76 × 81): the servos now sit front/back at the same height instead of
-  stacked (the stacked layout could not clear the sheaths), and the rod ends sit outboard of the cranks with a
-  1.5 mm spacer. Height is lower (frame 93.5 mm under the deck).
-- Pinion at stall is near brass yield: keep the 70 % torque limit, or use a steel pinion.
+- **Horn pinion is a custom part** (no catalogue gear fits the HLS micro spline / horn). Until it exists, a first
+  test can use a brass m0.5 pinion soldered into a turned brass flange; keep the 50 % torque limit.
+- **Torque limit 50 % is required** (firmware): at full stall the 15 T idler pinion reaches 376 MPa (Lewis) and the
+  idler 685ZZ ~460 N (static rating ~0.28 kN (verify)). At the limit: 188 MPa / ~230 N. Use induction-hardened
+  pinions if available.
+- HLS3606M output-shaft side load: the horn pinion is overhung (~105 N tooth force at the torque limit). Feetech does not
+  publish a radial rating (verify with Feetech); the hand's spools load the same servos similarly.
+- Sensor boards sit 0.6 mm (x) from the other side's servo case where they overlap in y-z: measure the real board +
+  chip height before printing (MT6701 QFN assumed; an AS5600 SOIC is 0.55 mm taller: then use 1.0 → 0.5 mm gap or
+  a thinner board).
+- Servo cables and the two sensor cables are not routed yet (down past the drive plates to the hand-servo bay).
 - Crank rod-end misalignment 10.1° of 13°: small margin; check the real AM-M3T.
 - The CAD interference check runs at 15 poses; between them the numpy model (21 × 11 poses) covers the drive.
-- Lower forearm (below z −125.5, 4 × M3 at x ±28, y −25/+36) is not designed yet.
+- The hand-servo bay below (z < −110) is in `../forearm/` (4 × M3 at x ±28, y −25/+36; opening 36 × 36; the sheath
+  fan (`FUNNEL`) continues there).
+- Gear catalogue numbers marked (verify) are from memory; check MISUMI's configurator (teeth range, bore, hub).

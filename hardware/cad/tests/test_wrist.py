@@ -43,7 +43,16 @@ def test_interface_matches_palm():
     assert len(K.bundle_cells()) == 32
 
 
+def test_servo_is_hls3606m_from_forearm_params():
+    # the wrist reads the servo numbers from ../forearm/params.py (one source of truth)
+    fa = P.FA
+    assert P.TAU_RATED == fa.HLS_RATED_NM and P.TAU_STALL == fa.HLS_STALL_NM
+    assert P.HLS is fa.HLS and P.HORN is fa.HORN
+    assert P.SERVO_SPEED == pytest.approx(fa.HLS_NO_LOAD_RPM * 6.0)
+
+
 def test_torque_targets(drive):
+    # continuous at the HLS rated torque, peak at the firmware torque limit; gear efficiency included
     assert drive["flex_cont_Nm"] >= P.TARGET_FLEX_CONT
     assert drive["flex_peak_Nm"] >= P.TARGET_FLEX_PEAK
     assert drive["dev_cont_Nm"] >= P.TARGET_DEV_CONT
@@ -57,18 +66,35 @@ def test_no_toggle_and_transmission(drive):
 
 def test_rod_end_limits(drive):
     assert drive["mis_crank_max_deg"] <= P.ROD_END["mis_clevis"]
-    assert drive["servo_travel_deg"] <= P.SERVO_TRAVEL
+    assert (
+        drive["servo_travel_deg"] <= P.SERVO_TRAVEL
+    )  # inside the HLS multi-turn window (+-7 turns)
+
+
+def test_absolute_sensor_single_turn(drive):
+    # the idler (sensor magnet) must turn < 1 rev over the whole crank range incl. the hard stops, with margin
+    assert drive["idler_travel_deg"] <= 345.0
 
 
 def test_packaging(drive):
     assert K.packaging_penalty(P.DRIVE, drive) == 0.0
+    gaps = K.train_gaps(P.DRIVE, drive)
+    assert min(gaps.values()) >= 0.5, sorted(gaps.items(), key=lambda kv: kv[1])[:3]
 
 
 def test_gear_teeth():
-    assert P.GEAR_CENTRE == pytest.approx(P.GEAR_MODULE * (P.PINION_T + P.GEAR_T) / 2)
-    assert (
-        K.lewis_stress(P.TAU_RATED) < 100
-    )  # brass CuZn39Pb3 yield ~ 250 MPa: x2.5 at the rated torque
+    assert P.G1_CENTRE == pytest.approx(P.G1_MODULE * (P.G1_PINION_T + P.G1_GEAR_T) / 2)
+    assert P.G2_CENTRE == pytest.approx(P.G2_MODULE * (P.G2_PINION_T + P.G2_GEAR_T) / 2)
+    assert P.GEAR_RATIO == pytest.approx(64 / 12 * 48 / 15)
+    # steel S45C, Lewis: < 100 MPa at the rated torque (fatigue), < 200 MPa at the firmware torque limit
+    assert max(K.gear_stresses(P.TAU_RATED).values()) < 100
+    assert max(K.gear_stresses(P.TAU_STALL * P.SERVO_TORQUE_LIMIT).values()) < 200
+
+
+def test_wrist_speed():
+    sp = K.speeds(P.DRIVE)
+    assert sp["flex_min_deg_s"] >= 60.0  # no load
+    assert sp["dev_min_deg_s"] >= 20.0
 
 
 def test_bundle_bend_and_ring():
@@ -92,4 +118,17 @@ def test_rods_clear_fixed_parts():
     # numpy pre-check of the rods and gimbals against the frame, servos, gears and ring (the CAD check confirms)
     gaps = K.rod_clearances(P.DRIVE, K.grid(7, 4))
     assert min(gaps.values()) >= 0.0, sorted(gaps.items(), key=lambda kv: kv[1])[:3]
-    assert min(K.bundle_gaps(P.DRIVE).values()) >= 0.0
+    assert min(K.bundle_gaps(P.DRIVE).values()) >= 0.5
+
+
+def test_sheath_funnel_free():
+    # below the comb the sheaths fan out to the hand-servo bay: nothing of the drive in the funnel, and the
+    # interface opening is at least as wide as the funnel at the frame bottom
+    s = K.drive_summary(P.DRIVE)
+    gaps = {k: v for k, v in K.train_gaps(P.DRIVE, s).items() if "funnel" in k}
+    assert gaps and min(gaps.values()) >= 1.0
+    h = K.funnel_half(P.FRAME_Z_BOTTOM)
+    assert min(P.INTERFACE_OPEN[:2]) >= h + P.FUNNEL_MARGIN
+    # the crank gears / idler pinions / crank-end rod ends stay outside |x| <= funnel
+    lowest = min(P.DRIVE["zA"]) - P.G2_MODULE * (P.G2_GEAR_T + 2) / 2
+    assert P.GEAR_X[0] >= K.funnel_half(lowest) + 1.0

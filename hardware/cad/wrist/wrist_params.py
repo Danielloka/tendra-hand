@@ -20,6 +20,7 @@ seller page, not measured; check with calipers before printing the part that hol
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 # -----------------------------------------------------------------------------------------------------
@@ -67,48 +68,77 @@ M2_5_CLEAR = 2.9
 WALL = 2.4  # printed wall (6 perimeters at 0.4)
 
 # -----------------------------------------------------------------------------------------------------
-# 3. Bought parts (catalogue data)
+# 3. Bought parts. Servo: Feetech HLS3606M (owner, 2026-12-07: every servo of the hand and the wrist; Feetech sponsors them).
+# All its numbers live in ../forearm/params.py (read here, never copied): HLS dict (case 23 x 12 x 27.5, tabs,
+# spline 25T / 4.95), HORN (alu horn dia 18, 8 x M2 on PCD 12), stall 0.588 N m, rated 0.147 N m, 111 rpm.
+# The forearm params read THIS file too (W, PALM, interface numbers), so the two files import each other: the
+# nested copy that the forearm params load from here skips the forearm (FA = None) and only needs sections 0-2
+# and the interface numbers of section 8, which never depend on FA.
 # -----------------------------------------------------------------------------------------------------
-# Feetech STS3215, 12 V version (ST-3215-C047 / C018). Sources: Feetech product spec ST-3215-C044 (A/0,
-# 2025-04-15, drawing "9 外观尺寸": body 45.23 x 24.73, 29 high at the gear end, spline 3.4 proud, rear hub
-# 4.1, 25T/OD5.9 spline, M3x6 horn screw, 55 g); 12 V torque from Waveshare ST3215 page and DFRobot SER0062:
-# stall 30 kg.cm, rated 10 kg.cm, 0.222 s/60 deg (45 rpm), stall 2.7 A @ 12 V.
-STS3215 = {
-    "L": 45.23,  # length (along the case)
-    "W": 24.73,  # width
-    "H": 29.0,  # case height at the gear end (back face -> output face)
-    "shaft_from_gear_end": 10.15,  # shaft axis -> gear end of the case (= 45.23/2 - 12.5)
-    "motor_top_raise": 2.5,  # the motor half of the top face stands 2.5 proud of the output face (drawing)
-    "motor_top_l": 5.7,  # ... from 5.7 mm behind the shaft to the motor end
-    "spline_h": 3.4,
-    "spline_d": 5.9,
-    "hub_back_d": 6.0,  # rear idler hub (drawing: dia 6 x 4.1)
-    "hub_back_h": 4.1,
-    "back_bump": (
-        17.6,
-        30.0,
-        3.3,
-    ),  # cable boss under the back face: from/to (behind the shaft), height
-    # 4 self-tapping mounting holes in the BACK face (PA3.0 x 5, drawing): (l behind the shaft, w)
-    "back_holes": [(-8.3, -10.3), (-8.3, 10.3), (-32.8, -10.3), (-32.8, 10.3)],  # (verify)
-    "back_hole_screw": "PA3.0 x 8 self-tapping (or 2.5 x 8 plastite)",
-    "mass_g": 55.0,
-}
-TAU_STALL = 30.0 * 9.80665 / 100  # 2.94 N m at 12 V
-TAU_RATED = 10.0 * 9.80665 / 100  # 0.98 N m: Feetech "rated load", used as the continuous torque
-SERVO_SPEED = 60.0 / 0.222  # deg/s at 12 V, no load
-SERVO_TRAVEL = 300.0  # deg of servo travel we allow (the STS3215 turns 360 deg, 4096 steps)
+_FOREARM_PARAMS = Path(__file__).resolve().parents[1] / "forearm" / "params.py"
+_GUARD = "_tendra_wrist_params_loading_forearm"
+if getattr(sys, _GUARD, False):
+    FA = None  # nested load (forearm params -> wrist params): no HLS numbers needed there
+else:
+    setattr(sys, _GUARD, True)
+    try:
+        _spec_fa = importlib.util.spec_from_file_location(
+            "tendra_forearm_params_w", _FOREARM_PARAMS
+        )
+        FA = importlib.util.module_from_spec(_spec_fa)
+        _spec_fa.loader.exec_module(FA)
+    finally:
+        delattr(sys, _GUARD)
 
-# Spur stage (one per side). goBILDA 2305 series brass servo gears: MOD 0.8, 20 deg PA, 25T spline,
-# 12/15/20/24/30/40 T (gobilda.com, "2305 Series Brass, MOD 0.8, Servo Gear (25 Tooth Spline, 20 Tooth)",
-# 2305-0025-0020). Driven gear: steel MOD 0.8 spur gear, 50 T, face 6, S45C (e.g. MISUMI GEAKB0.8-50-6
-# configured with a 16 H7 bore and 3 x M3 tapped holes on PCD 22; any m0.8 50T steel gear re-bored works).
-GEAR_MODULE = 0.8
-PINION_T = 20
-GEAR_T = 50
-GEAR_FACE = 6.0  # face width (both gears; goBILDA face width (verify))
-GEAR_RATIO = GEAR_T / PINION_T  # 2.5 (2:1 gave only 1.13 N m continuous flexion)
-GEAR_CENTRE = GEAR_MODULE * (PINION_T + GEAR_T) / 2  # 28.0 mm
+SERVO_NAME = "Feetech HLS3606M"
+SERVO_TRAVEL = (
+    2 * 7 * 360.0
+)  # deg: the HLS multi-turn window is +-7 turns (spec); the counts are lost at power-off
+SERVO_TORQUE_LIMIT = (
+    0.5  # fraction of stall set in the servo (firmware): protects gears, bearings, crank, rods
+)
+if FA is not None:
+    HLS = FA.HLS
+    HORN = FA.HORN
+    TAU_STALL = FA.HLS_STALL_NM  # 0.588 N m at 6 V
+    TAU_RATED = FA.HLS_RATED_NM  # 0.147 N m: Feetech life-test load, used as the continuous torque
+    SERVO_SPEED = FA.HLS_NO_LOAD_RPM * 6.0  # deg/s at the output, no load (111 rpm)
+    HORN_Z0, HORN_DISC_TOP, HORN_HUB_TOP = (
+        FA.HORN_Z0,
+        FA.HORN_DISC_TOP,
+        FA.HORN_HUB_TOP,
+    )  # servo frame (z)
+    HLS_TAB_Z = FA.HLS_TAB_Z  # (-7.0, -5.5): tab underside / top in the servo frame
+    HLS_X0, HLS_X1, HLS_TAB_X, HLS_HOLE_X = FA.HLS_X0, FA.HLS_X1, FA.HLS_TAB_X, FA.HLS_HOLE_X
+
+# Gear train (one per side): two spur stages, total GEAR_RATIO = 64/12 * 48/15 = 17.07.
+#   stage 1 (m 0.5): horn pinion 12 T (custom, bolted to the HLS horn) -> 64 T on the idler shaft
+#   stage 2 (m 0.8): 15 T on the idler shaft -> 48 T on the crank
+# The idler turns 3.2 x the crank, i.e. < 360 deg over the whole crank range (~104 deg -> ~332 deg): a magnet on
+# the idler shaft end + an AS5600 / MT6701 board give the crank angle ABSOLUTELY at power-up (section 6b).
+# Lewis bending check in kinematics.lewis_stress (no load sharing, no dynamic factor: conservative for slow gears).
+G1_MODULE, G1_PINION_T, G1_GEAR_T = 0.5, 12, 64
+G1_FACE = 5.0  # 64 T gear face; the pinion is 6 wide (0.5 overhang per side)
+G1_PINION_FACE = 6.0
+G2_MODULE, G2_PINION_T, G2_GEAR_T = 0.8, 15, 48
+G2_FACE = 6.0
+GEAR_RATIO = (G1_GEAR_T / G1_PINION_T) * (G2_GEAR_T / G2_PINION_T)  # 17.07
+GEAR_EFF = 0.97**2  # two greased spur meshes (~97 % each)
+G1_CENTRE = G1_MODULE * (G1_PINION_T + G1_GEAR_T) / 2  # 19.0
+G2_CENTRE = G2_MODULE * (G2_PINION_T + G2_GEAR_T) / 2  # 25.2
+IDLER_PER_CRANK = G2_GEAR_T / G2_PINION_T  # 3.2: idler (sensor) turns per crank turn
+# Catalogue / custom parts (one set per side):
+#   horn pinion: CUSTOM steel C45 (or brass CuZn39Pb3 with the 50 % torque limit), m0.5 12 T with profile shift
+#     +0.3 (12 T would be undercut), face 6, on a dia 17 x 3 flange: 4 x dia 2.2 countersunk on PCD 12 (M2 x 5
+#     DIN 7991 into 4 of the horn's 8 M2 threads), underside recess dia 7.1 x 2.6 centres it on the horn hub. No
+#     catalogue gear fits the HLS micro spline (25 T / 4.95) or the horn's PCD 12, so it is a turned + hobbed
+#     (or wire-EDM) part; the -0.3 profile shift goes on the 64 T so the centre distance stays 19.0.
+#   64 T m0.5, face 5, S45C, bore 5 + set screw (e.g. MISUMI GEAKB0.5-64-5-B-5 (verify)) on the idler shaft
+#   15 T m0.8, face 6, S45C, bore 5 + set screw (e.g. MISUMI GEAKB0.8-15-6-B-5 (verify)) on the idler shaft
+#   48 T m0.8, face 6, S45C, bore 16 H7 + 3 x M3 on PCD 22 (e.g. MISUMI GEAKB0.8-48-6 configured (verify))
+#   idler shaft: dia 5 h6 x 30, two flats for the set screws (e.g. MISUMI PSFJ5-30 + flats (verify)) +
+#     Loctite 638 on both gear bores (a set screw alone is marginal at stall)
+GEAR_FACE = G2_FACE  # crank gear face (x 16.3..22.3, unchanged)
 GEAR_BOLT_PCD = 22.0
 GEAR_BORE = 16.0  # sits on the printed crank hub
 
@@ -117,6 +147,7 @@ BRG_624 = (4.0, 13.0, 5.0)  # C0 ~ 0.48 kN  (cardan pivots)
 BRG_625 = (5.0, 16.0, 5.0)  # C0 ~ 0.67 kN  (not used)
 BRG_MR105 = (5.0, 10.0, 4.0)  # C0 ~ 0.20 kN  (crank hubs, 2 per crank)
 BRG_684 = (4.0, 9.0, 4.0)  # C0 ~ 0.29 kN  (gimbal swivels: 2 per swivel)
+BRG_685 = (5.0, 11.0, 5.0)  # C0 ~ 0.28 kN (verify)  (idler shaft: drive plate + side wall)
 C0_624, C0_625, C0_684 = 480.0, 670.0, 290.0  # N
 
 # Rod ends: Aurora AM-M3T (Timken), male M3x0.5, PTFE lined, steel: bore 3.000, ball 7.93 x 6.00 wide,
@@ -144,15 +175,24 @@ SCREW_CRANK_PIN = (
 # -----------------------------------------------------------------------------------------------------
 PIN_D = PIN_CARDAN[0]
 RING_H = 8.0  # ring height along Z (ring frame), z -4..4
-RING_IN = (11.0, 19.0)  # inner half sizes x, y. y: the palm heel stays inside r 18 of the flex axis (palm HEEL)
+RING_IN = (
+    11.0,
+    19.0,
+)  # inner half sizes x, y. y: the palm heel stays inside r 18 of the flex axis (palm HEEL)
 RING_IN_R = 2.0
 X_BEARING = (11.0, 16.0)  # ring side wall = 624 seat for the flex pin (x0..x1)
 Y_BEARING = (19.0, 24.0)  # ring end wall = 624 seat for the dev pin
 BOSS_R = 8.5  # bearing bosses around the pins (13 OD + 2 x 2)
 LUG_GAP = 0.5  # axial gap ring <-> lug (a 4 x 8 x 0.5 shim washer fills it)
 LUG_T = 5.0
-PALM_LUG_X = (X_BEARING[1] + LUG_GAP, X_BEARING[1] + LUG_GAP + LUG_T)  # palm flex lugs (pins pressed in)
-FORE_LUG_Y = (Y_BEARING[1] + LUG_GAP, Y_BEARING[1] + LUG_GAP + 8.0)  # forearm dev lug columns, 8 thick (they stand 36 tall)
+PALM_LUG_X = (
+    X_BEARING[1] + LUG_GAP,
+    X_BEARING[1] + LUG_GAP + LUG_T,
+)  # palm flex lugs (pins pressed in)
+FORE_LUG_Y = (
+    Y_BEARING[1] + LUG_GAP,
+    Y_BEARING[1] + LUG_GAP + 8.0,
+)  # forearm dev lug columns, 8 thick (they stand 36 tall)
 FORE_LUG_HALF_X = 8.0
 LUG_R = 6.0  # rounded lug end around the pin
 CARDAN_PIN_L = 10.0  # 4 x 10 dowel: 5 in the lug (press) + 0.5 gap + 4.5 in the bearing
@@ -179,38 +219,106 @@ CLAMP_BACK = 0.7  # plate material behind a groove (plate = 2.6 thick: 1.9 groov
 CLAMP_END_T = (2.7, 2.0)  # extra first plate back (-y) / lid (+y)
 CLAMP_HALF_X = 11.6  # stack half width; 2 x M2.5 screws along Y at x = +-CLAMP_SCREW_X
 CLAMP_SCREW_X = 9.6
-CLAMP_LIP = (12.0, 13.0, 1.5)  # z0, z1, overhang: the stack's top lip sits on a ledge in the flange pocket
+CLAMP_LIP = (
+    12.0,
+    13.0,
+    1.5,
+)  # z0, z1, overhang: the stack's top lip sits on a ledge in the flange pocket
 GUIDE_SOCKET = 3.0  # the 6 thumb steel guides end 3 mm deep in the clamp top (1.4 mm step bore)
 GUIDE_BORE = 1.4
 
 # -----------------------------------------------------------------------------------------------------
-# 6. Drive (2-RSS: 2 x STS3215, spur stage 2.5:1, crank, rod, gimbal on the palm). Right side; left = mirror x.
-#    Numbers from `kinematics.py --optimise` (2026-12-03); the README explains the choice.
+# 6. Drive (2-RSS: 2 x HLS3606M, two-stage spur train 17.07:1, crank, rod, gimbal on the palm).
+#    The crank/rod/gimbal geometry (DRIVE) is unchanged from 2026-12-03 (`kinematics.py --optimise`); the servo
+#    and gear-train layout (2026-12-07) comes from a grid search over the idler and servo positions
+#    (README "Drive choice"). Right side shown; the left side is the mirror in x EXCEPT its own servo/idler
+#    position (IDLER_PSI, SERVO_THETA, SERVO_ALPHA have one value per side: the two servos must not collide).
 # -----------------------------------------------------------------------------------------------------
-# Crank stack along x (right side; left = mirror). The two servos sit at about the same height, shafts along X:
-# the right one behind the bundle (y >= SERVO_Y_MIN), the left one in front of it (y <= -SERVO_Y_MIN); each pinion
-# sits PINION_BETA below the horizontal from its gear, toward its servo.
-SERVO_FACE_X = 15.5  # servo output face (right servo shaft along +X); its back face is at -(29 - 15.5)
-SERVO_PLATE_T = 2.4  # servo back-plate (frame) thickness: |x| 13.5..15.9
-SERVO_Y_MIN = 10.0
-PINION_BETA = 30.0  # deg
-PINION_X = (15.8, 21.8)  # pinion on the spline (M3 x 8 horn screw)
-GEAR_X = (16.3, 22.3)  # 50 T gear face
-CRANK_ARM_X = (22.6, 28.0)  # arm plate (its hub is the gear shoulder), M3 x 4 heat-set insert at the crank pin
+# x stack (right side, |x| for the left):
+#   drive plate 11.0..15.2 (crank dowel pressed, idler 685ZZ, servo slot + tab pads 15.2..16.2)
+#   crank gear 48 T + idler pinion 15 T 16.3..22.3 | crank arm 22.6..28.0 | rod end 29.5..34.25
+#   servo case -4.3..23.2 (shaft along +X), horn disc 24.5..26.5, horn-pinion flange 26.5..29.5, teeth 29.5..35.5
+#   idler gear 64 T 30.0..35.0 | side wall 37.4..39.8 (crank dowel, idler MR105ZZ)
+# The 64 T and the servo horn sit in front of the crank (y < 0), where the crank arm and rod ends never go.
+SERVO_TOP_X = (
+    23.2  # servo case top face (output side), right servo; the case runs to x = 23.2 - 27.5 = -4.3
+)
+GEAR_X = (16.3, 22.3)  # 48 T crank gear face (and the 15 T idler pinion)
+CRANK_ARM_X = (
+    22.6,
+    28.0,
+)  # arm plate (its hub is the gear shoulder), M3 x 4 heat-set insert at the crank pin
+G1_X = (30.0, 35.0)  # 64 T idler gear (stage 1); the horn pinion's teeth run 29.5..35.5
+DRIVE_PLATE_X = (
+    11.0,
+    15.2,
+)  # crank dowel, idler bearing, servo slot; tab pads up to the tab underside
+IDLER_BOSS_X = (11.0, 16.1)  # 685ZZ seat 11.1..16.1 (the boss stays 0.2 short of the idler pinion)
+IDLER_SHAFT_X = (
+    9.8,
+    39.8,
+)  # dia 5 x 30 (sticks out 1.2 inboard for the sensor magnet, flush outside)
+IDLER_OUT_BRG_X = (
+    35.8,
+    39.8,
+)  # MR105ZZ in the side-wall boss (boss face 36.0, the race stands 0.2 proud)
 WASHER_T = 0.5
-CRANK_SPACER_T = 1.5  # M3 spacer (3.2 x 6 x 1.5) between arm and rod end: the housing tilts up to ~10 deg
-CRANK_ROD_X = CRANK_ARM_X[1] + CRANK_SPACER_T + 4.75 / 2  # rod-end centre: outboard of the arm, clear of the gear
+CRANK_SPACER_T = (
+    1.5  # M3 spacer (3.2 x 6 x 1.5) between arm and rod end: the housing tilts up to ~10 deg
+)
+CRANK_ROD_X = (
+    CRANK_ARM_X[1] + CRANK_SPACER_T + 4.75 / 2
+)  # rod-end centre: outboard of the arm, clear of the gear
 # (rod end 29.5..34.25, washer 0.5, M3 x 12 ISO 7380 button head 34.75..36.4 into the arm insert)
 CRANK_SCREW_HEAD_X = (CRANK_ROD_X + 4.75 / 2 + WASHER_T, CRANK_ROD_X + 4.75 / 2 + WASHER_T + 1.65)
 CRANK_HUB_R = 13.0  # arm hub = gear shoulder (3 x M3 x 8 thread-forming on PCD 22)
 CRANK_SPIGOT = (GEAR_X[0] + 0.3, CRANK_ARM_X[0])  # spigot in the gear's 16 mm bore
 BRG_CRANK = (5.0, 10.0, 4.0)  # MR105ZZ: one in the spigot, one in the arm hub (7 mm apart)
 CRANK_ARM_W = 12.0
-BULKHEAD_X = (11.5, 15.0)  # fixed 5 mm axle: pressed into the bulkhead and the side wall
-CRANK_PIN_X = (11.5, 39.5)  # ISO 8734 5 x 28: bulkhead 11.5..15, side wall 37.4..39.8
+BULKHEAD_X = DRIVE_PLATE_X  # fixed 5 mm crank axle: pressed into the drive plate and the side wall
+CRANK_PIN_X = (11.5, 39.5)  # ISO 8734 5 x 28: drive plate 11.5..15.2, side wall 37.4..39.8
+
+# Servo and idler positions in the (y, z) plane, per side (right, left). Angles in deg from +Y toward +Z.
+#   idler axle   I = A + G2_CENTRE * (cos psi, sin psi)          (A = crank axle)
+#   servo shaft  S = I + G1_CENTRE * (cos theta, sin theta)
+#   servo case: its long end (+X of the HLS servo frame) points along alpha (90 = up, 270 = down)
+IDLER_PSI = (165.0, 207.0)
+SERVO_THETA = (256.0, 104.0)
+SERVO_ALPHA = (270.0, 90.0)
+# Each servo slides in from the front (front cover off) through a slot in its drive plate that is open toward
+# -Y, its tabs land on two pads and 4 x M2 x 6 ISO 7380 screw into M2 heat-set inserts (short arm of a 1.5 key).
+SERVO_SLOT_CLEAR = 0.3
+TAB_SCREW = "M2 x 6 ISO 7380 into M2 x 3 heat-set inserts (Ruthex RX-M2x3, hole 3.2)"
+INSERT_M2 = (3.2, 3.0)
+
+# 6b. Absolute crank angle at power-up (the HLS multi-turn count is lost at power-off). The idler turns
+# IDLER_PER_CRANK = 3.2 x the crank, so over the whole crank range (~104 deg) it turns ~332 deg < 360: a diametric
+# magnet on the idler shaft's inboard end + a magnetic angle sensor on the drive plate read the crank angle
+# absolutely. At boot the firmware reads both sensors, computes each crank angle, and sets the servo's multi-turn
+# position to match (no motion needed). Sensor: MT6701 (QFN, 14 bit, I2C/SSI) or AS5600 (SOIC-8, 12 bit, I2C
+# address fixed 0x36: use two I2C buses, or AS5600L) on a small board (9 x 14 x 1.0) held by 2 printed posts.
+MAGNET = (
+    6.0,
+    2.0,
+)  # dia x thickness, diametric N35 (AS5600 kit magnet is 6 x 2.5 (verify)); glued on the shaft end
+SENSOR_GAP = 1.0  # magnet face -> chip face (AS5600 / MT6701: 0.5..3)
+SENSOR_CHIP_T = (
+    0.9  # MT6701 QFN-16 3 x 3 x 0.9 (AS5600 SOIC-8: 1.45 -> the board sits 0.55 further in)
+)
+SENSOR_PCB_T = 1.0
+SENSOR_PCB_YZ = (
+    -1.6,
+    7.4,
+    -7.0,
+    7.0,
+)  # board outline around the chip (dy0, dy1, dz0, dz1), both sides
 
 DRIVE = {  # kinematics.optimise(seed 2, pop 200, gens 25), 2026-12-03
-    "B": (29.88, 12.58, 3.78),  # rod-end centre on the palm (palm frame), right side (left = mirror x)
+    "B": (
+        29.88,
+        12.58,
+        3.78,
+    ),  # rod-end centre on the palm (palm frame), right side (left = mirror x)
     "xA": CRANK_ROD_X,  # crank-end rod-end centre plane
     "yA": (2.96, -1.60),  # crank axle y (right, left)
     "zA": (-69.98, -67.35),  # (right, left)
@@ -242,29 +350,57 @@ RING_CORNER_Y = 11.5
 # -----------------------------------------------------------------------------------------------------
 # 7. Sheath bundle across the wrist
 # -----------------------------------------------------------------------------------------------------
-Z_COMB = -76.0  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
+Z_COMB = (
+    -76.0
+)  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
 COMB_T = 4.0
 COMB_HOLE = 2.3  # sliding fit for the 2.0 tubes (length changes go down into the lower forearm)
 TUBE_SLACK = 7.0  # cut each sheath at its q = 0 path + this (V2 rule)
 TUBE_EI = 368.0  # N mm^2, PTFE 1 x 2 (V1 wrist study 02 (d))
 
 # -----------------------------------------------------------------------------------------------------
-# 8. Forearm top (frame with the dev lug columns, comb and interface plate; front cover)
+# 8. Forearm top (frame with the dev lug columns, drive plates, comb and interface plate; front cover)
 #    The free sheath bundle sweeps +-19 in y and -12..+14 in x down to z -32 (kinematics.bundle_summary), and the
 #    palm gimbals reach down to z -25: so nothing of the forearm stands above TOP_DECK_Z except the two dev lug
-#    columns (|x| <= 8, |y| >= 24.5), and the servos stay below the deck, behind / in front of the bundle.
+#    columns (|x| <= 8, |y| >= 24.5). Both servo trains sit in front of the crank axles (y < -4) below the deck.
+#    Below the comb the 32 sheaths fan out (FUNNEL) and leave through INTERFACE_OPEN into the hand-servo bay.
+#    The hand-servo bay (../forearm/) reads FRAME_Z_BOTTOM, INTERFACE_T, INTERFACE_OPEN, INTERFACE_BOLTS, SHELL_Y,
+#    SHELL_HALF_X: keep them plain numbers (they must exist in the nested copy, see section 3).
 # -----------------------------------------------------------------------------------------------------
 TOP_DECK_Z = (-36.0, -32.0)  # top deck of the frame: bundle opening, rod slots, lug columns
 TOP_OPEN = (15.5, 20.5, 4.0)  # bundle opening in the top deck (half x, half y, r)
-SHELL_HALF_X = CRANK_SCREW_HEAD_X[1] + 1.0 + 2.4  # outer half width (crank screw head + 1 gap + 2.4 wall)
-SHELL_Y = (-42.0, 43.0)  # front / back outer faces (front: front servo; back: crank sweep)
+SHELL_HALF_X = (
+    CRANK_SCREW_HEAD_X[1] + 1.0 + 2.4
+)  # outer half width (crank screw head + 1 gap + 2.4 wall)
+SHELL_Y = (
+    -41.6,
+    43.0,
+)  # frame front face (the 64 T gears come to -40.6) / back outer face (crank sweep)
 SHELL_T = 2.4
 SHELL_TOP_Z = TOP_DECK_Z[1]
-UPPER_SERVO_TOP = TOP_DECK_Z[0] - 1.0  # highest allowed servo top (both servos)
+UPPER_SERVO_TOP = TOP_DECK_Z[0] - 1.0  # highest allowed servo / tab / gear top
 BACK_INNER_Y = SHELL_Y[1] - SHELL_T
-FRONT_INNER_Y = SHELL_Y[0] + SHELL_T
-FRAME_Z_BOTTOM = -125.5  # bottom face of the interface plate (lowest servo z -119.06 - 1 - INTERFACE_T 5, rounded)
+FRONT_INNER_Y = SHELL_Y[
+    0
+]  # the front is the removable cover (outside SHELL_Y[0]); nothing else in front
+FRAME_Z_BOTTOM = (
+    -110.0
+)  # bottom face of the interface plate (lowest part: right servo tab z -103.7, 1.3 gap, plate 5)
 INTERFACE_T = 5.0
-INTERFACE_OPEN = (11.0, 11.0, 3.0)  # the bundle goes on down through this
-INTERFACE_BOLTS = [(sx * 28.0, y) for sx in (-1, 1) for y in (-25.0, 36.0)]  # 4 x M3 inserts from below
+# Sheath fan below the comb (team lead, 2026-12-07): the 32 sheaths spread from the comb (6 x 6 cells, +-6.5) to
+# the hand-servo bay (~72 x 73) with gentle bends (R >= 50), so the space below the comb must stay a free, widening
+# funnel: half width (both x and y) at z, linear between these points. Nothing of the drive comes inside it.
+FUNNEL = ((Z_COMB - COMB_T, 8.0), (-106.0, 14.0), (-126.0, 27.0))  # (z, half width)
+FUNNEL_MARGIN = 1.0  # the frame is cut back this much outside the funnel
+INTERFACE_OPEN = (
+    18.0,
+    18.0,
+    3.0,
+)  # bundle opening in the interface plate (half x, half y, r) >= funnel at FRAME_Z_BOTTOM (16.6) + 1
+INTERFACE_BOLTS = [
+    (sx * 28.0, y) for sx in (-1, 1) for y in (-25.0, 36.0)
+]  # 4 x M3 inserts from below
+COLUMN_HALF = (
+    13.5  # below the comb nothing of the drive comes within |y| < this (the sheaths' column)
+)
 COVER_SCREW = "M3 x 8 ISO 7380 into M3 x 5.7 inserts"

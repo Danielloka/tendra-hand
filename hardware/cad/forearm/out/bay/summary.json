@@ -1,0 +1,150 @@
+{
+ "printed": {
+  "spine": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 16.0
+  },
+  "frame_A": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 60.4
+  },
+  "frame_B": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 60.4
+  },
+  "plate_bottom": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 17.1
+  },
+  "transition": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 67.1
+  },
+  "transition_cover": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 4.4
+  },
+  "cover_L": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 17.8
+  },
+  "cover_R": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 17.8
+  }
+ },
+ "bay_frame": {
+  "z_bottom": -14.5,
+  "z_top": 107.1
+ },
+ "wrist_frame": {
+  "BAY_Z0": -267.1,
+  "forearm_bottom_z": -281.6,
+  "lane_plate_top_z": -160.0,
+  "interface_z": -110.0,
+  "comb_z": -76.0
+ },
+ "section_mm": [
+  74.7,
+  77.2
+ ],
+ "layout": {
+  "z_free": 104.1,
+  "fan_gap": 1.84,
+  "max_lateral": 38.58,
+  "fan_bend_r_min": 45.03
+ },
+ "assignment": {
+  "AL0": [
+   "little_pip",
+   1
+  ],
+  "AR0": [
+   "index_mcp_flex",
+   0
+  ],
+  "AL1": [
+   "little_mcp_flex",
+   1
+  ],
+  "AR1": [
+   "thumb_cmc_rot",
+   1
+  ],
+  "AL2": [
+   "index_pip",
+   1
+  ],
+  "AR2": [
+   "thumb_ip",
+   1
+  ],
+  "AL3": [
+   "little_mcp_abd",
+   1
+  ],
+  "AR3": [
+   "index_mcp_abd",
+   0
+  ],
+  "BL0": [
+   "ring_mcp_abd",
+   1
+  ],
+  "BR0": [
+   "middle_mcp_abd",
+   0
+  ],
+  "BL1": [
+   "ring_pip",
+   0
+  ],
+  "BR1": [
+   "thumb_mcp_flex",
+   0
+  ],
+  "BL2": [
+   "ring_mcp_flex",
+   0
+  ],
+  "BR2": [
+   "middle_mcp_flex",
+   0
+  ],
+  "BL3": [
+   "middle_pip",
+   0
+  ],
+  "BR3": [
+   "thumb_cmc_flex",
+   0
+  ]
+ },
+ "params": {
+  "bay_half_x": 35.35,
+  "bay_half_y": 36.3,
+  "columns_x": [
+   21.35,
+   28.05
+  ],
+  "rows_y": [
+   34.3,
+   31.7,
+   29.1,
+   26.5
+  ],
+  "strand_stall_N": 90.5,
+  "strand_rated_N": 22.6,
+  "pawl_force_stall_N": 68.4,
+  "ratchet_step_deg": 4.0,
+  "ratchet_step_strand_mm": 0.454
+ }
+}

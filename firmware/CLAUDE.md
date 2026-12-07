@@ -45,6 +45,16 @@ The mapping and the joint directions were confirmed by the owner in the MuJoCo v
 - Servo order and joint list: root `CLAUDE.md` → "Hardware at a glance"; source `include/config_v1.h`. `RealHand` refuses the old 20-servo 0.3.x.
 - Joint names and limits in `config.h` / `config_v1.h` must match `software/tendra/joints.py` (tests check it): change both together.
 
+## HLS3606M servos (planned, 2026-12-07; not in the firmware yet)
+
+The new palm/wrist/forearm (`hardware/cad/`) uses 18 × Feetech HLS3606M (16 hand + 2 wrist). The wrist servos turn
+~4.9 turns over the wrist range (multi-turn ±7 turns, **not kept at power-off**). At boot, read each wrist crank's
+absolute sensor (MT6701/AS5600 on the gear idler, 3.2 idler turns per crank range; two I2C buses or different
+addresses): crank = (idler − stored mid) / 3.2, servo position = crank × 17.07 + calibration offset. Write that as the
+servo's multi-turn offset **without moving**, then set the wrist servos' torque limit to **50 %** (gear stress).
+Hand servos: one HLS per joint, flexor and extensor on one ratchet spool (r 6.5); the joint's direction sign comes
+from calibration (on some slots the extensor runs on the hub groove, see `hardware/cad/forearm/layout.py`).
+
 ## Tactile bench firmware (env `tactile_bench`, 0.2.0)
 
 - MLX90393 fingertip chips over I2C (Wire GPIO 8/9, Wire1 10/11, 400 kHz), own `main` in `src/tactile/`, no motor pins (the two other envs exclude that folder). **Clashes with V0's pins (8-11): unplug the ULN2003 boards** (boot parks all V0 pins LOW, except GPIO 17/18 = pulled-down inputs because they are the V1 servo UART, and refuses to start I2C if SDA/SCL read LOW or below 2.9 V). Wire1 (10/11) is reserved, not used. Power the servo bus off before flashing it. Text commands + binary CRC frames; protocol and bench run: `firmware/README.md` ("Tactile bench"), PC side `tendra.tactile`.

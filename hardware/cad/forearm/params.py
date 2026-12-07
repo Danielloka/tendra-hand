@@ -1,0 +1,255 @@
+"""Tendra Hand forearm (2026-12-07): every number you may want to change lives here.
+
+Frame
+-----
+Like the wrist (`../wrist/wrist_params.py`): the **wrist frame** = the V1 world frame shifted so the origin is
+the wrist centre W. +Z toward the fingers, -Y = palm side, +X = thumb side. `forearm.py` adds W when it writes
+STEP/STL, so the outputs sit in the V1 world frame like the palm and the wrist.
+
+Owner's choices (2026-12-07)
+---------------------------
+- **All servos are Feetech HLS3606M** (Feetech sponsors them): 16 for the hand + 2 for the wrist.
+- **Spools face out** under side covers, so every spool can be re-tensioned without taking anything apart.
+- **Spool radius 6.5 mm** (strand centre line).
+- Tensioner after the ORCA hand idea: a part on the servo (hub), a ratchet, and a part that turns (tensioner).
+- Code CAD (CadQuery), then into a new Fusion design.
+
+"(verify)" = from a drawing or a seller page, not measured: check with calipers before printing what holds it.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import math
+from pathlib import Path
+
+# -----------------------------------------------------------------------------------------------------
+# 0. Interfaces: read from the wrist and palm params (never copy their numbers)
+# -----------------------------------------------------------------------------------------------------
+_WRIST_PARAMS = Path(__file__).resolve().parents[1] / "wrist" / "wrist_params.py"
+_spec = importlib.util.spec_from_file_location("tendra_wrist_params", _WRIST_PARAMS)
+WP = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(WP)
+PALM = WP.PALM
+
+W = WP.W  # wrist centre in the V1 world frame
+TUBE_OD = (
+    PALM.TUBE_OD
+)  # sheath 1 x 2 (PTFE, or PEEK 1 x 2: same bores, 7x stiffer; see the V2 review #1)
+SHEATH_BORE = PALM.SHEATH_BORE if hasattr(PALM, "SHEATH_BORE") else 2.0
+STRAND_HOLE = PALM.STRAND_HOLE  # 1.1
+HOLE_ALLOW = PALM.HOLE_ALLOW  # +0.1 on printed holes (FDM)
+R_MIN_SHEATH = PALM.R_MIN_PTFE  # 15
+CELL_PITCH = PALM.CELL_PITCH  # 2.6 between sheath centres
+STRAND_D = 0.40  # UHMWPE braid (0.36-0.4 mm, 80 lb); ORCA uses 0.4 mm braided line
+
+# -----------------------------------------------------------------------------------------------------
+# 1. Feetech HLS3606M (servo frame: origin on the shaft axis in the case top face, +Z out of the shaft,
+#    +X along the case toward its long end, Y across the 12 mm width)
+#    Source: Feetech product specification HLS3606M-C001 (A/0, 2024-04-22), "9 外观尺寸" drawing and tables.
+# -----------------------------------------------------------------------------------------------------
+HLS = {
+    "L": 23.0,  # case length (drawing 23)
+    "W": 12.0,  # case width (drawing 12)
+    "H": 27.5,  # case bottom -> case top (output face) (drawing 27.5)
+    "shaft_to_short_end": 5.71,  # shaft axis -> the near end of the case (drawing 5.71)
+    "tab_span": 32.0,  # tab tip to tab tip (drawing 32)
+    "tab_hole_pitch": 28.0,  # hole to hole along X (19.79 + 8.21)
+    "tab_hole_d": 2.5,  # 4 x dia 2.5 (drawing)
+    "tab_hole_y": 3.25,  # hole offset across the width (2 holes per tab) (verify: not dimensioned)
+    "tab_corner_r": 2.0,  # 4-R2 (drawing)
+    "tab_z": (20.5, 22.0),  # tab underside / top above the case bottom (drawing 20.5 / 22)
+    "boss_d": 8.0,  # round boss round the shaft on the case top (verify: from the drawing outline)
+    "boss_h": 1.0,  # case top -> spline root (31.9 - 27.5 - 3.4)
+    "spline_d": 4.95,  # 25T / OD 4.95 (drawing)
+    "spline_h": 3.4,  # (drawing 3.4)
+    "screw": "M2.3 x 5",  # stock horn screw (spec 6-13)
+    "cable_exit": (
+        17.29 - 4.0,
+        17.29,
+        -6.0,
+        6.0,
+        0.0,
+        4.0,
+    ),  # keep-out at the long end, bottom (verify)
+    "mass_g": 20.6,
+}
+HLS_HALF_W = HLS["W"] / 2
+HLS_X0 = -HLS["shaft_to_short_end"]  # case x range in the servo frame
+HLS_X1 = HLS["L"] - HLS["shaft_to_short_end"]  # 17.29
+HLS_TAB_X = (HLS_X0 - (HLS["tab_span"] - HLS["L"]) / 2, HLS_X1 + (HLS["tab_span"] - HLS["L"]) / 2)
+HLS_HOLE_X = (HLS_X0 - 2.5, HLS_X1 + 2.5)  # -8.21 / 19.79 (drawing)
+HLS_TAB_Z = (
+    HLS["tab_z"][0] - HLS["H"],
+    HLS["tab_z"][1] - HLS["H"],
+)  # -7.0 .. -5.5 in the servo frame
+
+# Electrical / torque (spec tables 5 and 6, at 6 V)
+HLS_STALL_NM = 6.0 * 9.80665 / 100  # 0.588 N m
+HLS_RATED_NM = 1.5 * 9.80665 / 100  # 0.147 N m (life test load: >100 000 cycles)
+HLS_NO_LOAD_RPM = 111.0
+HLS_STALL_A, HLS_RATED_A = 1.3, 0.35
+HLS_KT = 4.5 * 9.80665 / 100  # 0.441 N m / A
+HLS_RANGE_DEG = (
+    360.0  # single-turn absolute (4096 steps); multi-turn mode +-7 turns, not kept at power-off
+)
+
+# Aluminium horn (spec "10 配件"): disc dia 18 x 2, hub dia 7 x 4.5 total, 8 x M2 threaded on PCD 12 at 45 deg
+HORN = {"d": 18.0, "disc_t": 2.0, "hub_d": 7.0, "h": 4.5, "pcd": 12.0, "holes": 8, "thread": "M2"}
+HORN_Z0 = HLS["boss_h"] + 0.3  # horn underside above the case top (seated on the spline) (verify)
+HORN_DISC_TOP = HORN_Z0 + HORN["disc_t"]  # 3.3: the spool hub sits on this face
+HORN_HUB_TOP = HORN_Z0 + HORN["h"]  # 5.8
+
+# -----------------------------------------------------------------------------------------------------
+# 2. Tensioner spool (ORCA-style, adapted): hub on the horn + ratchet + tensioner
+#    z values in the servo frame (above the case top).
+# -----------------------------------------------------------------------------------------------------
+SPOOL_R = 6.5  # strand centre-line radius (owner)
+GROOVE_R = SPOOL_R - STRAND_D / 2  # groove floor 6.3
+GROOVE_W = 1.6  # 4 strand widths: ~1.3 turns needed (anchor turn + 12 mm of travel)
+FLANGE_R = 8.5
+CUP_R = 10.5  # ratchet cup outer radius
+TEETH_N = 30
+TEETH_TIP_R = 8.2  # internal teeth (cup): tip (innermost)
+TEETH_ROOT_R = 9.0
+PAWLS = (
+    3  # flexure pawls on the tensioner, staggered by 1/3 tooth -> 4 deg steps (0.45 mm of strand)
+)
+PAWL_T = 1.2  # pawl arm thickness
+POST_R = 3.5  # hub post (the tensioner turns on it)
+PIN = {
+    "d": 2.0,
+    "len": 5.0,
+    "in_horn": 2.0,
+    "up": 3.0,
+    "spec": "M2 x 5 set screw (ISO 4026, steel) in a horn hole",
+}
+CENTRE_SCREW = (
+    "M2.3 x 20 pan head (JIS) through the hub post into the servo shaft, cut to length (verify)"
+)
+CLEAR_TURN = 0.2  # radial and axial running clearance tensioner <-> hub
+PLATE_T = 3.5  # hub plate: holds the 3 mm pins (blind holes, 0.5 roof) and the horn hub recess
+FLANGE_T = 0.8
+CUP_FLOOR_T = 0.8
+CUP_DEPTH = 2.5  # cup inside height: the pawl layer + clearances
+HEX_H = 2.5
+WASHER = (7.0, 2.6, 0.5)  # OD, ID, t (M2.5 DIN 433 small washer)
+HEAD = (4.0, 1.6)  # M2.3 pan head dia, height
+
+
+def _stack() -> dict:
+    z = {}
+    z["hub0"] = HORN_DISC_TOP
+    z["hub1"] = z["hub0"] + PLATE_T
+    z["flex_groove"] = (z["hub1"], z["hub1"] + GROOVE_W)
+    z["flange1"] = (z["flex_groove"][1], z["flex_groove"][1] + FLANGE_T)
+    z["cup_floor"] = (z["flange1"][1], z["flange1"][1] + CUP_FLOOR_T)
+    z["cup_top"] = z["cup_floor"][1] + CUP_DEPTH
+    z["pawl"] = (z["cup_floor"][1] + CLEAR_TURN, z["cup_top"] - CLEAR_TURN)
+    z["t_flange0"] = (z["cup_top"] + CLEAR_TURN, z["cup_top"] + CLEAR_TURN + FLANGE_T)
+    z["ext_groove"] = (z["t_flange0"][1], z["t_flange0"][1] + GROOVE_W)
+    z["t_flange1"] = (z["ext_groove"][1], z["ext_groove"][1] + FLANGE_T)
+    z["hex"] = (z["t_flange1"][1], z["t_flange1"][1] + HEX_H)
+    z["post_top"] = z["hex"][1] + 0.1  # the washer clamps the post, never the tensioner
+    z["washer"] = (z["post_top"], z["post_top"] + WASHER[2])
+    z["head"] = (z["washer"][1], z["washer"][1] + HEAD[1])
+    return z
+
+
+Z = _stack()  # spool stack in the servo frame (mm above the case top)
+HEX_AF = 12.0  # tensioner key: a 12 mm socket over the hex
+SPOOL_TOP = Z["head"][1]  # 20.1 above the case top
+FLEX_GROOVE_Z = sum(Z["flex_groove"]) / 2  # 7.1  (hub: flexor strand)
+EXT_GROOVE_Z = sum(Z["ext_groove"]) / 2  # 13.8 (tensioner: extensor strand)
+
+# -----------------------------------------------------------------------------------------------------
+# 3. Servo bay layout ("two interleaved columns", 2026-12-07)
+#    16 servos in two columns (A at +Y, B at -Y) of 4 levels x 2 sides. In each column, left servos (shaft -> -X,
+#    spool on the little-finger side) and right servos (shaft -> +X, thumb side) alternate every 12.5 mm, so their
+#    cases overlap across the middle: the bay is one case height + two spools wide. The spools sit near the
+#    middle (shafts at y = +-SHAFT_Y) and the cases point outward. Column A's strands run to the channel at +Y,
+#    column B's to -Y; each strand turns 90 deg up over a ball-bearing idler into its own sheath. Every strand
+#    has its own column (x) and row (y): no strand crosses or touches another.
+#    (An earlier single-column version of 8 levels made the forearm ~370 mm long from the wrist centre.)
+# -----------------------------------------------------------------------------------------------------
+CASE_HALF = HLS["H"] / 2  # cases centred on x = 0: case bottom at +-13.75, case top at -+13.75
+PITCH_SAME_SIDE = 25.0  # spool pitch on one side (spool dia 21 + 4); servos alternate every 12.5
+LEVELS = 4  # servos per side per column
+SHAFT_Y = 11.5  # |y| of the shafts: the two columns' spools 2 mm apart, the cases 0.5 clear of the spine
+COLUMNS = {"A": +1, "B": -1}  # column -> its side in y (= its channel direction)
+IDLER = {"d": 3.0, "D": 6.0, "B": 2.5, "spec": "MR63ZZ (3 x 6 x 2.5) on a 3 x 6 steel dowel (press fit in the ladder walls)"}
+IDLER_R = IDLER["D"] / 2  # the strand runs on the outer race
+ROW0 = SHAFT_Y + FLANGE_R + 0.5 + 2 * IDLER_R  # first sheath row |y| (top level): the idler clears the spool
+ROW_PITCH = CELL_PITCH  # 2.6 between rows (one row per level, lower levels further out)
+STOP_GAP = 0.6  # idler top -> sheath stop shoulder
+STOP_T = 3.0  # stop shelf thickness: 1.5 shoulder + 1.5 of 2.0 bore (+ the bore continues up)
+
+# Servo rails ("spine"): beams the servo tabs screw onto: one in the middle (inner tabs of both columns) and one
+# at each outer end
+SCREW_TAB = "M2 x 8 self-tapping (PT/plastite), 4 per servo"
+BEAM_CLEAR = 0.4  # gap case <-> beam
+WALL = 2.4
+COVER_T = 2.0
+COVER_GAP = 1.0  # spool top -> side cover
+
+
+def servo_frames():
+    """(name, side, column, level, origin, ex, ez) of the 16 hand servos in the bay frame
+    (bay z = 0 at the lowest left spools). Frame: origin on the shaft axis in the case top face; ez = shaft
+    direction; ex = case length direction (the long end points outward, away from the middle)."""
+    out = []
+    for col, sy in COLUMNS.items():
+        for k in range(LEVELS):
+            for side, sx, dz in (("L", -1, 0.0), ("R", +1, PITCH_SAME_SIDE / 2)):
+                z = k * PITCH_SAME_SIDE + dz
+                origin = (sx * CASE_HALF, sy * SHAFT_Y, z)
+                ez = (sx, 0.0, 0.0)
+                ex = (0.0, float(sy), 0.0)
+                out.append((f"{col}{side}{k}", side, col, k, origin, ex, ez))
+    return out
+
+
+def row_y(level: int) -> float:
+    """|y| of the sheath row of a level (top level innermost, so lower sheaths pass outside upper idlers)."""
+    return ROW0 + ROW_PITCH * (LEVELS - 1 - level)
+
+
+ROW_MAX = row_y(0)
+CHANNEL_OUT = ROW_MAX + TUBE_OD / 2 + 1.0  # inner face of the front/back cover
+BAY_HALF_X = CASE_HALF + SPOOL_TOP + COVER_GAP  # inner face of the side covers
+CASE_OUT_Y = SHAFT_Y + HLS_X1  # outer end of the cases
+TAB_OUT_Y = SHAFT_Y + HLS_TAB_X[1]
+BAY_HALF_Y = max(CHANNEL_OUT, TAB_OUT_Y + 0.5)
+
+# strand columns |x| (same for every level): flexor on the hub groove, extensor on the tensioner groove
+COL_FLEX = CASE_HALF + FLEX_GROOVE_Z
+COL_EXT = CASE_HALF + EXT_GROOVE_Z
+
+# -----------------------------------------------------------------------------------------------------
+# 4. Loads (for the checks and the README)
+# -----------------------------------------------------------------------------------------------------
+STRAND_STALL_N = HLS_STALL_NM / (SPOOL_R / 1000)  # 90 N
+STRAND_RATED_N = HLS_RATED_NM / (SPOOL_R / 1000)  # 23 N
+PAWL_FORCE_STALL = HLS_STALL_NM / (
+    (TEETH_TIP_R + TEETH_ROOT_R) / 2 / 1000
+)  # one pawl carries it (staggered)
+
+
+def summary() -> dict:
+    return {
+        "bay_half_x": round(BAY_HALF_X, 2),
+        "bay_half_y": round(BAY_HALF_Y, 2),
+        "columns_x": (round(COL_FLEX, 2), round(COL_EXT, 2)),
+        "rows_y": [round(row_y(k), 2) for k in range(LEVELS)],
+        "strand_stall_N": round(STRAND_STALL_N, 1),
+        "strand_rated_N": round(STRAND_RATED_N, 1),
+        "pawl_force_stall_N": round(PAWL_FORCE_STALL, 1),
+        "ratchet_step_deg": 360 / TEETH_N / PAWLS,
+        "ratchet_step_strand_mm": round(math.radians(360 / TEETH_N / PAWLS) * SPOOL_R, 3),
+    }
+
+
+if __name__ == "__main__":
+    import json
+
+    print(json.dumps(summary(), indent=1))

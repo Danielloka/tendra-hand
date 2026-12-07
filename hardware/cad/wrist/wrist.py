@@ -13,6 +13,7 @@ test that a forced overlap is reported. --quick: 3 x 2 poses instead of 5 x 3 an
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import sys
@@ -26,6 +27,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import kinematics as K
 import wrist_params as P
+
+sys.path.insert(0, str(HERE.parent / "forearm"))
+import parts as FAP  # the HLS3606M solid and its horn (../forearm/parts.py, its own `params`)
 
 OUT = HERE / "out"
 V = cq.Vector
@@ -398,53 +402,6 @@ def make_lug(side: int, keepout=None):
     return b
 
 
-def servo_boxes():
-    """Axis-aligned boxes of the two servo cases (forearm frame) for numpy checks and the frame layout."""
-    lay = K.servo_layout(P.DRIVE)
-    out = {}
-    for n, s in (("R", 1), ("L", -1)):
-        x0, x1 = sorted((s * P.SERVO_FACE_X, s * (P.SERVO_FACE_X - P.STS3215["H"])))
-        out[n] = ((x0, lay[n]["y"][0], lay[n]["z"][0]), (x1, lay[n]["y"][1], lay[n]["z"][1]))
-    return out
-
-
-def make_servo(side: int):
-    """STS3215 as a simple solid: case, raised motor half of the output face, spline, rear hub."""
-    n = "R" if side > 0 else "L"
-    lay = K.servo_layout(P.DRIVE)[n]
-    ys, zs = lay["shaft"]
-    (x0, y0, z0), (x1, y1, z1) = servo_boxes()[n]
-    s = box(x0, x1, y0, y1, z0, z1)
-    face = P.SERVO_FACE_X * side
-    motor_dir = -1  # both servos hang gear end up: the motor end is down
-    za, zb = sorted((zs + motor_dir * P.STS3215["motor_top_l"], z0 if motor_dir < 0 else z1))
-    xa, xb = sorted((face, face + side * P.STS3215["motor_top_raise"]))
-    s = s.fuse(box(xa, xb, y0, y1, za, zb))
-    s = s.fuse(
-        cyl_x(
-            *sorted((face, face + side * P.STS3215["spline_h"])), ys, zs, P.STS3215["spline_d"] / 2
-        )
-    )
-    back = side * (P.SERVO_FACE_X - P.STS3215["H"])
-    s = s.fuse(
-        cyl_x(
-            *sorted((back, back - side * P.STS3215["hub_back_h"])),
-            ys,
-            zs,
-            P.STS3215["hub_back_d"] / 2,
-        )
-    )
-    return s.clean()
-
-
-def servo_back_holes(side: int):
-    n = "R" if side > 0 else "L"
-    lay = K.servo_layout(P.DRIVE)[n]
-    ys, zs = lay["shaft"]
-    motor_dir = -1
-    return [(ys + w, zs + motor_dir * (-l)) for l, w in P.STS3215["back_holes"]]
-
-
 def rod_slot_rects():
     """Where each rod crosses the top cover plane, over the whole pose grid (+ rod radius + 1.5 mm)."""
     zc = sum(P.TOP_DECK_Z) / 2
@@ -466,50 +423,282 @@ def rod_slot_rects():
 ROD_R = 6.35 / 2  # hex standoff 5.5 AF -> 6.35 across corners
 
 
+# ---- servo trains: HLS3606M (real solid from ../forearm/parts.py), horn, horn pinion, idler, sensor ----------
+LAYOUT = K.servo_layout(P.DRIVE)
+
+
+def servo_frame(side: int):
+    """(origin, ex, ey, ez) of the HLS servo frame for one side: origin on the shaft axis in the case top face,
+    ez = shaft direction (+X right / -X left), ex = toward the case's long end (SERVO_ALPHA in the y-z plane)."""
+    L = LAYOUT["R" if side > 0 else "L"]
+    ys, zs = L["shaft"]
+    a = math.radians(L["alpha"])
+    ez = np.array([float(side), 0.0, 0.0])
+    ex = np.array([0.0, math.cos(a), math.sin(a)])
+    ey = np.cross(ez, ex)
+    return np.array([side * P.SERVO_TOP_X, ys, zs]), ex, ey, ez
+
+
+def in_servo_frame(shape, side: int):
+    o, ex, ey, ez = servo_frame(side)
+    return frame_to(shape, o, ex, ey, ez)
+
+
+def make_servo(side: int):
+    """The HLS3606M as one solid (case, tabs with holes, boss, spline), from ../forearm/parts.py."""
+    return in_servo_frame(FAP.hls3606m().val(), side)
+
+
+def make_horn(side: int):
+    return in_servo_frame(FAP.horn().val(), side)
+
+
+def horn_pinion_local():
+    """Custom horn pinion in the servo frame: flange dia 17 x 3 on the horn disc (hub recess, 4 x M2 countersunk on
+    PCD 12), then 12 T m0.5 teeth (modelled as the tip cylinder) 6 long."""
+    z0 = P.HORN_DISC_TOP
+    fl = cyl_z(z0, z0 + 3.0, 0, 0, 8.5)
+    fl = fl.cut(cyl_z(z0 - 0.1, P.HORN_HUB_TOP + 0.1, 0, 0, P.HORN["hub_d"] / 2 + 0.05))
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        fl = fl.cut(cyl_z(z0 - 0.1, z0 + 3.1, 6 * math.cos(a), 6 * math.sin(a), 1.1))
+    teeth = cyl_z(
+        z0 + 3.0 - 0.01, z0 + 3.0 + P.G1_PINION_FACE, 0, 0, P.G1_MODULE * (P.G1_PINION_T + 2) / 2
+    )
+    return fuse(fl, teeth)
+
+
+def make_horn_pinion(side: int):
+    return in_servo_frame(horn_pinion_local(), side)
+
+
+def idler_yz(side: int):
+    return LAYOUT["R" if side > 0 else "L"]["idler"]
+
+
+def make_idler_parts(side: int):
+    """(64 T stage-1 gear, 15 T stage-2 pinion) on the idler axle, tip cylinders."""
+    yi, zi = idler_yz(side)
+    g1 = cyl_x(
+        *sorted((side * P.G1_X[0], side * P.G1_X[1])), yi, zi, P.G1_MODULE * (P.G1_GEAR_T + 2) / 2
+    )
+    g2 = cyl_x(
+        *sorted((side * P.GEAR_X[0], side * P.GEAR_X[1])),
+        yi,
+        zi,
+        P.G2_MODULE * (P.G2_PINION_T + 2) / 2,
+    )
+    return g1, g2
+
+
+def sensor_x():
+    """x (right side) of: magnet (x0, x1), chip (x0, x1), board (x0, x1)."""
+    m1 = P.IDLER_SHAFT_X[0]
+    m0 = m1 - P.MAGNET[1]
+    c1 = m0 - P.SENSOR_GAP
+    c0 = c1 - P.SENSOR_CHIP_T
+    return (m0, m1), (c0, c1), (c0 - P.SENSOR_PCB_T, c0)
+
+
+def make_sensor_board(side: int):
+    """Angle sensor board (MT6701 / AS5600) facing the magnet on the idler shaft end: board + chip."""
+    yi, zi = idler_yz(side)
+    dy0, dy1, dz0, dz1 = P.SENSOR_PCB_YZ
+    _, (c0, c1), (b0, b1) = sensor_x()
+    b = box(side * b0, side * b1, yi + dy0, yi + dy1, zi + dz0, zi + dz1)
+    return b.fuse(box(side * c0, side * c1, yi - 1.5, yi + 1.5, zi - 1.5, zi + 1.5)).clean()
+
+
+def sensor_posts(side: int):
+    """Two printed posts (part of the drive plate) that hold the board at its +y edge, away from the other servo."""
+    yi, zi = idler_yz(side)
+    _, _, (_b0, b1) = sensor_x()
+    yp = yi + P.SENSOR_PCB_YZ[1] - 1.6
+    out = []
+    for dz in (P.SENSOR_PCB_YZ[2] + 1.6, P.SENSOR_PCB_YZ[3] - 1.6):
+        p = cyl_x(*sorted((side * b1, side * (P.DRIVE_PLATE_X[0] + 0.01))), yp, zi + dz, 1.8)
+        out.append(
+            (p, cyl_x(*sorted((side * (b1 - 0.1), side * (b1 + 4.0))), yp, zi + dz, 0.8))
+        )  # M2 x 6 pilot
+    return out
+
+
+def tab_pads(side: int):
+    """(y0, y1, z0, z1) of the two tab pads (tab rectangle beyond each case end) and the 4 tab hole centres (y, z)."""
+    L = LAYOUT["R" if side > 0 else "L"]
+    c = np.array(L["shaft"])
+    a = math.radians(L["alpha"])
+    ex = np.array([math.cos(a), math.sin(a)])
+    ey = np.array([-ex[1], ex[0]])
+    hw = P.HLS["W"] / 2
+    pads = [
+        K._rect_yz(c, L["alpha"], u0, u1, hw)
+        for u0, u1 in ((P.HLS_TAB_X[0], P.HLS_X0), (P.HLS_X1, P.HLS_TAB_X[1]))
+    ]
+    holes = [
+        c + ex * u + ey * w
+        for u in P.HLS_HOLE_X
+        for w in (-P.HLS["tab_hole_y"], P.HLS["tab_hole_y"])
+    ]
+    return pads, holes
+
+
+def drive_plate(side: int):
+    """Drive plate (one per side, part of the frame): holds the crank dowel, the idler 685ZZ, the servo (slot open
+    to the front, tab pads with M2 inserts) and the sensor board posts; stands on the interface plate in front of
+    the sheath column and is cut away round the free sheath bundle."""
+    i = 0 if side > 0 else 1
+    L = LAYOUT["R" if side > 0 else "L"]
+    ya, za = P.DRIVE["yA"][i], P.DRIVE["zA"][i]
+    yi, zi = L["idler"]
+    x0, x1 = sorted((side * P.DRIVE_PLATE_X[0], side * P.DRIVE_PLATE_X[1]))
+    zb1 = P.FRAME_Z_BOTTOM + P.INTERFACE_T
+    ztop = min(P.TOP_DECK_Z[0] + 0.01, max(L["tabs"][3] + 2.0, zi + 9.0, za + 9.0))
+    plate = box(x0, x1, P.SHELL_Y[0], ya + 8.0, zb1 - 0.01, ztop)
+    # bundle keep-outs: the free bundle above the comb, the straight sheath column below it
+    plate = plate.cut(box(x0 - 1, x1 + 1, -17.0, 17.0, -60.0, 0.0))
+    plate = plate.cut(
+        box(x0 - 1, x1 + 1, -P.COLUMN_HALF, P.COLUMN_HALF, zb1 - 1, P.Z_COMB - P.COMB_T)
+    )
+    parts = [
+        plate,
+        box(x0, x1, ya - 8.0, ya + 8.0, za - 11.0, za + 9.0),
+    ]  # crank boss (comb level up)
+    bx0, bx1 = sorted((side * P.IDLER_BOSS_X[0], side * P.IDLER_BOSS_X[1]))
+    parts.append(cyl_x(bx0, bx1, yi, zi, 8.5))
+    pads, holes = tab_pads(side)
+    pz0, pz1 = sorted((side * P.DRIVE_PLATE_X[1], side * (P.SERVO_TOP_X + P.HLS_TAB_Z[0])))
+    for y0, y1, z0, z1 in pads:
+        parts.append(box(pz0, pz1, y0, y1, z0, z1))
+    for post, _ in sensor_posts(side):
+        parts.append(post)
+    f = fuse(*parts)
+    # servo slot: the case footprint + clearance, open toward the front
+    _cy0, cy1, cz0, cz1 = L["case"]
+    c = P.SERVO_SLOT_CLEAR
+    sx0, sx1 = sorted((side * (P.DRIVE_PLATE_X[0] - 1.0), side * (P.DRIVE_PLATE_X[1] + 0.5)))
+    f = f.cut(box(sx0, sx1, P.SHELL_Y[0] - 1.0, cy1 + c, cz0 - c, cz1 + c))
+    for h in holes:  # M2 heat-set inserts from the pad face
+        hx0, hx1 = sorted(
+            (
+                side * (P.SERVO_TOP_X + P.HLS_TAB_Z[0] + 0.1),
+                side * (P.SERVO_TOP_X + P.HLS_TAB_Z[0] - P.INSERT_M2[1] - 1.0),
+            )
+        )
+        f = f.cut(cyl_x(hx0, hx1, h[0], h[1], P.INSERT_M2[0] / 2))
+    # crank dowel (press), idler 685ZZ seat (press, 0.1 lip inboard) + shaft clearance
+    f = f.cut(
+        cyl_x(
+            *sorted((side * P.CRANK_PIN_X[0], side * (P.DRIVE_PLATE_X[1] + 0.1))),
+            ya,
+            za,
+            (P.PIN_CRANK[0] + P.PRESS) / 2,
+        )
+    )
+    f = f.cut(
+        cyl_x(
+            *sorted((side * (P.IDLER_BOSS_X[0] + 0.1), side * (P.IDLER_BOSS_X[1] + 0.1))),
+            yi,
+            zi,
+            (P.BRG_685[1] + P.PRESS) / 2,
+        )
+    )
+    f = f.cut(
+        cyl_x(
+            *sorted((side * (P.IDLER_BOSS_X[0] - 0.1), side * (P.IDLER_BOSS_X[0] + 0.2))),
+            yi,
+            zi,
+            3.2,
+        )
+    )
+    for _, pilot in sensor_posts(side):
+        f = f.cut(pilot)
+    return f
+
+
+def funnel_solid(margin: float = 0.0, z_bottom: float = P.FRAME_Z_BOTTOM - 0.1):
+    """The free sheath funnel below the comb (P.FUNNEL, square in x and y), from the comb's lower face down to
+    z_bottom, grown by margin: lofted frustums between the FUNNEL points."""
+    zs = [z for z, _ in P.FUNNEL if z > z_bottom] + [z_bottom]
+    out = None
+    for z0, z1 in itertools.pairwise(zs):
+        h0, h1 = K.funnel_half(z0) + margin, K.funnel_half(z1) + margin
+        seg = (
+            cq.Workplane("XY", origin=(0, 0, z1))
+            .rect(2 * h1, 2 * h1)
+            .workplane(offset=z0 - z1)
+            .rect(2 * h0, 2 * h0)
+            .loft()
+            .val()
+        )
+        out = seg if out is None else out.fuse(seg)
+    return out.clean()
+
+
 def make_frame():
-    """Forearm top frame, one print (on its back face): interface plate, back wall, side walls with the crank axle
-    seats, top deck (bundle opening, rod slots, lug bolts), servo back plates, axle bulkheads and the comb."""
+    """Forearm top frame, one print (on its back face): interface plate (sheath opening, 4 x M3 to the hand-servo
+    bay), back wall, side walls (crank dowels, idler MR105ZZ bosses), top deck (bundle opening, rod slots, lug bolts),
+    the two drive plates and the comb."""
     X = P.SHELL_HALF_X
     t = P.SHELL_T
     yf, yb = P.SHELL_Y
     zb0 = P.FRAME_Z_BOTTOM
     zb1 = zb0 + P.INTERFACE_T
     zt0, zt1 = P.TOP_DECK_Z
-    parts = [box(-X, X, yf, yb, zb0, zb1), box(-X, X, yf, yb, zt0, zt1), box(-X, X, yb - t, yb, zb1 - 0.01, zt0 + 0.01)]
+    parts = [
+        box(-X, X, yf, yb, zb0, zb1),
+        box(-X, X, yf, yb, zt0, zt1),
+        box(-X, X, yb - t, yb, zb1 - 0.01, zt0 + 0.01),
+    ]
     for s in (-1, 1):
         x0, x1 = sorted((s * (X - t), s * X))
         parts.append(box(x0, x1, yf, yb, zb1 - 0.01, zt0 + 0.01))  # side walls
-    for i, s in enumerate((1, -1)):  # axle bulkheads: from the interface plate up to just above the axle
-        x0, x1 = sorted((s * P.BULKHEAD_X[0], s * P.BULKHEAD_X[1]))
-        ya, za = P.DRIVE["yA"][i], P.DRIVE["zA"][i]
-        parts.append(box(x0, x1, ya - 8.0, ya + 8.0, zb1 - 0.01, za + 9.0))
-    parts.append(box(-P.BULKHEAD_X[0] - 0.01, P.BULKHEAD_X[0] + 0.01, -9.5, 9.5, P.Z_COMB - P.COMB_T, P.Z_COMB))
-    sb = servo_boxes()
-    for n, s in (("R", 1), ("L", -1)):  # servo back plates (right servo -> plate at x < 0), tied to the back /
-        (x0, y0, _z0), (x1, y1, z1) = sb[n]  # front wall (the right servo is behind the bundle, the left in front)
-        back = s * (P.SERVO_FACE_X - P.STS3215["H"])
-        px0, px1 = sorted((back, back - s * P.SERVO_PLATE_T))
-        py0, py1 = (y0 - 1.0, yb - t + 0.01) if s > 0 else (yf + t - 0.01, y1 + 1.0)
-        parts.append(box(px0, px1, py0, py1, zb1 - 0.01, min(z1 + 1.0, zt0 + 0.01)))
+        yi, zi = idler_yz(s)
+        parts.append(
+            cyl_x(*sorted((s * (P.IDLER_OUT_BRG_X[0] + 0.2), s * (X - t + 0.01))), yi, zi, 7.0)
+        )  # idler boss
+        parts.append(drive_plate(s))
+    parts.append(
+        box(
+            -P.DRIVE_PLATE_X[0] - 0.01,
+            P.DRIVE_PLATE_X[0] + 0.01,
+            -9.5,
+            9.5,
+            P.Z_COMB - P.COMB_T,
+            P.Z_COMB,
+        )
+    )
     f = fuse(*parts)
     ox, oy, orr = P.TOP_OPEN
     f = f.cut(prism("z", zt0 - 0.1, zt1 + 0.1, rrect_pts(ox, oy, orr)))
+    f = f.cut(funnel_solid(P.FUNNEL_MARGIN))  # keep the sheath fan below the comb free
     ix, iy, ir = P.INTERFACE_OPEN
     f = f.cut(prism("z", zb0 - 0.1, zb1 + 0.1, rrect_pts(ix, iy, ir)))
     for c in K.bundle_cells():
         f = f.cut(cyl_z(P.Z_COMB - P.COMB_T - 0.1, P.Z_COMB + 0.1, c[0], c[1], P.COMB_HOLE / 2))
     for s, (x0, x1, y0, y1) in rod_slot_rects().items():
-        f = f.cut(prism("z", zt0 - 0.1, zt1 + 0.1, rrect_pts((x1 - x0) / 2, (y1 - y0) / 2, 3.0, (x0 + x1) / 2, (y0 + y1) / 2)))
+        f = f.cut(
+            prism(
+                "z",
+                zt0 - 0.1,
+                zt1 + 0.1,
+                rrect_pts((x1 - x0) / 2, (y1 - y0) / 2, 3.0, (x0 + x1) / 2, (y0 + y1) / 2),
+            )
+        )
     for i, s in enumerate((1, -1)):
         ya, za = P.DRIVE["yA"][i], P.DRIVE["zA"][i]
-        f = f.cut(cyl_x(s * (P.BULKHEAD_X[0] - 0.1), s * P.BULKHEAD_X[1], ya, za, (P.PIN_CRANK[0] + P.PRESS) / 2))
         f = f.cut(cyl_x(s * (X - t - 0.1), s * (X + 0.1), ya, za, (P.PIN_CRANK[0] + P.PRESS) / 2))
+        yi, zi = idler_yz(s)
+        f = f.cut(
+            cyl_x(
+                *sorted((s * (P.IDLER_OUT_BRG_X[0] - 0.1), s * (X + 0.1))),
+                yi,
+                zi,
+                (P.BRG_MR105[1] + P.PRESS) / 2,
+            )
+        )
         for x, y in lug_bolts(s):
             f = f.cut(cyl_z(zt0 - 0.1, zt1 + 0.1, x, y, P.M3_CLEAR / 2))
-    for s in (1, -1):
-        back = s * (P.SERVO_FACE_X - P.STS3215["H"])
-        for hy, hz in servo_back_holes(s):
-            f = f.cut(cyl_x(*sorted((back + s * 0.1, back - s * (P.SERVO_PLATE_T + 0.1))), hy, hz, 1.6))
     for bx, by in P.INTERFACE_BOLTS:
         f = f.cut(cyl_z(zb0 - 0.1, zb0 + P.INSERT_M3[1], bx, by, P.INSERT_M3[0] / 2))
     return f
@@ -561,17 +750,32 @@ def make_crank_local():
     arm = prism("x", P.CRANK_ARM_X[0], P.CRANK_ARM_X[1], [(0, -w), (r, -w), (r, w), (0, w)])
     end = cyl_x(P.CRANK_ARM_X[0], P.CRANK_ARM_X[1], r, 0, w)
     c = fuse(spig, hub, arm, end)
-    c = c.cut(cyl_x(P.CRANK_SPIGOT[0] - 0.1, P.CRANK_ARM_X[1] + 0.1, 0, 0, P.PIN_CRANK[0] / 2 + 0.3))
+    c = c.cut(
+        cyl_x(P.CRANK_SPIGOT[0] - 0.1, P.CRANK_ARM_X[1] + 0.1, 0, 0, P.PIN_CRANK[0] / 2 + 0.3)
+    )
     bd = (P.BRG_MR105[1] + P.PRESS) / 2
     c = c.cut(cyl_x(P.CRANK_SPIGOT[0] - 0.1, P.CRANK_SPIGOT[0] + P.BRG_MR105[2], 0, 0, bd))
     c = c.cut(cyl_x(P.CRANK_ARM_X[1] - P.BRG_MR105[2], P.CRANK_ARM_X[1] + 0.1, 0, 0, bd))
     c = c.cut(cyl_x(P.CRANK_ARM_X[1] - 4.6, P.CRANK_ARM_X[1] + 0.1, r, 0, P.INSERT_M3[0] / 2))
     # outer face recessed 1 mm except a 9 mm boss under the spacer: room for the tilting rod-end housing
-    rec = prism("x", P.CRANK_ARM_X[1] - 1.0, P.CRANK_ARM_X[1] + 0.1, [(P.CRANK_HUB_R, -w - 1), (r + w + 1, -w - 1), (r + w + 1, w + 1), (P.CRANK_HUB_R, w + 1)])
+    rec = prism(
+        "x",
+        P.CRANK_ARM_X[1] - 1.0,
+        P.CRANK_ARM_X[1] + 0.1,
+        [(P.CRANK_HUB_R, -w - 1), (r + w + 1, -w - 1), (r + w + 1, w + 1), (P.CRANK_HUB_R, w + 1)],
+    )
     c = c.cut(rec.cut(cyl_x(P.CRANK_ARM_X[1] - 1.1, P.CRANK_ARM_X[1] + 0.2, r, 0, 4.5)))
     for k in range(3):  # gear screws, M3 thread-forming, PCD 22
         a = math.radians(30 + 120 * k)
-        c = c.cut(cyl_x(P.CRANK_ARM_X[0] - 0.1, P.CRANK_ARM_X[0] + 6.0, 11 * math.cos(a), 11 * math.sin(a), 1.25))
+        c = c.cut(
+            cyl_x(
+                P.CRANK_ARM_X[0] - 0.1,
+                P.CRANK_ARM_X[0] + 6.0,
+                11 * math.cos(a),
+                11 * math.sin(a),
+                1.25,
+            )
+        )
     return c
 
 
@@ -581,8 +785,8 @@ def crank_place(shape, side: int, phi: float, za: float):
     return s if side > 0 else mirror_x(s)
 
 
-def make_gear(teeth: int, x0: float, x1: float, centre, side: int):
-    ro = P.GEAR_MODULE * (teeth + 2) / 2
+def make_gear(teeth: int, x0: float, x1: float, centre, side: int, module: float = P.G2_MODULE):
+    ro = module * (teeth + 2) / 2
     g = cyl_x(x0, x1, centre[0], centre[1], ro)
     return g if side > 0 else mirror_x(g)
 
@@ -645,7 +849,11 @@ class Builder:
         self.frame = self.frame.clean()
         self.front = make_front_cover()
         self.crank_local = make_crank_local()
-        self.servo = {1: make_servo(1), -1: make_servo(-1)}
+        self.servo = {sd: make_servo(sd) for sd in (1, -1)}
+        self.horn = {sd: make_horn(sd) for sd in (1, -1)}
+        self.hpinion = {sd: make_horn_pinion(sd) for sd in (1, -1)}
+        self.idler = {sd: make_idler_parts(sd) for sd in (1, -1)}
+        self.sensor = {sd: make_sensor_board(sd) for sd in (1, -1)}
         self.stop_pins = ring_stop_pins()
         print(f"  parts built in {time.time() - t0:.0f} s")
 
@@ -666,10 +874,12 @@ class Builder:
         for i, (s, n) in enumerate(((1, "R"), (-1, "L"))):
             za = P.DRIVE["zA"][i]
             out["servo_" + n] = self.servo[s]
+            out["horn_" + n] = self.horn[s]
+            out["hpinion_" + n] = self.hpinion[s]
+            out["idler_gear_" + n], out["idler_pinion_" + n] = self.idler[s]
+            out["sensor_" + n] = self.sensor[s]
             out["crank_" + n] = crank_place(self.crank_local, s, st["phi"][i], za)
-            out["gear_" + n] = make_gear(P.GEAR_T, *P.GEAR_X, (P.DRIVE["yA"][i], za), s)
-            sh = K.servo_layout(P.DRIVE)[n]["shaft"]
-            out["pinion_" + n] = make_gear(P.PINION_T, *P.PINION_X, sh, s)
+            out["gear_" + n] = make_gear(P.G2_GEAR_T, *P.GEAR_X, (P.DRIVE["yA"][i], za), s)
             kp = np.linalg.inv(K.r_palm(flex, dev)) @ st["gimbal_k"][i]
             psi = math.degrees(math.atan2(kp[2], kp[1]))  # local y -> k (mirroring only flips x)
             out["swivel_" + n] = palm_pose(swivel_place(self.swivel_local, s, psi), flex, dev)
@@ -713,6 +923,22 @@ class Builder:
                 P.DRIVE["yA"][0 if s > 0 else 1],
                 za,
                 P.PIN_CRANK[0] / 2,
+            )
+            yi, zi = idler_yz(s)
+            out["idler_shaft_" + n] = cyl_x(
+                *sorted((s * P.IDLER_SHAFT_X[0], s * P.IDLER_SHAFT_X[1])), yi, zi, 2.5
+            )
+            (m0, m1), _, _ = sensor_x()
+            out["magnet_" + n] = cyl_x(*sorted((s * m0, s * m1)), yi, zi, P.MAGNET[0] / 2)
+            b5 = P.BRG_685
+            out["bearing_idler_in_" + n] = cyl_x(
+                *sorted((s * (P.IDLER_BOSS_X[1] - b5[2]), s * P.IDLER_BOSS_X[1])), yi, zi, b5[1] / 2
+            )
+            out["bearing_idler_out_" + n] = cyl_x(
+                *sorted((s * P.IDLER_OUT_BRG_X[0], s * P.IDLER_OUT_BRG_X[1])),
+                yi,
+                zi,
+                P.BRG_MR105[1] / 2,
             )
         return out
 
@@ -762,25 +988,22 @@ GROUPS = {  # rigid bodies; pairs inside one body are not checked
         "stop_pin_dev_B",
         "stop_pin_dev_F",
     ],
-    "fore": [
-        "dev_lug_B",
-        "dev_lug_F",
-        "forearm_frame",
-        "front_cover",
-        "servo_R",
-        "servo_L",
-        "pinion_R",
-        "pinion_L",
-    ],
+    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "front_cover", "sensor_R", "sensor_L"],
+    # servo + horn + horn pinion turn together (the horn pinion is bolted to the horn); idler gears on one shaft
+    "servoR": ["servo_R", "horn_R", "hpinion_R"],
+    "servoL": ["servo_L", "horn_L", "hpinion_L"],
+    "idlerR": ["idler_gear_R", "idler_pinion_R"],
+    "idlerL": ["idler_gear_L", "idler_pinion_L"],
 }
 IGNORE = {  # designed contacts, listed explicitly (modelled solids touch or overlap on purpose)
     ("crank_R", "gear_R"), ("crank_L", "gear_L"),  # gear bolted on the crank shoulder (spigot in the bore)
-    ("gear_R", "pinion_R"), ("gear_L", "pinion_L"),  # tooth mesh: both modelled as tip cylinders
+    ("gear_R", "idler_pinion_R"), ("gear_L", "idler_pinion_L"),  # stage-2 mesh: tip cylinders
+    ("hpinion_R", "idler_gear_R"), ("hpinion_L", "idler_gear_L"),  # stage-1 mesh: tip cylinders
     ("rod_R", "rodend_crank_R"), ("rod_R", "rodend_palm_R"),  # rod-end threads screwed into the standoff
     ("rod_L", "rodend_crank_L"), ("rod_L", "rodend_palm_L"),
 }  # fmt: skip
-# Not in the check at all (they sit in holes by design): cardan pins, 624/625/684 bearings, crank axles, swivel
-# stubs, clamp screws. The rod-end balls are clamped between washers 0.5 mm from the crank arm / swivel cheeks,
+# Not in the check at all (they sit in holes by design): cardan pins, 624/684/685/MR105 bearings, crank axles,
+# idler shafts + magnets, swivel stubs, clamp screws. The rod-end balls are clamped between washers 0.5 mm from the crank arm / swivel cheeks,
 # so those pairs are checked like any other.
 
 
@@ -812,7 +1035,12 @@ def load_palm():
     return s.moved(cq.Location(V(-P.W[0], -P.W[1], -P.W[2])))
 
 
+FUNNEL = None  # built once in check_poses
+
+
 def check_poses(bld: Builder, palm, quick: bool):
+    global FUNNEL
+    FUNNEL = funnel_solid()
     fl = [P.FLEX_STOP[0], 0.0, P.FLEX_STOP[1]] if quick else list(P.POSE_GRID_FLEX)
     dv = [P.DEV_STOP[0], P.DEV_STOP[1]] if quick else list(P.POSE_GRID_DEV)
     res = {}
@@ -822,6 +1050,11 @@ def check_poses(bld: Builder, palm, quick: bool):
             if palm is not None:
                 parts["palm_chassis"] = palm_pose(palm, f, d)
             hits = interference(parts)
+            for k, v in parts.items():  # nothing may enter the sheath funnel below the comb
+                if v.BoundingBox().zmin < P.FUNNEL[0][0]:
+                    ov = overlap(FUNNEL, v)
+                    if not ov <= 0.05:  # NaN (failed boolean) counts as a hit
+                        hits.append(("sheath_funnel", k, round(ov, 2)))
             res[f"{f:+.0f}/{d:+.0f}"] = hits
             print(
                 f"  flex {f:+5.0f} dev {d:+5.0f}: "
@@ -867,7 +1100,9 @@ def sanity(bld: Builder):
     real = interference({"wrist_ring": bld.ring, "dev_lug_B": bld.lugs[1]})
     hits = interference({"wrist_ring": bld.ring.translate(V(0, 3.0, 0)), "dev_lug_B": bld.lugs[1]})
     ok = not real and bool(hits) and hits[0][2] > 1.0
-    print(f"  sanity: ring in place {real}; pushed 3 mm into the lug {hits} -> {'OK' if ok else 'FAIL'}")
+    print(
+        f"  sanity: ring in place {real}; pushed 3 mm into the lug {hits} -> {'OK' if ok else 'FAIL'}"
+    )
     return {"in_place": real, "pushed_3mm": hits, "ok": ok}
 
 
@@ -881,7 +1116,10 @@ PRINTED = {
         "PA-CF (or PETG)",
         "top face (palm side) down: lugs stand up, pin holes horizontal along layers",
     ),
-    "dev_lug_B": ("PA-CF (or PETG)", "lying on its outer y face: layers in the XZ plane, pin hole vertical"),
+    "dev_lug_B": (
+        "PA-CF (or PETG)",
+        "lying on its outer y face: layers in the XZ plane, pin hole vertical",
+    ),
     "dev_lug_F": ("PA-CF (or PETG)", "as dev_lug_B"),
     "forearm_frame": ("PETG", "on its back face (y+ down): all walls vertical"),
     "front_cover": ("PETG", "flat"),
@@ -939,7 +1177,11 @@ def main():
     poses = check_poses(bld, palm, quick)
     stops = check_stops(bld)
     san = sanity(bld)
-    boxes = {k: v for k, v in K.fixed_boxes(P.DRIVE).items() if k.startswith(("servo", "pinion", "bulkhead", "lug"))}
+    boxes = {
+        k: v
+        for k, v in K.fixed_boxes(P.DRIVE).items()
+        if k.startswith(("servo", "pinion", "bulkhead", "lug", "idlergear", "sensor"))
+    }
     tube_gaps = K.bundle_clearance_to_boxes(boxes)
     print(
         "  bundle gap to servos / bulkheads (mm):", {k: round(v, 2) for k, v in tube_gaps.items()}

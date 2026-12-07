@@ -11,6 +11,40 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-07: Forearm with 16 HLS3606M servos and ratchet spools; wrist on 2 × HLS
+
+**Goal:** Model the full forearm: 16 HLS hand servos, an ORCA-style tightening spool on each, clean strands
+that never touch, joined to the wrist and the palm. Owner's choices: all servos HLS (wrist too), spools face
+out, spool radius 6.5, CadQuery first, then Fusion.
+
+**Setup:** `hardware/cad/forearm/` (params, parts, layout, forearm, check_bay); the wrist rework was done by an
+agent in `hardware/cad/wrist/`. The HLS3606M is modelled as one solid from the Feetech drawing (HLS3606M-C001,
+2024-04-22); the STEP was not downloaded.
+
+**Result:**
+- Spool: hub on the horn (4 × M2 set-screw pins), ratchet cup with 30 teeth, tensioner with 3 staggered
+  flexure pawls (4° = 0.45 mm of strand per click), 12 mm hex for a socket, M2.3 centre screw. Strand force
+  90 N at stall, 23 N rated.
+- Bay: two interleaved columns (left and right servos alternate every 12.5 mm), 74.7 × 77.2 × 122 mm. The
+  single long column (first try) was ~215 mm long. Mirrored slots let the hub strand leave at the bottom, so
+  one ratchet design fits all 16. Each strand turns 90° over an MR63ZZ idler into its sheath in its own lane.
+- Sheath routing was the hard part. With lanes in columns and the 6 × 6 comb, every bend shape I tried (one
+  shared fan, staggered heights, per-sheath arcs, a sorting plate) had crossings or too-tight bends. Best: one
+  shared S-profile for all 32 (a ribbon) plus a full assignment search (8! × 2⁸ per column): no crossings;
+  the closest pair passes at 1.84 mm in plan and 1.2 mm in 3D, so 15 pairs of 2 mm tubes touch lightly. The
+  strands never touch. The fan is 80 mm tall (R ≥ 45, ≤ 52° per arc) to keep Bowden friction low.
+- Wrist (agent): 2 × HLS + 17.07:1 two-stage spur train, absolute crank angle from an MT6701/AS5600 on the
+  idler shaft (3.2 turns per crank range). Frame bottom raised to −110, 36 × 36 bundle opening, a free
+  funnel below the comb. 13/13 tests, all poses clear. Needs a 50 % servo torque limit (gear stress).
+- Forearm length from the wrist centre to the bottom plate: 282 mm (human ~260). No collisions in the bay
+  except the intended ones.
+
+**Conclusion / next:** Measure a real HLS3606M (horn seat height, tab holes, cable exit) before printing the
+spine and frames. Print one spool set and test the ratchet. Open: servo cable routing, transition cover
+fixing, a slimmer skin (the bay is rounder than a human forearm), the elbow end.
+
+---
+
 ## 2026-12-07: Sensing tips on the owner's finger and thumb tip shapes (preview)
 **Goal:** owner modelled a human-like finger tip and thumb tip in Fusion (`hardware/cad/fingertip/ref/owner_{finger,thumb}_tip.stl`) and asked for the sensing tip inside those shapes: PCB + silicone, no moulds yet, "just let me see how it looks". Keep the joint part exactly as modelled.
 **Setup:** `hardware/cad/fingertip/ref_tip/build_ref_tip.py` (meshes: trimesh + manifold3d, 1 mm inner offset from a winding-number SDF + marching cubes; ~1 min per tip). Joint part = the owner's model below z 5 (fingertip frame), untouched. Outer skin surface = the owner's surface. Stack numbers from `params.py`. Viewer: `ref_tip/out/ref_tip_viewer.html`.

@@ -1,0 +1,341 @@
+"""Numeric layout of the hand-servo bay: servo slots, strand paths, sheath routes (numpy only, fast).
+
+Frames: **bay frame** = wrist frame axes, z = 0 at the lowest left spool centre. `BAY_Z0` (in params of the
+assembly) shifts it into the wrist frame: z_wrist = z_bay + BAY_Z0.
+
+Per servo (slot) there are two lanes: "flex" = the hub groove (inner column |x| = COL_FLEX) and "ext" = the
+tensioner groove (outer column). Which strand of the joint runs in which lane is set by ASSIGNMENT (a flipped
+slot puts the joint's extensor on the hub: the ratchet does not care, the firmware sign does). Both strands run
+straight toward the column's channel (+Y for column A, -Y for B), turn 90 deg up over an MR63 idler, and enter
+their sheath at a stop shoulder right above the idler. In the bay every sheath stays in its own lane (x, row y);
+above z_free all sheaths fan together to their wrist comb cells with ONE shared S-profile (a "ribbon"), so no
+two sheaths ever cross.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import params as P
+
+HERE = Path(__file__).resolve().parent
+ROUTES = P.PALM.__file__ and Path(P.PALM.__file__).parent / "out" / "routes.json"
+
+JOINTS = [  # the 16 servo joints (V1 order is irrelevant here: any joint can sit on any slot)
+    "index_pip",
+    "index_mcp_flex",
+    "index_mcp_abd",
+    "thumb_ip",
+    "thumb_mcp_flex",
+    "thumb_cmc_flex",
+    "thumb_cmc_rot",
+    "middle_pip",
+    "middle_mcp_flex",
+    "middle_mcp_abd",
+    "ring_pip",
+    "ring_mcp_flex",
+    "ring_mcp_abd",
+    "little_pip",
+    "little_mcp_flex",
+    "little_mcp_abd",
+]
+
+
+def comb_cells() -> dict:
+    """(x, y) of each strand's cell in the wrist comb (wrist frame), from the palm's routes.json."""
+    d = json.loads(ROUTES.read_text())
+    out = {}
+    for s in d["strands"]:
+        c = np.array(s["cell"][:2]) - np.array(P.W[:2])
+        c = np.round(c / P.CELL_PITCH - 0.5) * P.CELL_PITCH + P.CELL_PITCH / 2
+        out[s["name"]] = c
+    return out
+
+
+def strand_names(joint: str) -> tuple[str, str]:
+    return joint + "_flex", joint + "_ext"
+
+
+# -----------------------------------------------------------------------------------------------------
+# slots and in-bay strand geometry
+# -----------------------------------------------------------------------------------------------------
+def slots() -> list[dict]:
+    out = []
+    for name, side, col, level, origin, ex, ez in P.servo_frames():
+        s = P.COLUMNS[col]  # channel direction in y
+        sx = -1 if side == "L" else 1
+        zc = origin[2]
+        y0 = origin[1]
+        row = P.row_y(level)
+        # Handedness: AL and BR are the same servo turned 180 deg about z; AR and BL are their mirror images.
+        # So that ONE ratchet design fits every slot, the mirrored slots let the hub strand leave at the bottom
+        # (mirror + upside down = a plain rotation). Then the strand tension always pulls the tensioner the
+        # same way in its own frame.
+        hub_dz = P.SPOOL_R if sx * s < 0 else -P.SPOOL_R
+        lanes = {}
+        for kind, colx, dz in (("flex", P.COL_FLEX, hub_dz), ("ext", P.COL_EXT, -hub_dz)):
+            x = sx * colx
+            zs = zc + dz  # strand height on its way to the idler
+            idler_c = np.array([x, s * (row - P.IDLER_R), zs + P.IDLER_R])
+            z_stop = zs + 2 * P.IDLER_R + P.STOP_GAP  # bottom of the stop shelf
+            lanes[kind] = {
+                "x": x,
+                "y": s * row,
+                "z_strand": zs,
+                "tangent": np.array([x, y0, zs]),
+                "idler": idler_c,
+                "z_stop": z_stop,
+                "z_sheath": z_stop + 1.5,  # the sheath end sits on the 1.5 mm shoulder
+            }
+        out.append(
+            {
+                "name": name,
+                "side": side,
+                "column": col,
+                "level": level,
+                "sign": s,
+                "origin": np.array(origin),
+                "ex": np.array(ex),
+                "ez": np.array(ez),
+                "lanes": lanes,
+            }
+        )
+    return out
+
+
+def strand_polyline(lane: dict, sign: int, n_arc: int = 12) -> np.ndarray:
+    """Spool tangent -> idler (90 deg wrap) -> up to the stop shoulder (the free strand only)."""
+    x, zs = lane["x"], lane["z_strand"]
+    yc, zc = lane["idler"][1], lane["idler"][2]
+    pts = [lane["tangent"], np.array([x, yc, zs])]
+    for a in np.linspace(0, math.pi / 2, n_arc)[1:]:
+        pts.append(np.array([x, yc + sign * P.IDLER_R * math.sin(a), zc - P.IDLER_R * math.cos(a)]))
+    pts.append(np.array([x, lane["y"], lane["z_stop"] + 1.5]))
+    return np.array(pts)
+
+
+def z_free(sl: list[dict]) -> float:
+    """Above this every sheath may leave its lane (the highest sheath start + the top shelf)."""
+    return max(ln["z_sheath"] for s in sl for ln in s["lanes"].values()) + 2.0
+
+
+# -----------------------------------------------------------------------------------------------------
+# sheath routes: lane top -> comb cell
+# -----------------------------------------------------------------------------------------------------
+def _herm(p0, t0, p1, t1, n):
+    s = np.linspace(0, 1, n)[:, None]
+    return (
+        (2 * s**3 - 3 * s**2 + 1) * p0
+        + (s**3 - 2 * s**2 + s) * t0
+        + (-2 * s**3 + 3 * s**2) * p1
+        + (s**3 - s**2) * t1
+    )
+
+
+def bend_radii(p: np.ndarray) -> np.ndarray:
+    a, b, c = p[:-2], p[1:-1], p[2:]
+    ab = np.linalg.norm(b - a, axis=1)
+    bc = np.linalg.norm(c - b, axis=1)
+    ca = np.linalg.norm(a - c, axis=1)
+    cr = np.linalg.norm(np.cross(b - a, c - b), axis=1)
+    with np.errstate(divide="ignore"):
+        return np.where(cr > 1e-9, ab * bc * ca / (2 * cr + 1e-30), np.inf)
+
+
+def fan_curve(p_lane: np.ndarray, p_cell: np.ndarray, k: float = 0.75, n: int = 60) -> np.ndarray:
+    """Vertical at both ends (a smooth S), from the lane top up to the cell."""
+    h = p_cell[2] - p_lane[2]
+    t = np.array([0.0, 0.0, k * h])
+    return _herm(p_lane, t, p_cell, t, n)
+
+
+def seg_dist(p: np.ndarray, q: np.ndarray) -> float:
+    """Smallest distance between two polylines (sampled: point -> segment both ways)."""
+
+    def pt_seg(pts, a, b):
+        ab = b - a
+        L2 = np.einsum("ij,ij->i", ab, ab) + 1e-12
+        t = np.clip(np.einsum("kij,ij->ki", pts[:, None, :] - a[None], ab) / L2, 0, 1)
+        proj = a[None] + t[..., None] * ab[None]
+        return np.linalg.norm(pts[:, None, :] - proj, axis=2).min()
+
+    return min(pt_seg(p, q[:-1], q[1:]), pt_seg(q, p[:-1], p[1:]))
+
+
+def routes(
+    assign: dict, sl: list[dict], z_lane_top: float, z_cell: float, z_straight: float
+) -> dict:
+    """assign: slot name -> joint. Returns strand name -> polyline (bay frame) from the lane top to the cell.
+    z_straight: below the cell the sheath stays vertical down to here (inside the wrist's interface opening)."""
+    cells = comb_cells()
+    out = {}
+    for s in sl:
+        j = assign[s["name"]]
+        for kind, sname in zip(("flex", "ext"), strand_names(j)):
+            ln = s["lanes"][kind]
+            c = cells[sname]
+            p0 = np.array([ln["x"], ln["y"], z_lane_top])
+            p1 = np.array([c[0], c[1], z_straight])
+            fan = fan_curve(p0, p1)
+            top = np.array([[c[0], c[1], z_straight], [c[0], c[1], z_cell]])
+            out[sname] = np.vstack([fan, top[1:]])
+    return out
+
+
+def score(rts: dict) -> tuple[float, float]:
+    """(smallest centre distance between two different sheaths, smallest bend radius). Vectorised: all
+    sample points against all others (the curves are sampled densely enough: ~1.5 mm steps)."""
+    names = list(rts)
+    pts = np.vstack([rts[n] for n in names])
+    owner = np.concatenate([np.full(len(rts[n]), i) for i, n in enumerate(names)])
+    d = np.linalg.norm(pts[:, None, :] - pts[None, :, :], axis=2)
+    d[owner[:, None] == owner[None, :]] = np.inf
+    rmin = min(bend_radii(r).min() for r in rts.values())
+    return float(d.min()), float(rmin)
+
+
+def pair_gap(a1, b1, a2, b2) -> float:
+    """Gap between two fan curves that share the same S-profile (all sheaths do): at every height the two
+    points are p1 = a1 + h (b1 - a1) and p2 = a2 + h (b2 - a2), so their difference moves on the straight
+    segment from (a1 - a2) to (b1 - b2): the gap is that segment's distance from the origin (in plan)."""
+    u, v = a1 - a2, b1 - b2
+    w = v - u
+    t = np.clip(-np.dot(u, w) / (np.dot(w, w) + 1e-12), 0.0, 1.0)
+    return float(np.linalg.norm(u + t * w))
+
+
+def lane_xy(sl) -> dict:
+    return {(s["name"], k): np.array([s["lanes"][k]["x"], s["lanes"][k]["y"]]) for s in sl for k in ("flex", "ext")}
+
+
+def assignment_gap(assign: dict, sl, cells=None) -> float:
+    cells = cells or comb_cells()
+    lanes = lane_xy(sl)
+    items = []
+    for s in sl:
+        j = assign[s["name"]]
+        for k, sname in zip(("flex", "ext"), strand_names(j)):
+            items.append((lanes[(s["name"], k)], cells[sname]))
+    return min(pair_gap(a1, b1, a2, b2) for (a1, b1), (a2, b2) in itertools.combinations(items, 2))
+
+
+COLUMN_JOINTS = {  # comb cells at +y go to column A (channel +Y), the others to B: then in every comb column
+    # the A cells lie above the B cells, so the two halves slide in without crossing
+    "A": ["little_pip", "little_mcp_flex", "little_mcp_abd", "index_pip", "index_mcp_flex", "index_mcp_abd",
+          "thumb_ip", "thumb_cmc_rot"],
+    "B": ["ring_pip", "ring_mcp_flex", "ring_mcp_abd", "middle_pip", "middle_mcp_flex", "middle_mcp_abd",
+          "thumb_mcp_flex", "thumb_cmc_flex"],
+}  # fmt: skip
+
+# Result of search_assignment() (2026-12-07, ~10 min; smallest plan gap 1.84 per column and overall).
+# slot -> (joint, flipped). flipped = the joint's extensor runs on the hub (inner) lane, its flexor on the
+# tensioner.
+ASSIGNMENT = {
+    "AL0": ("little_pip", 1), "AR0": ("index_mcp_flex", 0), "AL1": ("little_mcp_flex", 1),
+    "AR1": ("thumb_cmc_rot", 1), "AL2": ("index_pip", 1), "AR2": ("thumb_ip", 1),
+    "AL3": ("little_mcp_abd", 1), "AR3": ("index_mcp_abd", 0),
+    "BL0": ("ring_mcp_abd", 1), "BR0": ("middle_mcp_abd", 0), "BL1": ("ring_pip", 0),
+    "BR1": ("thumb_mcp_flex", 0), "BL2": ("ring_mcp_flex", 0), "BR2": ("middle_mcp_flex", 0),
+    "BL3": ("middle_pip", 0), "BR3": ("thumb_cmc_flex", 0),
+}  # fmt: skip
+
+FAN_H = 80.0  # fan height (bay top -> comb): largest move 38.6 bends R 51, ~52 deg per arc (friction)
+
+
+def lane_strands(assign: dict = ASSIGNMENT) -> dict:
+    """(slot, lane kind) -> strand name."""
+    out = {}
+    for slot, (j, flip) in assign.items():
+        f, e = strand_names(j)
+        out[(slot, "flex")], out[(slot, "ext")] = (e, f) if flip else (f, e)
+    return out
+
+
+def _gaps_vec(A, B, I, J):
+    u = A[I] - A[J]
+    v = B[I] - B[J]
+    w = v - u
+    t = np.clip(-(u * w).sum(-1) / ((w * w).sum(-1) + 1e-12), 0, 1)
+    return np.linalg.norm(u + t[..., None] * w, axis=-1)
+
+
+def search_assignment(sl) -> tuple[dict, float]:
+    """Exhaustive per column: 8! joint orders x 2^8 flips. Maximises the smallest plan-view gap of the shared
+    S-profile fan (pair_gap). The columns are independent (A's cells lie above B's in every comb column)."""
+    cells = comb_cells()
+    lanes = lane_xy(sl)
+    flips = np.array(list(itertools.product([0, 1], repeat=8)))
+    out, worst = {}, np.inf
+    for col, joints in COLUMN_JOINTS.items():
+        slots_c = [s["name"] for s in sl if s["column"] == col]
+        A = np.array([lanes[(n, k)] for n in slots_c for k in ("flex", "ext")])
+        I, J = np.array(list(itertools.combinations(range(len(A)), 2))).T
+        best = (-1.0, None, None)
+        for perm in itertools.permutations(joints):
+            Bf = np.array([cells[j + "_flex"] for j in perm])
+            Be = np.array([cells[j + "_ext"] for j in perm])
+            B = np.empty((len(flips), 16, 2))
+            B[:, 0::2] = np.where(flips[:, :, None] == 0, Bf[None], Be[None])
+            B[:, 1::2] = np.where(flips[:, :, None] == 0, Be[None], Bf[None])
+            g = _gaps_vec(A[None], B, I, J).min(1)
+            k = int(g.argmax())
+            if g[k] > best[0]:
+                best = (float(g[k]), perm, flips[k])
+        out.update({n: (j, int(f)) for n, j, f in zip(slots_c, best[1], best[2])})
+        worst = min(worst, best[0])
+    return out, worst
+
+
+def fan_profile(h: np.ndarray) -> np.ndarray:
+    """Share of the lateral move done at height fraction h (0..1): two tangent circular arcs (an S), vertical
+    at both ends. Every sheath uses it, scaled to its own lateral move, so the fan is a ribbon."""
+    d = DMAX_REF
+    R = (d * d + FAN_H * FAN_H) / (4 * d)
+    z = np.asarray(h) * FAN_H
+    lo = R - np.sqrt(np.clip(R * R - z**2, 0, None))
+    hi = d - (R - np.sqrt(np.clip(R * R - (FAN_H - z) ** 2, 0, None)))
+    return np.where(z <= FAN_H / 2, lo, hi) / d
+
+
+DMAX_REF = 38.6  # largest lateral move (lane -> cell) of the ASSIGNMENT; the profile's reference
+
+
+def fan_routes(sl, z0: float, assign: dict = ASSIGNMENT, n: int = 41) -> dict:
+    """strand -> polyline (bay frame) from z0 (top of the lanes) up to z0 + FAN_H (the comb cell x, y)."""
+    cells = comb_cells()
+    lanes = lane_xy(sl)
+    h = np.linspace(0, 1, n)
+    f = fan_profile(h)
+    out = {}
+    for (slot, kind), sn in lane_strands(assign).items():
+        a, b = lanes[(slot, kind)], cells[sn]
+        xy = a[None] + f[:, None] * (b - a)[None]
+        out[sn] = np.c_[xy, z0 + h * FAN_H]
+    return out
+
+
+def check(sl, assign: dict = ASSIGNMENT) -> dict:
+    zf = z_free(sl)
+    r = fan_routes(sl, zf, assign)
+    cells = comb_cells()
+    lanes = lane_xy(sl)
+    items = [(lanes[k], cells[sn]) for k, sn in lane_strands(assign).items()]
+    gap = min(pair_gap(a1, b1, a2, b2) for (a1, b1), (a2, b2) in itertools.combinations(items, 2))
+    dmax = max(float(np.linalg.norm(b - a)) for a, b in items)
+    rmin = min(float(bend_radii(p).min()) for p in r.values())
+    return {"z_free": zf, "fan_gap": gap, "max_lateral": dmax, "fan_bend_r_min": rmin}
+
+
+if __name__ == "__main__":
+    import sys
+
+    sl = slots()
+    if "--search" in sys.argv:
+        a, g = search_assignment(sl)
+        print("best smallest plan gap", round(g, 3))
+        print(a)
+    print({k: round(v, 2) for k, v in check(sl).items()})

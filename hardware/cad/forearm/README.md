@@ -24,7 +24,7 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 |---|---|---|
 | Servos | 16 × HLS3606M (+ 2 in the wrist) | owner, 2026-12-07; stall 0.588 N·m, rated 0.147 N·m |
 | Spool radius | 6.5 mm (strand centre) | owner: between ORCA-size and a big drum. Strand force 90 N at stall, 23 N rated |
-| Bay section | 74.7 × 77.2 mm | one case length + two spools wide; two columns deep |
+| Bay section | 74.7 × 77.2 mm (owner accepted, 2026-12-07) | one case length + two spools wide; two columns deep |
 | Bay height | 122 mm (incl. both plates) | 4 levels per side, left and right interleaved every 12.5 mm |
 | Forearm length | wrist centre → bottom plate **282 mm** | human ~260; fan 80 + transition 50 + bay 122 + wrist frame |
 | Sheath fan | 80 mm tall, bend radius ≥ 45 (min rule 15), ≤ 52° per arc | low Bowden friction |
@@ -94,6 +94,6 @@ through the front window), the transition cover and the side covers.
 - From the drawing, not measured: HLS horn seat height, tab hole spacing across the width (±3.25), boss Ø8, cable
   exit; M2.3 × 20 screw availability. Measure a servo before printing the spine and frames.
 - Servo cables (one bus, daisy-chained): route along the outer beams (the cases' cable exit points outward).
-- `transition_cover` fixing, ribs/lightening on the frames, the industrial-design skin (the bay is boxy: 75 × 77 vs
-  a human forearm ~60 × 40 at the wrist).
+- `transition_cover` fixing, ribs/lightening on the frames, the industrial-design skin (the owner accepted the
+  75 × 77 section on 2026-12-07; a flatter 95 × 55 layout with spools on the top/bottom faces was not pursued).
 - The elbow end (the bottom plate) is where the arm (OpenArm) attaches later.

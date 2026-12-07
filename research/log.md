@@ -41,7 +41,7 @@ agent in `hardware/cad/wrist/`. The HLS3606M is modelled as one solid from the F
 
 **Conclusion / next:** Measure a real HLS3606M (horn seat height, tab holes, cable exit) before printing the
 spine and frames. Print one spool set and test the ratchet. Open: servo cable routing, transition cover
-fixing, a slimmer skin (the bay is rounder than a human forearm), the elbow end.
+fixing, the elbow end. Owner accepted the 75 × 77 section (a flatter 95 × 55 layout was not pursued).
 
 ---
 

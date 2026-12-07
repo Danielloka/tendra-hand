@@ -100,6 +100,13 @@ The block layout was chosen by trying every assignment (`routing.py --choose`) a
 `uv run pytest hardware/cad/tests/test_palm_routing.py` checks the routing rules every run;
 `check_thumb_base.py` runs the CAD checks of the thumb base (after `palm.py`).
 
+## Copy with the thumb seated in the palm (2026-12-06)
+
+`build_seat.py` writes a second palm to `out_seat/` and does not change `params.py`. The rotation axis
+comes straight out of the palm at 45°, the CMC centre is (5, 10, 38) mm, and the thumb side of the
+outline grows to a thenar lip at x = 19. The two rotation strands run in steel guides. Open
+`out_seat/palm_chassis.step` in Fusion.
+
 ## Run
 
 ```

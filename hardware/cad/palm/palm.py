@@ -369,7 +369,9 @@ def build(routes, quick=False, log=print):
         bosses.append(cyl((x, by - 8.0, z), (0, 1, 0), P.BOSS_D / 2, 8.0).intersect(env))
     chassis = fuse(chassis, *bosses)
     # thenar tower (clipped to above the base face and behind... it may stand proud of the palm face: thenar)
-    blk = [b.intersect(box(-200, 200, -100, P.BACK_Y - P.COVER_T, zb, 200)) for b in TB.block_solids()]
+    # The thenar may stand a little past the back (a copy of the palm sets THENAR_BACK_Y); the cover does not.
+    back_lim = getattr(P, "THENAR_BACK_Y", P.BACK_Y - P.COVER_T)
+    blk = [b.intersect(box(-200, 200, -100, back_lim, zb, 200)) for b in TB.block_solids()]
     chassis = fuse(chassis, *blk)
     log("tower ok")
     # knuckle posts

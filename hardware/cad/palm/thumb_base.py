@@ -55,9 +55,17 @@ def study():
     return mod
 
 
+def v2_point(p) -> np.ndarray:
+    """V2-frame point -> V1 world. A pure shift, unless a copy of the palm sets params.map_v2."""
+    p = np.asarray(p, float)
+    fn = getattr(P, "map_v2", None)
+    return np.asarray(fn(p), float) if fn is not None else p + np.asarray(P.V2_TO_V1, float)
+
+
 def shift(shape):
     """V2 world -> V1 world (the thumb is placed by a pure shift, see params.V2_TO_V1)."""
-    return shape.moved(cq.Location(V(*P.V2_TO_V1)))
+    fn = getattr(P, "map_v2_shape", None)
+    return fn(shape) if fn is not None else shape.moved(cq.Location(V(*P.V2_TO_V1)))
 
 
 def frame_C():
@@ -239,13 +247,18 @@ def palm_tools():
     ]
     # rotating base sweep above the block: no palm within the lug/cheek radius above BLOCK_TOP (posts kept)
     sweep = in_c(T.ring_z(P.DRUM_CLEAR_R - 0.1, P.BASE_SWEEP_R, P.BLOCK_TOP, P.POST_TOP + 40.0))
-    tools.append(sweep.cut(cq.Compound.makeCompound(block_solids()[1:])))
+    sweep = sweep.cut(cq.Compound.makeCompound(block_solids()[1:]))
+    # A copy of the palm can keep this cut out of the palm body: the base never swings through it,
+    # and the full ring opens a hole in the palm face.
+    if getattr(P, "SWEEP_CLIP", False):
+        sweep = sweep.cut(P.sweep_envelope())
+    tools.append(sweep)
     # axial strands: from the fan cavity to the start of each steel guide
     ts = R.thumb_starts()
     for n, st in T.STRANDS.items():
         if st["joint"] == "cmc_rot":
             continue
-        neck = np.array(T.node(st, "neck")["p"]) + np.array(P.V2_TO_V1)
+        neck = v2_point(T.node(st, "neck")["p"])
         p0, d0 = ts[f"thumb_{n}"]
         a = neck - 1.0 * F["a1"]
         tools.append(

@@ -10,8 +10,13 @@ Owner's choices (2026-12-07)
 ---------------------------
 - **All servos are Feetech HLS3606M** (Feetech sponsors them): 16 for the hand + 2 for the wrist.
 - **Spools face out** under side covers, so every spool can be re-tensioned without taking anything apart.
-- **Spool radius 6.5 mm** (strand centre line).
+- **Spool radius 6.5 mm** (strand centre line); **5 mm since 2026-12-10** (owner: the newest spool design, more
+  pull; same ratio as V1's 5 mm spool in the tendon router).
 - Tensioner after the ORCA hand idea: a part on the servo (hub), a ratchet, and a part that turns (tensioner).
+- 2026-12-10 (owner): the spool follows the newest (28BYJ-48 test) design: a **hat** on the tensioner over the post
+  top, one screw through it (no washer), deeper anchor tunnels. The strands turn up over **2 mm aluminium rods**
+  (they slide over them) instead of ball-bearing idlers. The bay is **ventilated** (bottom intake, 40 mm fan
+  mount, exhaust vents high up) for airflow now and a fan later.
 - Code CAD (CadQuery), then into a new Fusion design.
 
 "(verify)" = from a drawing or a seller page, not measured: check with calipers before printing what holds it.
@@ -104,19 +109,20 @@ HORN_HUB_TOP = HORN_Z0 + HORN["h"]  # 5.8
 # 2. Tensioner spool (ORCA-style, adapted): hub on the horn + ratchet + tensioner
 #    z values in the servo frame (above the case top).
 # -----------------------------------------------------------------------------------------------------
-SPOOL_R = 6.5  # strand centre-line radius (owner)
-GROOVE_R = SPOOL_R - STRAND_D / 2  # groove floor 6.3
+SPOOL_R = 5.0  # strand centre-line radius (owner 2026-12-10; was 6.5)
+GROOVE_R = SPOOL_R - STRAND_D / 2  # groove floor 4.8
 GROOVE_W = 1.6  # 4 strand widths: ~1.3 turns needed (anchor turn + 12 mm of travel)
-FLANGE_R = 8.5
-CUP_R = 10.5  # ratchet cup outer radius
+FLANGE_R = 8.5  # kept from the 6.5 spool: a 3.7 mm deep groove, and the cup overhangs it by only 2 mm (prints)
+CUP_R = 10.5  # ratchet cup outer radius. The ratchet stays this big: the HLS stalls at ~10x the 28BYJ-48's torque
 TEETH_N = 30
 TEETH_TIP_R = 8.2  # internal teeth (cup): tip (innermost)
 TEETH_ROOT_R = 9.0
 PAWLS = (
-    3  # flexure pawls on the tensioner, staggered by 1/3 tooth -> 4 deg steps (0.45 mm of strand)
+    3  # flexure pawls on the tensioner, staggered by 1/3 tooth -> 4 deg steps (0.35 mm of strand)
 )
 PAWL_T = 1.2  # pawl arm thickness
-POST_R = 3.5  # hub post (the tensioner turns on it)
+POST_R = 2.3  # hub post (the tensioner turns on it; the centre screw runs through it)
+SCREW_BORE_D = 2.5  # M2.3 clearance through the hat, the post and the hub
 PIN = {
     "d": 2.0,
     "len": 5.0,
@@ -124,16 +130,21 @@ PIN = {
     "up": 3.0,
     "spec": "M2 x 5 set screw (ISO 4026, steel) in a horn hole",
 }
-CENTRE_SCREW = (
-    "M2.3 x 20 pan head (JIS) through the hub post into the servo shaft, cut to length (verify)"
-)
+CENTRE_SCREW = "M2.3 x 20 pan head (JIS) through the tensioner's hat and the hub post into the servo shaft, cut to length (verify)"
 CLEAR_TURN = 0.2  # radial and axial running clearance tensioner <-> hub
 PLATE_T = 3.5  # hub plate: holds the 3 mm pins (blind holes, 0.5 roof) and the horn hub recess
 FLANGE_T = 0.8
 CUP_FLOOR_T = 0.8
 CUP_DEPTH = 2.5  # cup inside height: the pawl layer + clearances
-HEX_H = 2.5
-WASHER = (7.0, 2.6, 0.5)  # OD, ID, t (M2.5 DIN 433 small washer)
+HEX_H = 2.0  # (was 2.5: the hat sits on top now)
+# Hat (from the newest spool, 2026-12-10): on top of the hex, over the top HAT_GRIP of the post. Its roof rests on the
+# post top; the centre screw goes through it. Screw snug = hub clamped to the horn and the tensioner locked by
+# friction; a quarter turn looser = the tensioner can be ratcheted (the hub stays keyed on its 4 pins).
+HAT_D = 8.0  # < the 12 mm hex: the socket still goes over it
+HAT_GRIP = 0.7  # how far the post reaches up into the hat
+HAT_ROOF = 0.8
+ANCHOR_HOLE_D = 0.8  # strand tunnel
+ANCHOR_BRIDGE = 0.9  # material between the tunnel and the groove floor (newest spool: the old skin broke)
 HEAD = (4.0, 1.6)  # M2.3 pan head dia, height
 
 
@@ -150,17 +161,17 @@ def _stack() -> dict:
     z["ext_groove"] = (z["t_flange0"][1], z["t_flange0"][1] + GROOVE_W)
     z["t_flange1"] = (z["ext_groove"][1], z["ext_groove"][1] + FLANGE_T)
     z["hex"] = (z["t_flange1"][1], z["t_flange1"][1] + HEX_H)
-    z["post_top"] = z["hex"][1] + 0.1  # the washer clamps the post, never the tensioner
-    z["washer"] = (z["post_top"], z["post_top"] + WASHER[2])
-    z["head"] = (z["washer"][1], z["washer"][1] + HEAD[1])
+    z["post_top"] = z["hex"][1] + HAT_GRIP
+    z["hat"] = (z["hex"][1], z["post_top"] + HAT_ROOF)  # the roof rests on the post top
+    z["head"] = (z["hat"][1], z["hat"][1] + HEAD[1])
     return z
 
 
 Z = _stack()  # spool stack in the servo frame (mm above the case top)
 HEX_AF = 12.0  # tensioner key: a 12 mm socket over the hex
-SPOOL_TOP = Z["head"][1]  # 20.1 above the case top
-FLEX_GROOVE_Z = sum(Z["flex_groove"]) / 2  # 7.1  (hub: flexor strand)
-EXT_GROOVE_Z = sum(Z["ext_groove"]) / 2  # 13.8 (tensioner: extensor strand)
+SPOOL_TOP = Z["head"][1]  # 21.0 above the case top
+FLEX_GROOVE_Z = sum(Z["flex_groove"]) / 2  # 7.6  (hub: flexor strand)
+EXT_GROOVE_Z = sum(Z["ext_groove"]) / 2  # 14.3 (tensioner: extensor strand)
 
 # -----------------------------------------------------------------------------------------------------
 # 3. Servo bay layout ("two interleaved columns", 2026-12-07)
@@ -168,7 +179,7 @@ EXT_GROOVE_Z = sum(Z["ext_groove"]) / 2  # 13.8 (tensioner: extensor strand)
 #    spool on the little-finger side) and right servos (shaft -> +X, thumb side) alternate every 12.5 mm, so their
 #    cases overlap across the middle: the bay is one case height + two spools wide. The spools sit near the
 #    middle (shafts at y = +-SHAFT_Y) and the cases point outward. Column A's strands run to the channel at +Y,
-#    column B's to -Y; each strand turns 90 deg up over a ball-bearing idler into its own sheath. Every strand
+#    column B's to -Y; each strand turns 90 deg up over a 2 mm aluminium rod into its own sheath. Every strand
 #    has its own column (x) and row (y): no strand crosses or touches another.
 #    (An earlier single-column version of 8 levels made the forearm ~370 mm long from the wrist centre.)
 # -----------------------------------------------------------------------------------------------------
@@ -177,11 +188,21 @@ PITCH_SAME_SIDE = 25.0  # spool pitch on one side (spool dia 21 + 4); servos alt
 LEVELS = 4  # servos per side per column
 SHAFT_Y = 11.5  # |y| of the shafts: the two columns' spools 2 mm apart, the cases 0.5 clear of the spine
 COLUMNS = {"A": +1, "B": -1}  # column -> its side in y (= its channel direction)
-IDLER = {"d": 3.0, "D": 6.0, "B": 2.5, "spec": "MR63ZZ (3 x 6 x 2.5) on a 3 x 6 steel dowel (press fit in the ladder walls)"}
-IDLER_R = IDLER["D"] / 2  # the strand runs on the outer race
-ROW0 = SHAFT_Y + FLANGE_R + 0.5 + 2 * IDLER_R  # first sheath row |y| (top level): the idler clears the spool
+# Turning rods (owner 2026-12-10, replace the MR63ZZ idlers): the strand slides 90 deg over a fixed 2 mm aluminium
+# rod. One short rod per strand, spanning its lane slot, pressed into the ladder walls on both sides.
+ROD = {
+    "d": 2.0,
+    "len": 6.0,
+    "spec": "2 mm aluminium rod (6061-T6 / 6082, polished; 2 mm silver steel or stainless is a drop-in upgrade)",
+}
+ROD_R = ROD["d"] / 2
+WRAP_R = ROD_R + STRAND_D / 2  # strand centre line around the rod
+MU_ROD = 0.15  # UHMWPE braid sliding on aluminium (estimate; measure it): 90 deg wrap -> x e^(mu pi/2) = 1.27
+SLOT_W = 2.4  # lane slot in a ladder: the strand walks +-0.6 across the 1.6 groove, 0.4 margin
+ROW0 = 26.5  # first sheath row |y| (top level). Kept from the idler layout (so the lanes, the fan and the
+# assignment stay the same); the rods would allow ~25.9
 ROW_PITCH = CELL_PITCH  # 2.6 between rows (one row per level, lower levels further out)
-STOP_GAP = 0.6  # idler top -> sheath stop shoulder
+STOP_GAP = 0.6  # rod top -> sheath stop shoulder
 STOP_T = 3.0  # stop shelf thickness: 1.5 shoulder + 1.5 of 2.0 bore (+ the bore continues up)
 
 # Servo rails ("spine"): beams the servo tabs screw onto: one in the middle (inner tabs of both columns) and one
@@ -233,6 +254,9 @@ STRAND_RATED_N = HLS_RATED_NM / (SPOOL_R / 1000)  # 23 N
 PAWL_FORCE_STALL = HLS_STALL_NM / (
     (TEETH_TIP_R + TEETH_ROOT_R) / 2 / 1000
 )  # one pawl carries it (staggered)
+ROD_LOAD_STALL = math.sqrt(2) * STRAND_STALL_N  # 90 deg wrap: resultant (upper bound: spool-side tension both ways)
+# rod bending: simply supported over the slot (+ 0.5 into each wall), central load
+ROD_STRESS_STALL = ROD_LOAD_STALL * (SLOT_W + 1.0) / 4 / (math.pi * ROD["d"] ** 3 / 32)  # MPa
 
 
 def summary() -> dict:
@@ -244,6 +268,9 @@ def summary() -> dict:
         "strand_stall_N": round(STRAND_STALL_N, 1),
         "strand_rated_N": round(STRAND_RATED_N, 1),
         "pawl_force_stall_N": round(PAWL_FORCE_STALL, 1),
+        "rod_load_stall_N": round(ROD_LOAD_STALL, 1),
+        "rod_bending_stress_stall_MPa": round(ROD_STRESS_STALL, 0),
+        "rod_friction_factor": round(math.exp(MU_ROD * math.pi / 2), 3),
         "ratchet_step_deg": 360 / TEETH_N / PAWLS,
         "ratchet_step_strand_mm": round(math.radians(360 / TEETH_N / PAWLS) * SPOOL_R, 3),
     }

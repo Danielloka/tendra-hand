@@ -3,8 +3,8 @@ out/bay/forearm_bay.step
 out/bay/servos.stl
 out/bay/horns.stl
 out/bay/spools.stl
-out/bay/idlers.stl
-out/bay/dowels.stl
+out/bay/rods.stl
+out/bay/fan.stl
 out/bay/strands.stl
 out/bay/sheaths.stl
 out/bay/fan_sheaths.stl

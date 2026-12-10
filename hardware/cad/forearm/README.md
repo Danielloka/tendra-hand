@@ -1,8 +1,9 @@
 # Tendra Hand forearm: hand-servo bay (CadQuery, 2026-12-07)
 
 The forearm carries the **16 hand servos** (Feetech **HLS3606M**, sponsored by Feetech) with one ratchet
-spool each. 32 tendon strands leave the spools, turn up over small ball-bearing idlers into their own PTFE
-sheaths, and run as one ordered bundle up through the wrist (`../wrist/`) into the palm (`../palm/`). Everything is
+spool each. 32 tendon strands leave the spools, slide up over 2 mm aluminium rods into their own PTFE
+sheaths, and run as one ordered bundle up through the wrist (`../wrist/`) into the palm (`../palm/`). The bay is
+ventilated like a chimney, with a mount for a 40 mm fan. Everything is
 code CAD: every size is a named number in [`params.py`](params.py) (servo, spool, layout) or at the top of
 [`forearm.py`](forearm.py) (printed structure).
 
@@ -23,12 +24,15 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 | | Value | Why |
 |---|---|---|
 | Servos | 16 × HLS3606M (+ 2 in the wrist) | owner, 2026-12-07; stall 0.588 N·m, rated 0.147 N·m |
-| Spool radius | 6.5 mm (strand centre) | owner: between ORCA-size and a big drum. Strand force 90 N at stall, 23 N rated |
-| Bay section | 74.7 × 77.2 mm (owner accepted, 2026-12-07) | one case length + two spools wide; two columns deep |
-| Bay height | 122 mm (incl. both plates) | 4 levels per side, left and right interleaved every 12.5 mm |
-| Forearm length | wrist centre → bottom plate **282 mm** | human ~260; fan 80 + transition 50 + bay 122 + wrist frame |
+| Spool radius | **5 mm** (strand centre; 6.5 until 2026-12-10) | owner: the newest spool design, more pull; same ratio as V1's 5 mm spool in the router/sim. Strand force **118 N at stall, 29 N rated** |
+| Torque cap | **~75 % of stall** with 0.4 mm line | keeps the knotted line at safety factor 2 (`uv run python -m tendra.tendon`) |
+| Bay section | 75.5 × 77.2 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat) | one case length + two spools wide; two columns deep |
+| Bay height | 117 mm (incl. both plates) | 4 levels per side, left and right interleaved every 12.5 mm |
+| Forearm length | wrist centre → bottom plate **277 mm** (+10 with the fan) | human ~260; fan 80 + transition 50 + bay 117 + wrist frame |
 | Sheath fan | 80 mm tall, bend radius ≥ 45 (min rule 15), ≤ 52° per arc | low Bowden friction |
-| Ratchet | 30 teeth × 3 staggered pawls = 4° steps = 0.45 mm of strand | fine re-tensioning |
+| Ratchet | 30 teeth × 3 staggered pawls = 4° steps = 0.35 mm of strand | fine re-tensioning |
+| Turning rods | 32 × 2 mm aluminium, 6 mm long, 90° wrap | owner, 2026-12-10: simpler than 32 bearings. ~27 % extra pull on the spool side (μ ≈ 0.15, estimate) |
+| Ventilation | intake ~620 mm² (bottom grille), exhaust ~4400 mm² (high), 155 mm chimney | passive for idle/light use, 40 mm fan for long hard grips (see below) |
 
 ## How it works (for a learner)
 
@@ -39,15 +43,21 @@ only one case length wide plus the two spool stacks. The spools of the two colum
 middle; the cases point outward. All spools face out under the side covers: take a cover off and every
 tensioner is in reach.
 
-**The spool (after the ORCA hand's tensioner).** Each servo carries:
+**The spool (after the ORCA hand's tensioner; newest version 2026-12-10).** Each servo carries:
 1. its stock horn, with 4 steel M2 set screws in 4 of its 8 holes standing up as **drive pins**;
-2. the **hub** (printed), keyed on those pins: it holds the first strand groove and a **ratchet cup** with 30 saw
-   teeth inside;
+2. the **hub** (printed), keyed on those pins: it holds the first strand groove (r 5) and a **ratchet cup** with
+   30 saw teeth inside;
 3. the **tensioner** (printed): it turns on the hub's post, holds the second strand groove, and has 3 spiral
-   **flexure pawls** that click into the cup's teeth (each pawl offset by 1/3 tooth, so there is a click every 4°);
-4. a washer and a long M2.3 screw through the middle into the servo shaft hold it all together.
-Turning the tensioner's 12 mm hex with a socket winds its strand on; the pawls stop it from turning back. So
-each joint's tendon loop is tightened in 0.45 mm steps without opening anything. The servo turns hub and
+   **flexure pawls** that click into the cup's teeth (each pawl offset by 1/3 tooth, so there is a click every 4°).
+   On top of its 12 mm hex sits a small **hat** that goes over the top of the post;
+4. one long M2.3 screw goes through the hat's roof and the post into the servo shaft. No washer: the hat's roof
+   rests on the post top. Screw snug = the hub is clamped to the horn and the tensioner is locked by friction.
+Both strands are tied in **anchor tunnels** that run 0.9 mm under the groove floor (the first test print's
+tunnels ran at the surface and their skin broke). To re-tension: loosen the screw a quarter turn (the hub stays
+on its pins), turn the hex the way of the arrow on the hat with a 12 mm socket (it goes over the hat and the
+screw head) or spanner, and tighten the screw again. The pawls stop it from turning back. So each joint's tendon
+loop is tightened in 0.35 mm steps without opening anything. The ratchet stays as big as before (Ø 21, 30
+teeth) although the groove shrank: at stall the HLS puts ~68 N on one pawl tip. The servo turns hub and
 tensioner together; one strand winds on while the other winds off (an antagonistic pair).
 
 **One part fits all 16 slots.** Half the slots are mirror images of the others (left vs. right, column A vs.
@@ -57,10 +67,34 @@ same way. Which of a joint's two strands (flexor or extensor) sits on the hub do
 the firmware calibrates each joint's direction anyway.
 
 **Strands never touch.** Each strand runs straight from its spool toward its column's front (+Y for A, −Y
-for B), wraps 90° over an **MR63ZZ** idler (3 × 6 × 2.5 on a 3 × 6 dowel) and enters its sheath right above it.
-The sheath sits on a 1.5 mm shoulder in a **stop shelf** (Ø1.1 strand hole below, Ø2.0 seat above). Every strand
-has its own lane: an x column (one slot per groove) and a y row (lower levels further out, so lower sheaths pass
-outside the upper idlers).
+for B), slides 90° over a fixed **2 mm aluminium rod** (6 mm long, pressed into the ladder walls on both sides of
+its 2.4 mm lane slot) and enters its sheath right above it. The sheath sits on a 1.5 mm shoulder in a **stop
+shelf** (Ø1.1 strand hole below, Ø2.0 seat above). Every strand has its own lane: an x column (one slot per groove)
+and a y row (lower levels further out, so lower sheaths pass outside the upper rods). The rod holes go through
+all three walls of a ladder, so every rod is pushed in from outside (side cover off) with a 2 mm pin punch.
+
+*Rod vs. bearing (trade-off):* a rod is simpler, smaller (the bay got 4 mm shorter) and has no balls to fail, but
+the strand **slides**: with μ ≈ 0.15 (UHMWPE braid on aluminium, estimate: measure it) the spool side pulls
+e^(μ·π/2) ≈ 1.27× what reaches the sheath, and the friction adds some hysteresis. At stall the rod carries
+√2 × 118 = 166 N; as a simply supported beam over the slot that is ~180 MPa of bending, under 6061-T6's ~275 MPa
+yield (fine at the 75 % torque cap: ~135 MPa). Aluminium is soft, so braid can wear a groove into it over many
+cycles: use a polished rod, and if a groove shows, switch to 2 mm silver steel or stainless (same holes).
+
+**Ventilation (2026-12-10).** 16 servos in a closed box get warm: idle ≈ 2–3 W in total, a long hard grip
+10–30 W (HLS3606M rated 0.35 A at 6 V ≈ 2 W per servo, all heat while it holds). The bay is a **chimney**: cool
+air comes in through the **grille in the bottom plate**, spreads in the ~5 mm plenum under the lowest servos,
+rises past the cases, horns and spools, and leaves high up through slots in **both side covers** (top 30 %),
+**both front walls**, and the **lane plate** into the transition, whose **side walls** are slotted too. There
+are no vents low on the sides on purpose: a fan pushing in at the bottom then has to drive its air through the
+whole bay instead of straight back out. Slots are 2 mm wide (fingers and screws stay out).
+- **Now (passive):** the inlet (~620 mm²) limits it: ~3 W carried away at a 15 K rise by the chimney alone, plus
+  what the shell itself loses. Fine for idle and normal use.
+- **Later (fan):** a **40 × 40 × 10 mm 5 V fan** (e.g. Noctua NF-A4x10 5V) screws under the bottom plate with
+  4 × M3 × 14 self-tapping fan screws (32 mm pitch, pilots in the plate) and blows in; its cable goes through
+  the 4 × 3 slot beside it. ~2 L/s through the bay takes 30 W away at a ~12 K rise. The spine screw under the
+  fan hub is counterbored so the fan sits flat. Idea for the firmware: the HLS reports its temperature over the
+  bus, so the ESP32 can switch the fan (MOSFET) when any servo gets warm. Leave the grille open when the arm
+  (elbow) is attached later.
 
 **The fan is a ribbon.** Above the bay, the 32 sheaths must squeeze from ~72 × 70 mm into the wrist comb (6 × 6
 grid, pitch 2.6). `layout.py` gives every sheath **the same S-profile**, scaled to its own sideways move, so at
@@ -76,21 +110,25 @@ Printed (PETG or PA-CF; screws are self-tapping into the print unless noted):
 | Part | What | Fixings |
 |---|---|---|
 | `spine` | bar between the two columns: all inner servo tabs | 32 × M2 × 8 (tabs); M2.5 into the plates |
-| `frame_A`, `frame_B` | per column: outer tab beam, two idler ladders (slots, dowel holes, stop shelves), front wall | 32 × M2 × 8 (tabs); M2.5 into the plates and for the covers |
-| `plate_bottom` | closes the bay at the bottom | 7 × M2.5 × 10 |
-| `transition` | lane plate (floor, one hole per sheath) + shell around the fan + flange to the wrist | 7 × M2.5 down into the frames, 4 × M3 up into the wrist's inserts |
+| `frame_A`, `frame_B` | per column: outer tab beam, two rod ladders (slots, rod holes, stop shelves), front wall with exhaust slots | 32 × M2 × 8 (tabs); M2.5 into the plates and for the covers |
+| `plate_bottom` | closes the bay at the bottom: intake grille, 40 mm fan mount, fan cable slot (4 mm thick) | 7 × M2.5 × 10 (the centre one counterbored) |
+| `transition` | lane plate (floor, one hole per sheath, exhaust slots) + slotted shell around the fan + flange to the wrist | 7 × M2.5 down into the frames, 4 × M3 up into the wrist's inserts |
 | `transition_cover` | closes the front window used to reach those screws | fixing not modelled yet |
-| `cover_L`, `cover_R` | spool access covers | 4 × M2.5 each, into the front walls' ends |
+| `cover_L`, `cover_R` | spool access covers with exhaust slots at the top | 4 × M2.5 each, into the front walls' ends |
 
-Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2.3 × 20 (verify length), 32 × MR63ZZ, 32 × 3 × 6 dowels,
-PTFE tube 1 × 2 mm, M2/M2.5/M3 screws.
+Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2.3 × 20 (verify length: 19 mm gives 4 mm in the shaft),
+32 × 2 mm aluminium rod × 6 mm (~20 cm of rod), PTFE tube 1 × 2 mm, M2/M2.5/M3 screws. Later: a 40 × 40 × 10 mm
+5 V fan + 4 × M3 × 14 self-tapping fan screws.
 
 **Assembly order:** servos onto the spine and the two frames' beams (all tab screws are still reachable), then
-horns, pins, hub, tensioner, screw; then strands; the bottom plate; the transition (its screws from inside,
-through the front window), the transition cover and the side covers.
+the 32 rods (from outside, a drop of glue if loose), horns, pins, hub, tensioner, screw; then strands; the bottom
+plate (and the fan); the transition (its screws from inside, through the front window), the transition cover and
+the side covers.
 
 ## Open points (verify / next)
 
+- Measure the real rod friction (strand over a 2 mm rod, hanging weights both ends) and replace μ 0.15.
+- Measure servo temperatures in a long grip with the covers on (HLS temperature readback): passive enough, or fan?
 - From the drawing, not measured: HLS horn seat height, tab hole spacing across the width (±3.25), boss Ø8, cable
   exit; M2.3 × 20 screw availability. Measure a servo before printing the spine and frames.
 - Servo cables (one bus, daisy-chained): route along the outer beams (the cases' cable exit points outward).

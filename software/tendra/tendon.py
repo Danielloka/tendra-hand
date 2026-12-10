@@ -81,7 +81,7 @@ class Servo:
 # (a test checks it).
 HLS3606M = Servo("Feetech HLS3606M", 6.0 * G / 100, 1.5 * G / 100)
 
-SPOOL_R = 6.5e-3  # m, strand centre line on the HLS ratchet spool (forearm/params.py SPOOL_R)
+SPOOL_R = 5.0e-3  # m, strand centre line on the HLS ratchet spool (forearm/params.py SPOOL_R; 6.5 until 2026-12-10)
 RATCHET_STEP = math.radians(360 / 30 / 3) * SPOOL_R  # m of strand per click (30 teeth, 3 pawls)
 
 _ROUTES = (

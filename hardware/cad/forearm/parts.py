@@ -3,10 +3,11 @@
 - `hls3606m()`: the Feetech HLS3606M as **one solid** (case, tabs with the 4 holes, boss, spline), servo frame
   (origin on the shaft axis in the case top face, +Z out of the shaft, +X along the case to its long end).
 - `horn()`: the aluminium horn that comes with it (disc, hub, 8 x M2 on PCD 12).
-- Spool (ORCA-style tensioner, see README): `hub()` on the horn (flexor groove + ratchet cup + post),
-  `tensioner()` (3 flexure pawls + extensor groove + 12 mm hex), `washer()`, `centre_screw()`, `pins()`.
+- Spool (ORCA-style tensioner, see README; 2026-12-10: r 5 and the hat of the newest spool,
+  `../spool_ratchet_v0.py`): `hub()` on the horn (flexor groove + ratchet cup + post), `tensioner()` (3 flexure
+  pawls + extensor groove + 12 mm hex + a hat over the post top), `centre_screw()`, `pins()`.
   All in the servo frame, so they drop straight onto `hls3606m()`.
-- `idler()`: MR63ZZ, local frame: axis along +X, centred.
+- `rod()`: the 2 mm aluminium turning rod, local frame: axis along +X, centred.
 """
 
 from __future__ import annotations
@@ -96,23 +97,26 @@ def _pin_xy():
     return [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in PIN_ANGLES]
 
 
-def _anchor(z_mid: float, ang: float) -> cq.Workplane:
-    """Strand anchor: a 0.9 mm chord tunnel through the groove core (in at one point of the groove, out at
-    another 70 deg further) plus a 2 mm knot pocket at the exit. The strand is threaded in and knotted."""
+def _anchor(z_mid: float, ang_mid: float) -> cq.Workplane:
+    """Strand anchor (newest spool, 2026-12-10): a chord tunnel through the groove core, its middle ANCHOR_BRIDGE
+    below the groove floor (the old tunnel ran at the surface and its skin broke), plus a knot pocket at the exit.
+    Centred on `ang_mid`. The strand is threaded in and knotted."""
     r = P.GROOVE_R
-    a0, a1 = math.radians(ang), math.radians(ang + 70)
+    mid = anchor_mid()
+    chord = 2 * math.acos(mid / r)
+    a0, a1 = math.radians(ang_mid) - chord / 2, math.radians(ang_mid) + chord / 2
     p0 = cq.Vector(r * math.cos(a0), r * math.sin(a0), z_mid)
     p1 = cq.Vector(r * math.cos(a1), r * math.sin(a1), z_mid)
-    d = p1 - p0
-    tunnel = cq.Workplane(
-        cq.Plane(origin=p0 - d.normalized() * 0.6, xDir=(0, 0, 1), normal=d.normalized())
-    )
-    tunnel = tunnel.circle(0.45).extrude(d.Length + 1.2)
-    knot = cq.Workplane(
-        cq.Plane(origin=p1 - d.normalized() * 1.0, xDir=(0, 0, 1), normal=d.normalized())
-    )
-    knot = knot.circle(0.9).extrude(2.0)
-    return tunnel.union(knot)
+    d = (p1 - p0).normalized()
+    tunnel = cq.Workplane(cq.Plane(origin=p0 - d * 0.5, xDir=(0, 0, 1), normal=d))
+    tunnel = tunnel.circle(P.ANCHOR_HOLE_D / 2).extrude((p1 - p0).Length + 1.0)
+    knot = cq.Workplane(cq.Plane(origin=p1 - d * 0.8, xDir=(0, 0, 1), normal=d)).circle(0.75)
+    return tunnel.union(knot.extrude(1.8))
+
+
+def anchor_mid() -> float:
+    """Distance of the anchor tunnel's middle from the spool axis."""
+    return P.GROOVE_R - P.ANCHOR_BRIDGE - P.ANCHOR_HOLE_D / 2
 
 
 def teeth_cavity(z0: float, z1: float) -> cq.Workplane:
@@ -134,7 +138,7 @@ def hub() -> cq.Workplane:
     flange = cyl(P.FLANGE_R, z["flange1"][0], z["flange1"][1])
     cup = cyl(P.CUP_R, z["cup_floor"][0] - 0.01, z["cup_top"])
     cup = cup.cut(teeth_cavity(z["cup_floor"][1], z["cup_top"] + 1))
-    post = cyl(P.POST_R, z["cup_floor"][1] - 0.01, z["post_top"])
+    post = cyl(P.POST_R, z["cup_floor"][1] - 0.01, z["post_top"]).faces(">Z").edges().chamfer(0.3)
     out = plate.union(core).union(flange).union(cup).union(post)
     # underside: horn hub recess, pin holes (blind, 0.5 roof), centre screw bore
     out = out.cut(cyl(P.HORN["hub_d"] / 2 + 0.2, z["hub0"] - 1, P.HORN_HUB_TOP + 0.2))
@@ -142,8 +146,8 @@ def hub() -> cq.Workplane:
         out = out.cut(
             cyl(P.PIN["d"] / 2 + 0.05, z["hub0"] - 1, z["hub0"] + P.PIN["up"] + 0.1, x, y)
         )
-    out = out.cut(cyl(1.3, z["hub0"] - 1, z["post_top"] + 1))
-    out = out.cut(_anchor(sum(z["flex_groove"]) / 2, 200.0))
+    out = out.cut(cyl(P.SCREW_BORE_D / 2, z["hub0"] - 1, z["post_top"] + 1))
+    out = out.cut(_anchor(sum(z["flex_groove"]) / 2, 180.0))
     # a printed index mark on the cup rim (lines the spool up with the servo's centre position)
     out = out.cut(box(P.CUP_R - 0.6, P.CUP_R + 1, -0.3, 0.3, z["cup_top"] - 0.6, z["cup_top"] + 1))
     return out
@@ -169,20 +173,20 @@ def _pawl_pts(k: int, n: int = 24, pawl_t: float | None = None):
     return outer + inner[::-1]
 
 
-def _tighten_arrow(z_top: float, depth: float = 0.4) -> cq.Workplane:
-    """A curved arrow engraved in the hex top: the direction to turn the tensioner to tighten (+theta, i.e.
+def _tighten_arrow(z_top: float, depth: float = 0.25) -> cq.Workplane:
+    """A curved arrow engraved in the hat's top: the direction to turn the tensioner to tighten (+theta, i.e.
     anticlockwise seen from outside the spool). The other way it does not turn."""
-    r, w = 5.0, 0.7
+    r, w = 3.15, 0.5
     a0, a1 = math.radians(150.0), math.radians(240.0)
     n = 16
     outer = [((r + w / 2) * math.cos(a0 + (a1 - a0) * i / n), (r + w / 2) * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
     inner = [((r - w / 2) * math.cos(a0 + (a1 - a0) * i / n), (r - w / 2) * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
     body = poly(outer + inner[::-1], z_top - depth, z_top + 1)
-    tip = a1 + math.radians(14.0)
+    tip = a1 + math.radians(18.0)
     head = [
-        ((r + 0.85) * math.cos(a1), (r + 0.85) * math.sin(a1)),
+        ((r + 0.6) * math.cos(a1), (r + 0.6) * math.sin(a1)),
         (r * math.cos(tip), r * math.sin(tip)),
-        ((r - 0.85) * math.cos(a1), (r - 0.85) * math.sin(a1)),
+        ((r - 0.6) * math.cos(a1), (r - 0.6) * math.sin(a1)),
     ]
     return body.union(poly(head, z_top - depth, z_top + 1))
 
@@ -205,15 +209,13 @@ def tensioner(pawl_t: float | None = None) -> cq.Workplane:
         .polygon(6, P.HEX_AF / math.cos(math.pi / 6))
     )
     out = out.union(hexb.extrude(z["hex"][1] - z["hex"][0] + 0.01))
-    out = out.cut(cyl(bore, zp0 - 1, z["hex"][1] + 1))
+    hat = cyl(P.HAT_D / 2, z["hat"][0] - 0.01, z["hat"][1]).faces(">Z").edges().chamfer(0.3)
+    out = out.union(hat)
+    out = out.cut(cyl(bore, zp0 - 1, z["post_top"]))  # bore up to the hat's roof
+    out = out.cut(cyl(P.SCREW_BORE_D / 2, z["post_top"] - 1, z["hat"][1] + 1))
     out = out.cut(_anchor(sum(z["ext_groove"]) / 2, 20.0))
-    out = out.cut(_tighten_arrow(z["hex"][1]))
+    out = out.cut(_tighten_arrow(z["hat"][1]))
     return out
-
-
-def washer() -> cq.Workplane:
-    od, idd, t = P.WASHER
-    return ring(idd / 2, od / 2, P.Z["washer"][0], P.Z["washer"][1])
 
 
 def centre_screw() -> cq.Workplane:
@@ -232,17 +234,57 @@ def pins() -> cq.Workplane:
     return out
 
 
-def idler() -> cq.Workplane:
-    d, D, B = P.IDLER["d"], P.IDLER["D"], P.IDLER["B"]
-    r = cq.Workplane("YZ").circle(D / 2).circle(d / 2).extrude(B).translate((-B / 2, 0, 0))
-    return r
+def rod() -> cq.Workplane:
+    L = P.ROD["len"]
+    return cq.Workplane("YZ").circle(P.ROD_R).extrude(L).translate((-L / 2, 0, 0))
+
+
+def _vol(wp: cq.Workplane) -> float:
+    return sum(v.Volume() for v in wp.solids().vals())
+
+
+def spool_checks() -> dict:
+    """Walls and fits of the spool (asserted), and the hub/tensioner overlap at rest: 0 outside the pawl layer;
+    inside it only the pawl tips resting on a tooth slope (the flexure preload, small)."""
+    z = P.Z
+    t_bore = P.POST_R + P.CLEAR_TURN
+    mid = anchor_mid()
+    head_bottom = z["head"][0]
+    thread_top = P.HLS["boss_h"] + P.HLS["spline_h"]
+    out = {
+        "groove_wall_hub_mm": round(P.GROOVE_R - P.SCREW_BORE_D / 2, 2),
+        "groove_wall_tensioner_mm": round(P.GROOVE_R - t_bore, 2),
+        "post_wall_mm": round(P.POST_R - P.SCREW_BORE_D / 2, 2),
+        "hat_wall_mm": round(P.HAT_D / 2 - t_bore, 2),
+        "anchor_bridge_mm": P.ANCHOR_BRIDGE,
+        "anchor_wall_to_hub_bore_mm": round(mid - P.ANCHOR_HOLE_D / 2 - P.SCREW_BORE_D / 2, 2),
+        "anchor_wall_to_tensioner_bore_mm": round(mid - P.ANCHOR_HOLE_D / 2 - t_bore, 2),
+        "anchor_chord_deg": round(2 * math.degrees(math.acos(mid / P.GROOVE_R)), 1),
+        "hat_inside_hex": P.HAT_D < P.HEX_AF,
+        "screw_len_to_4mm_in_shaft_mm": round(head_bottom - (thread_top - 4.0), 1),
+        "spool_top_mm": round(P.SPOOL_TOP, 2),
+    }
+    assert out["groove_wall_tensioner_mm"] >= 1.2, out
+    assert out["post_wall_mm"] >= 1.0, out
+    assert out["anchor_wall_to_tensioner_bore_mm"] >= 0.6, out
+    assert out["anchor_wall_to_hub_bore_mm"] >= 0.6, out
+    assert out["hat_inside_hex"], out
+    h, t = hub(), tensioner()
+    zp0, zp1 = z["pawl"]
+    ht = h.intersect(t)
+    total = _vol(ht) if ht.solids().vals() else 0.0
+    band = ht.intersect(box(-20, 20, -20, 20, zp0, zp1)) if total else None
+    in_band = _vol(band) if band is not None and band.solids().vals() else 0.0
+    out["hub_tensioner_clash_mm3"] = round(total - in_band, 4)
+    out["pawl_preload_overlap_mm3"] = round(in_band, 3)
+    assert out["hub_tensioner_clash_mm3"] < 1e-3, out
+    return out
 
 
 def spool_parts() -> dict:
     return {
         "hub": hub(),
         "tensioner": tensioner(),
-        "washer": washer(),
         "centre_screw": centre_screw(),
         "pins": pins(),
         "horn": horn(),
@@ -256,7 +298,7 @@ if __name__ == "__main__":
 
     out = Path(__file__).parent / "out" / "parts"
     out.mkdir(parents=True, exist_ok=True)
-    parts = {"hls3606m": hls3606m(), **spool_parts()}
+    parts = {"hls3606m": hls3606m(), **spool_parts(), "rod": rod()}
     info = {}
     for name, wp in parts.items():
         s = wp.val()
@@ -267,7 +309,9 @@ if __name__ == "__main__":
         }
         cq.exporters.export(wp, str(out / f"{name}.step"))
         cq.exporters.export(wp, str(out / f"{name}.stl"), tolerance=0.02, angularTolerance=0.1)
+    info["_spool"] = spool_checks()
+    (out / "spool_checks.json").write_text(json.dumps(info["_spool"], indent=1))
     print(json.dumps(info, indent=1))
     sys.exit(
-        0 if all(v["valid"] and v["solids"] == 1 for k, v in info.items() if k != "pins") else 1
+        0 if all(v["valid"] and v["solids"] == 1 for k, v in info.items() if k not in ("pins", "_spool")) else 1
     )

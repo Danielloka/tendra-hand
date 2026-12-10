@@ -40,9 +40,9 @@ def test_drums_cover_every_v1_servo_joint():
 
 
 def test_strand_force_hls_numbers():
-    # forearm README: ~90 N stall, ~23 N rated on the 6.5 mm spool
-    assert t.strand_force(t.HLS3606M.stall_torque) == pytest.approx(90.5, abs=0.5)
-    assert t.strand_force(t.HLS3606M.rated_torque) == pytest.approx(22.6, abs=0.5)
+    # forearm README: ~118 N stall, ~29 N rated on the 5 mm spool (2026-12-10)
+    assert t.strand_force(t.HLS3606M.stall_torque) == pytest.approx(117.7, abs=0.5)
+    assert t.strand_force(t.HLS3606M.rated_torque) == pytest.approx(29.4, abs=0.5)
 
 
 def test_capstan():
@@ -56,7 +56,8 @@ def test_thin_line_is_unsafe_at_stall_thick_line_is_not():
     thick = t.report(t.LINES["dyneema_0.40"])
     assert thin.safety_stall < 1.0  # the log's warning: 0.15 mm can snap at HLS stall
     assert thick.safety_stall > 1.5  # ~2 with a 50 % knot
-    assert thin.torque_limit_frac < 0.5 and thick.torque_limit_frac > 0.9
+    # 5 mm spool (2026-12-10): 0.4 mm line needs the HLS torque capped at ~75 % of stall for safety 2
+    assert thin.torque_limit_frac < 0.5 and 0.7 < thick.torque_limit_frac < 0.8
 
 
 def test_loop_both_taut_below_threshold():

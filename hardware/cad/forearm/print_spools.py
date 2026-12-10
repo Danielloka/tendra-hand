@@ -1,14 +1,16 @@
-"""Print files for the ratchet spool test set (2026-12-07).
+"""Print files for the ratchet spool test set (2026-12-07; v2 2026-12-10: spool r 5 and the hat + one screw of the
+newest spool).
 
 Writes oriented STLs and one Bambu-ready 3MF plate to `hardware/print/forearm/spool_test/`:
 
 - `hub.stl`: printed plate-down (as it sits on the horn), x2.
-- `tensioner_pt10/12/14.stl`: printed hex-down, pawls on top (flexures in the layer plane = strongest).
+- `tensioner_pt10/12/14.stl`: printed hat-down, pawls on top (flexures in the layer plane = strongest).
   Pawl arm 1.0 / 1.2 (design) / 1.4 mm: pick the one with the best clicks.
 - `test_stand.stl`: stands in for the servo + horn (no servo yet): the horn's hub boss, 4 printed drive pins
-  where the M2 set screws go, an M2.5 pilot for the centre screw, and a tie block 40 mm away with one hole
-  per strand. Hub on the pins, tensioner on the post, screw in; tie both strands to the block and wind the
-  tensioner with a 12 mm socket or spanner: the loop gets tight and stays tight.
+  where the M2 set screws go, a pilot for the centre screw (M2 or M2.3 x 20 self-tapping, through the
+  tensioner's hat), and a tie block 40 mm away with one hole per strand. Hub on the pins, tensioner on the post,
+  screw in; tie both strands to the block and wind the tensioner with a 12 mm socket or spanner: the loop gets
+  tight and stays tight.
 
 Run:  uv run --no-project --python 3.12 --with cadquery --with trimesh --with networkx --with lxml python hardware/cad/forearm/print_spools.py
 """
@@ -32,7 +34,7 @@ STAND_TOP = P.HORN_DISC_TOP  # 3.3: the hub sits on this face, as on the horn
 STAND_BOT = STAND_TOP - 10.0
 PIN_PRINT_D = 1.9  # printed pin; the hub hole is 2.1
 BOSS_PRINT_D = P.HORN["hub_d"] - 0.1  # the hub recess is 7.4
-PILOT = 2.0  # M2.5 self-tapping into PLA
+PILOT = 1.7  # M2 / M2.3 self-tapping into PLA (stands in for the servo shaft's thread)
 TIE_X = 40.0  # tie block (strand ends) 40 mm from the shaft
 TIE_HOLE_D = 1.2
 
@@ -81,7 +83,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     parts = {"hub": (S.hub(), False), "test_stand": (test_stand(), False)}
     for name, t in PAWL_VARIANTS.items():
-        parts[name] = (S.tensioner(pawl_t=t), True)  # hex down
+        parts[name] = (S.tensioner(pawl_t=t), True)  # hat down
 
     info, meshes = {}, {}
     for name, (wp, flip) in parts.items():
@@ -117,8 +119,9 @@ def main() -> None:
     info["_note"] = {
         "pawl_force_stall_N": P.summary()["pawl_force_stall_N"],
         "ratchet_step_deg": 360 / P.TEETH_N / P.PAWLS,
-        "screw": "M2.5 x 20 (any head) into the stand's pilot; the real build uses "
+        "screw": "M2 or M2.3 x 20 self-tapping (pan head) through the hat into the stand's pilot; the real build uses "
         + P.CENTRE_SCREW,
+        "spool": S.spool_checks(),
     }
     (OUT / "print_info.json").write_text(json.dumps(info, indent=1))
     print(json.dumps(info, indent=1))

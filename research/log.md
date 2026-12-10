@@ -4,6 +4,39 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-10: Forearm: newest spool (r 5), 2 mm aluminium turning rods, ventilation
+
+**Goal (owner):** put the newest spool design into the forearm; let the strands slide over a 2 mm aluminium rod
+where they turn up before the servo instead of the MR63ZZ idlers; ventilate the bay (air circulation now, a fan later).
+
+**Setup:** `hardware/cad/forearm/` (`params.py`, `parts.py`, `layout.py`, `forearm.py`, `check_bay.py`,
+`print_spools.py`), `software/tendra/tendon.py`. Owner chose spool r **5 mm** (was 6.5) when asked.
+
+**Result:**
+- **Spool:** groove r 5 (floor 4.8), ratchet unchanged (Ø 21, 30 teeth × 3 pawls, 4° = **0.35 mm** per click),
+  hex 12 mm (2.0 tall), **hat** Ø 8 over the post top (0.7 grip, 0.8 roof), one M2.3 × 20 through hat + post into
+  the shaft (19 mm = 4 mm in the shaft; verify), no washer; post Ø 4.6 with a Ø 2.5 screw hole; anchor tunnels Ø 0.8
+  with 0.9 mm under the groove floor (chord 86°). Walls: tensioner groove → bore 2.3, anchor → bores ≥ 0.6, post 1.05.
+  No hub/tensioner clash (pawl preload 1.4 mm³). Spool top 21.0 above the case (+0.4), section 75.5 × 77.2.
+- **Loads (5 mm):** strand 118 N stall / 29 N rated; 0.4 mm line knotted SF 1.5 at stall → **cap the HLS torque at
+  ~75 %** (`tendra.tendon`: 76 %). Fingertip force (index MCP, 90 mm) 7.4 N stall (was 5.7).
+- **Rods:** 32 × 2 mm aluminium × 6 mm, one per lane, press fit through all three ladder walls (pushed in from
+  outside), lane slot 2.4 mm. Rod load at stall √2 × 118 = 166 N → ~180 MPa bending (simply supported, 3.4 mm span;
+  6061-T6 yield ~275). Friction factor e^(0.15·π/2) = 1.27 (μ estimated). The tighter turn made the bay **4.3 mm
+  shorter**: 117 mm, wrist centre → bottom 277 mm (+10 with a fan). Lanes, fan and assignment unchanged (gap 1.84).
+- **Ventilation:** chimney: intake grille in the 4 mm bottom plate (3 rings, **623 mm²**) under a 40 × 40 × 10 fan
+  mount (32 mm pitch, M3 self-tapping pilots; spine screw counterbored; cable slot); ~5 mm plenum under the lowest
+  servos; exhaust high only: side covers 1746, front walls 806, lane plate 446 → transition sides 1433 mm²; 155 mm
+  chimney. Estimate: passive ~3 W at 15 K rise (inlet-limited); fan ~2 L/s → 30 W at ~12 K. Heat: idle 2–3 W,
+  long hard grip 10–30 W.
+- `check_bay.py`: no unexpected overlaps (rods only press into the frames; the fan sheaths' known light touches
+  remain). Test print set `hardware/print/forearm/spool_test/` regenerated (v2). Tests pass.
+
+**Conclusion / next:** passive airflow covers idle/normal use; fit the fan for long grips (switch it from the
+ESP32 on HLS temperature readback). Measure: rod friction (weights over a 2 mm rod), servo temperatures in a long
+grip with covers on, the M2.3 thread depth in the HLS shaft. If braid wears grooves into the aluminium, switch to
+2 mm silver steel (same holes). Print the v2 spool test set and pick the pawl.
+
 ## YYYY-MM-DD: Short title
 **Goal:** what I wanted to find out / do
 **Setup:** hardware, software versions, settings

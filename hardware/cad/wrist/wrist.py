@@ -1,19 +1,20 @@
-"""Tendra Hand wrist: CadQuery build, exports and checks.
+"""Tendra Hand wrist (cable drive, 2026-12-11): CadQuery build, exports and checks.
 
     uv run --no-project --with cadquery --with numpy --with shapely python hardware/cad/wrist/wrist.py [--quick]
 
-Builds every part in the wrist frame (origin = wrist centre W, V1 world axes), exports them shifted by W (so they
-line up with the palm in the V1 world frame) to out/:
+A hollow cardan (dev outer about Y, flex inner about X) moved by two HLS3606M in the hand-servo bay through four
+strands (2:1 tackle round a dowel at each palm corner, see wrist_params section 6). Builds every part in the wrist
+frame (origin = wrist centre W, V1 world axes), exports them shifted by W (so they line up with the palm in the V1
+world frame) to out/:
     <part>.step / .stl     one per printed part, in its own build pose (q = 0)
     wrist_assembly.step    everything incl. bought parts as simple solids (git-ignored)
     wrist_summary.json     numbers + check results
-Checks: solid validity, interference over the pose grid (incl. the palm chassis STEP), hard stops, and a sanity
-test that a forced overlap is reported. --quick: 3 x 2 poses instead of 5 x 3 and no STL.
+Checks: solid validity, interference over the pose grid (incl. the palm chassis STEP and the eight strand legs),
+hard stops, and a sanity test that a forced overlap is reported. --quick: 3 x 2 poses instead of 5 x 3, no STL.
 """
 
 from __future__ import annotations
 
-import itertools
 import json
 import math
 import sys
@@ -22,14 +23,12 @@ from pathlib import Path
 
 import cadquery as cq
 import numpy as np
+from shapely.geometry import MultiPoint
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import kinematics as K
 import wrist_params as P
-
-sys.path.insert(0, str(HERE.parent / "forearm"))
-import parts as FAP  # the HLS3606M solid and its horn (../forearm/parts.py, its own `params`)
 
 OUT = HERE / "out"
 V = cq.Vector
@@ -161,61 +160,69 @@ def _rotvec(m):
         return ax * ang
     ax = np.array([m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1]]) / (2 * math.sin(ang))
     return ax * ang
+# =====================================================================================================
+# cardan ring (ring frame; rotates by dev about Y). Pins pressed in, bearings in the lugs.
+# =====================================================================================================
+def ring_body(m: float = 0.0, axial: str = ""):
+    """The ring without holes. m > 0: a fattened copy used as a swept keep-out: z range and boss radius +m, and in
+    the direction that is not `axial` the opening -m and the outer size +m (the axial faces run against a lug at
+    a fixed gap, so they stay where they are)."""
+    ix, iy = P.RING_IN
+    ox, oy = P.RING_OUT
+    if axial != "x":
+        ix, ox = ix - m, ox + m
+    if axial != "y":
+        iy, oy = iy - m, oy + m
+    z0, z1 = P.RING_Z[0] - m, P.RING_Z[1] + m
+    rr = P.RING_IN_R + P.RING_WALL
+    body = prism("z", z0, z1, rrect_pts(ox, oy, rr))
+    br = P.RING_BOSS_R + m
+    for s in (-1, 1):
+        body = body.fuse(cyl_x(s * (P.RING_IN[0] - 0.5), s * ox, 0, 0, br))
+        dev = cyl_y(s * (P.RING_IN[1] - 0.5), s * oy, 0, 0, br)
+        body = body.fuse(
+            dev.intersect(box(-br - 1, br + 1, -oy - 1, oy + 1, -br - 1, P.DEV_BOSS_TOP + m))
+        )
+    body = body.cut(prism("z", z0 - 10, z1 + 10, rrect_pts(ix, iy, max(0.3, P.RING_IN_R - m))))
+    return body.clean()
 
 
-# =====================================================================================================
-# cardan ring (ring frame; rotates by dev about Y)
-# =====================================================================================================
-def make_ring(m: float = 0.0, stop_pins: bool = False):
-    """m > 0: a fattened copy used as a keep-out (inner opening -m, radial sizes +m, axial faces unchanged)."""
-    hx, hy = P.X_BEARING[1], P.Y_BEARING[1]
-    ix, iy = P.RING_IN[0] - m, P.RING_IN[1] - m
-    h = P.RING_H / 2 + m
-    body = box(-hx, hx, -hy, hy, -h, h)
-    body = body.cut(prism("z", -h - 1, h + 1, rrect_pts(ix, iy, max(0.3, P.RING_IN_R - m))))
-    br = P.BOSS_R + 2.0 + m  # bosses also carry the 2 mm stop pins (r 8.5)
+def make_ring():
+    body = ring_body()
+    ox, oy = P.RING_OUT
+    d = (P.PIN_D + P.PRESS) / 2
+    dp = (P.STOP_PIN_D + P.PRESS) / 2
     for s in (-1, 1):
-        body = body.fuse(
-            cyl_x(s * P.X_BEARING[0] if s > 0 else -hx, hx if s > 0 else -P.X_BEARING[0], 0, 0, br)
-        )
-        body = body.fuse(
-            cyl_y(s * P.Y_BEARING[0] if s > 0 else -hy, hy if s > 0 else -P.Y_BEARING[0], 0, 0, br)
-        )
-    for sx in (-1, 1):  # corners cut back so the palm heel clears them at flex +-52
-        for sy in (-1, 1):
-            body = body.cut(box(sx * P.RING_CORNER_X, sx * (hx + 1), sy * P.RING_CORNER_Y, sy * (hy + 1), -20, 20))
-    body = body.clean()
-    if m > 0:
-        return body
-    d = P.BRG_624[1] + P.PRESS
-    for s in (-1, 1):
-        body = body.cut(cyl_x(s * (P.X_BEARING[0] - 0.01), s * (hx + 0.01), 0, 0, d / 2))
-        body = body.cut(cyl_y(s * (P.Y_BEARING[0] - 0.01), s * (hy + 0.01), 0, 0, d / 2))
-        # stop-pin holes (2 mm dowels, press): flex pin at +Z in the X boss, dev pin at -Z in the Y boss
         body = body.cut(
-            cyl_x(s * hx, s * (hx - 3.5), 0, P.STOP_PIN_R, (P.STOP_PIN_D + P.PRESS) / 2)
-        )
+            cyl_x(s * (ox + 0.1), s * (P.RING_IN[0] - 1.0), 0, 0, d)
+        )  # flex pins (press)
         body = body.cut(
-            cyl_y(s * hy, s * (hy - 3.5), 0, -P.STOP_PIN_R, (P.STOP_PIN_D + P.PRESS) / 2)
-        )
-    return body
+            cyl_y(s * (oy + 0.1), s * (P.RING_IN[1] - 1.0), 0, 0, d)
+        )  # dev pins (press)
+        body = body.cut(
+            cyl_x(s * (ox + 0.1), s * (ox - 3.5), 0, P.STOP_PIN_R, dp)
+        )  # flex stop pin, +Z
+        body = body.cut(
+            cyl_y(s * (oy + 0.1), s * (oy - 3.5), 0, -P.STOP_PIN_R, dp)
+        )  # dev stop pin, -Z
+    return body.clean()
 
 
 def ring_stop_pins():
-    hx, hy, pr = P.X_BEARING[1], P.Y_BEARING[1], P.STOP_PIN_PROUD
+    ox, oy, pr = P.RING_OUT[0], P.RING_OUT[1], P.STOP_PIN_PROUD
     out = {}
     for s, n in ((1, "R"), (-1, "L")):
         out["stop_pin_flex_" + n] = cyl_x(
-            s * (hx - 3.5), s * (hx + pr), 0, P.STOP_PIN_R, P.STOP_PIN_D / 2
+            s * (ox - 3.5), s * (ox + pr), 0, P.STOP_PIN_R, P.STOP_PIN_D / 2
         )
         out["stop_pin_dev_" + ("B" if s > 0 else "F")] = cyl_y(
-            s * (hy - 3.5), s * (hy + pr), 0, -P.STOP_PIN_R, P.STOP_PIN_D / 2
+            s * (oy - 3.5), s * (oy + pr), 0, -P.STOP_PIN_R, P.STOP_PIN_D / 2
         )
     return out
 
 
 # =====================================================================================================
-# palm side: flange (with lugs, clamp pocket, gimbal ears), clamp plates, swivels
+# palm side: flange = clamp pocket + bridges + two flex lugs with the anchor forks; clamp plates
 # =====================================================================================================
 def clamp_rows():
     cells = K.bundle_cells()
@@ -223,427 +230,272 @@ def clamp_rows():
     return cells, ys
 
 
-def clamp_extent():
-    _, ys = clamp_rows()
-    y0 = ys[0] - P.CLAMP_GROOVE_W / 2 - P.CLAMP_BACK - P.CLAMP_END_T[0] + P.CLAMP_SQUEEZE
-    y1 = ys[-1] + 1.0 - P.CLAMP_SQUEEZE + P.CLAMP_END_T[1]
-    return y0, y1
-
-
 def make_clamp_plates():
     """Laminated comb: one plate per tube row (U grooves open toward +y), the next plate's flat back is the lid;
-    the last plate is a plain lid. Tubes run along z through the grooves (z 5..15). Plate i: y from
-    (row_y + 0.9 - 2.6) to (row_y + 0.9); the groove bottom is 1.0 - squeeze below the tube centre's far side."""
+    the last plate is a plain lid. Tubes run along z through the grooves."""
     cells, ys = clamp_rows()
-    z0, z1 = P.CLAMP_Z[0], P.FLANGE_Z[1]
-    hx = P.CLAMP_HALF_X
+    z0, z1 = P.CLAMP_Z
+    hx = K.clamp_half_x()
+    r = P.TUBE_OD / 2
     plates = {}
     for i, y in enumerate(ys):
-        top = y + 1.0 - P.CLAMP_SQUEEZE  # tube top minus squeeze: the next plate's back sits here
+        top = y + r - P.CLAMP_SQUEEZE  # tube top minus squeeze: the next plate's back sits here
         bot = top - P.CELL_PITCH - (P.CLAMP_END_T[0] if i == 0 else 0.0)
         p = box(-hx, hx, bot, top, z0, z1)
         for c in cells:
             if abs(c[1] - y) < 1e-3:
+                gw = P.CLAMP_GROOVE_W / 2
                 p = p.cut(
-                    box(
-                        c[0] - P.CLAMP_GROOVE_W / 2,
-                        c[0] + P.CLAMP_GROOVE_W / 2,
-                        y - 1.0 + P.CLAMP_SQUEEZE,
-                        top + 0.1,
-                        z0 - 1,
-                        z1 + 1,
-                    )
+                    box(c[0] - gw, c[0] + gw, y - r + P.CLAMP_SQUEEZE, top + 0.1, z0 - 1, z1 + 1)
                 )
         plates[f"clamp_plate_{i + 1}"] = p
-    top = ys[-1] + 1.0 - P.CLAMP_SQUEEZE
+    top = ys[-1] + r - P.CLAMP_SQUEEZE
     plates["clamp_lid"] = box(-hx, hx, top, top + P.CLAMP_END_T[1], z0, z1)
     return plates
 
 
-def make_flange(keepout=None):
-    """Palm flange in the palm frame (z 10..15 plate, flex lugs, clamp pocket with tube floor, gimbal ears)."""
-    z0, z1 = P.FLANGE_Z
-    hx, hy = P.FLANGE_HALF
-    y0, y1 = clamp_extent()
-    plate = prism("z", z0, z1, rrect_pts(hx, hy, P.FLANGE_CORNER_R))
-    pocket_body = box(
-        -P.CLAMP_HALF_X - 0.6, P.CLAMP_HALF_X + 0.6, y0 - 2.2, y1 + 2.2, P.CLAMP_Z[0] - 1.5, z1
+def pocket_box():
+    """(x half inner, x half outer, y0 inner, y1 inner, y0 outer, y1 outer, z floor) of the clamp pocket."""
+    hx = K.clamp_half_x()
+    y0, y1 = K.clamp_y()
+    xi = hx + P.CLEAR_SLIDE
+    yi0, yi1 = y0 + P.CLAMP_PRESS / 2, y1 - P.CLAMP_PRESS / 2  # the stack is pressed in along y
+    w = P.POCKET_WALL
+    return xi, xi + w, yi0, yi1, y0 - w, y1 + w, P.CLAMP_Z[0] - P.POCKET_FLOOR
+
+
+def lug_profile(s: int):
+    """The flex lug on side s (palm frame): the bearing part (x 19.4..24.4: round end around the pin + top plate)
+    and the 8 mm thick top plate and fork arms (x 19.4..27.4)."""
+    x0, x1 = P.PALM_LUG_X
+    xo = P.PALM_LUG_OUT_X
+    zt = P.FLANGE_Z[1]
+    ya, rb = P.ANCHOR_Y, P.FORK_BOSS_R
+    xa, xb = sorted((s * x0, s * x1))
+    xa2, xb2 = sorted((s * x0, s * xo))
+    near = fuse(cyl_x(xa, xb, 0, 0, P.LUG_R), box(xa, xb, -12.0, 12.0, 0.0, zt))
+    far = [box(xa2, xb2, -ya - rb, ya + rb, P.FLANGE_Z[0], zt)]  # top plate (palm bolts)
+    for sy in (-1, 1):
+        far.append(box(xa2, xb2, *sorted((sy * (ya - rb), sy * (ya + rb))), 0.0, zt))  # fork arm
+        far.append(cyl_x(xa2, xb2, sy * ya, P.ANCHOR_Z, rb))  # fork end round the dowel
+    return fuse(near, *far)
+
+
+def fork_slot(s: int, sy: int):
+    """The cut that makes one anchor fork (palm frame): the slot for the washers and the strand (up over the
+    dowel), a fan below the dowel for the legs' front/back swing, and the sideways flare of the cheek faces. Kept
+    out of the lug's bearing boss (r 8.5 round the pin)."""
+    ya, za = sy * P.ANCHOR_Y, P.ANCHOR_Z
+    half = P.FORK_GAP / 2 + P.FORK_WASHER[1]
+    xa, xb = s * P.ANCHOR_X - half, s * P.ANCHOR_X + half
+    rw = P.FORK_WASHER[0] / 2 + 0.3
+    R = P.FORK_BOSS_R + 10.0
+    fan = [(ya, za)] + [
+        (ya + R * math.sin(math.radians(a)), za - R * math.cos(math.radians(a)))
+        for a in np.linspace(-P.FORK_FAN_DEG, P.FORK_FAN_DEG, 15)
+    ]
+    slot = fuse(
+        prism("x", xa, xb, fan),
+        box(xa, xb, ya - rw, ya + rw, za - 1.0, za + P.FORK_SLOT_TOP),  # washers + the wrap over the dowel
     )
-    # set-screw bosses (2 x M3 set screw along +y into the stack's first plate, low where there is room)
-    ss = box(-7.5, 7.5, y0 - 5.0, y0, P.CLAMP_Z[0] - 1.5, P.CLAMP_Z[0] + 4.5)
-    parts = [plate, pocket_body, ss]
+    z0 = za - P.ANCHOR_PIN_D / 2 - 0.3  # flare starts under the dowel
+    t = math.tan(math.radians(P.FORK_FLARE_DEG))
+    h = 14.0
+    flare = prism("y", ya - R, ya + R,
+                  [(xa, z0), (xb, z0), (xb + h * t, z0 - h), (xa - h * t, z0 - h)])  # fmt: skip
+    slot = fuse(slot, flare.intersect(prism("x", xa - h, xb + h, fan)))
+    return slot.cut(cyl_x(s * (P.PALM_LUG_X[0] - 1), s * (P.PALM_LUG_OUT_X + 1), 0, 0, 8.5))
+
+
+def make_flange():
+    """Palm flange in the palm frame, one print: the clamp pocket (floor with 32 holes) in the ring opening, two
+    bridges (|y| <= BRIDGE_HALF_Y, z 9.5..15, over the ring's flex bosses) to the flex lugs; each lug has the
+    684ZZ seat, the stop slot, two palm-bolt inserts on its top plate and two anchor forks."""
+    xi, xo, yi0, yi1, yo0, yo1, zf = pocket_box()
+    zt = P.FLANGE_Z[1]
+    bh = P.BRIDGE_HALF_Y
+    parts = [box(-xo, xo, yo0, yo1, zf, P.CLAMP_Z[1])]
     for s in (-1, 1):
-        x0, x1 = sorted((s * P.PALM_LUG_X[0], s * P.PALM_LUG_X[1]))
-        parts.append(box(x0, x1, -10.5, 10.5, 0.0, z1))
-        parts.append(cyl_x(x0, x1, 0, 0, P.LUG_R))
-        parts += gimbal_ear(s)
-    f = fuse(*parts)
-    # clamp pocket (slide fit) and the tube floor with 32 holes
-    f = f.cut(
-        box(
-            -P.CLAMP_HALF_X - P.CLEAR_SLIDE,
-            P.CLAMP_HALF_X + P.CLEAR_SLIDE,
-            y0 - P.CLEAR_SLIDE,
-            y1 + P.CLEAR_SLIDE,
-            P.CLAMP_Z[0],
-            z1 + 1,
+        parts.append(
+            box(*sorted((s * xi, s * (P.PALM_LUG_X[0] + 0.5))), -bh, bh, P.FLANGE_Z[0], zt)
         )
-    )
-    cells, _ = clamp_rows()
-    for c in cells:
-        f = f.cut(cyl_z(P.CLAMP_Z[0] - 2, P.CLAMP_Z[0] + 0.1, c[0], c[1], P.COMB_HOLE / 2))
-    for x in (-4.0, 4.0):  # M3 inserts for the set screws, along y
-        f = f.cut(cyl_y(y0 - 5.1, y0 + 0.1, x, P.CLAMP_Z[0] + 2.0, P.INSERT_M3[0] / 2))
-    # palm bolts: M3 x 4 short heat-set inserts from the top face
-    for bx, by in P.FLANGE_BOLTS:
-        f = f.cut(cyl_z(z1 - 5.0, z1 + 0.1, bx, by, P.INSERT_M3[0] / 2))
-    # flex pins (press) and stop slots in the lug inner faces
+        parts.append(
+            box(*sorted((s * xi, s * xo)), -bh, bh, zf, zt)
+        )  # pocket wall up to the bridge
+        parts.append(lug_profile(s))
+    f = fuse(*parts)
+    f = f.cut(box(-xi, xi, yi0, yi1, P.CLAMP_Z[0], zt + 1))  # the pocket
+    for c in K.bundle_cells():
+        f = f.cut(cyl_z(zf - 1, P.CLAMP_Z[0] + 0.1, c[0], c[1], P.COMB_HOLE / 2))
+    for bx, by in P.FLANGE_BOLTS:  # M3 heat-set inserts from the lug tops
+        f = f.cut(cyl_z(zt - P.INSERT_M3[1], zt + 0.1, bx, by, P.INSERT_M3[0] / 2))
+    b = P.BRG_684
     for s in (-1, 1):
-        x0, x1 = sorted((s * P.PALM_LUG_X[0], s * P.PALM_LUG_X[1]))
-        f = f.cut(cyl_x(x0 - 0.1, x1 + 0.1, 0, 0, (P.PIN_D + P.PRESS) / 2))
-        sx0 = P.PALM_LUG_X[0] if s > 0 else -P.PALM_LUG_X[0] - P.STOP_SLOT_DEPTH
-        slot = prism("x", sx0 - (0.01 if s > 0 else 0), sx0 + P.STOP_SLOT_DEPTH + (0 if s > 0 else 0.01),
+        x0, x1 = P.PALM_LUG_X
+        f = f.cut(
+            cyl_x(s * (x1 + 0.1), s * (x1 - b[2]), 0, 0, (b[1] + P.PRESS) / 2)
+        )  # 684ZZ from outside
+        f = f.cut(cyl_x(s * (x0 - 0.1), s * (x1 + 0.1), 0, 0, (b[0] + 1.0) / 2))  # pin clearance
+        sx0 = x0 if s > 0 else -x0 - P.STOP_SLOT_DEPTH
+        slot = prism("x", sx0 - 0.01, sx0 + P.STOP_SLOT_DEPTH + 0.01,
                      arc_slot_pts(P.STOP_PIN_R, P.FLEX_STOP[0], P.FLEX_STOP[1], P.STOP_PIN_D / 2 + 0.15))  # fmt: skip
         f = f.cut(slot)
-    if keepout is not None:
-        f = f.cut(keepout)
-    return f
-
-
-def gimbal_frame(side: int):
-    """(B, ear axis) of the palm gimbal on one side, palm frame."""
-    xb, yb, zb = P.DRIVE["B"]
-    return np.array([side * xb, yb, zb])
-
-
-def gimbal_ear(side: int):
-    """Flange ear (684ZZ seat) on the swivel axis outboard of B, joined to the flange plate by an L bracket that
-    stays out of the swivel's sweep: a vertical web outboard of the swivel (x >= B + ear start) and a horizontal
-    arm in front of it (y <= B_y - 9.5, z 10..15)."""
-    b = gimbal_frame(side)
-    e0, e1 = P.SWIVEL_EAR_X
-    xa, xb_ = sorted((b[0] + side * e0, b[0] + side * e1))
-    ear = cyl_x(xa, xb_, b[1], b[2], P.SWIVEL_EAR_R)
-    web = box(xa, xb_, b[1] - 9.5 - 6.0, b[1], b[2], P.FLANGE_Z[1])
-    ax0, ax1 = sorted((side * (P.FLANGE_HALF[0] - 3.0), b[0] + side * e1))
-    arm = box(ax0, ax1, b[1] - 9.5 - 6.0, b[1] - 9.5, P.FLANGE_Z[0], P.FLANGE_Z[1])
-    return [ear, web, arm]
-
-
-def gimbal_ear_holes(side: int):
-    b = gimbal_frame(side)
-    e0, e1 = P.SWIVEL_EAR_X
-    xa, xb_ = sorted((b[0] + side * e0 - side * 0.5, b[0] + side * e1 + side * 0.5))
-    hole = cyl_x(xa, xb_, b[1], b[2], (P.BRG_684[1] + P.PRESS) / 2)
-    # bearing seat 4 deep from the inner face + a 2 mm lip; the stub passes through
-    return hole
-
-
-def make_swivel_local():
-    """Gimbal fork in its local frame: x = palm X (outboard for the right side), y = k (rod-end pin), z = w.
-    The rod-end ball (centre at the origin) is clamped between the cheeks by an M3 screw along y."""
-    t, g, hw = P.SWIVEL_CHEEK_T, P.SWIVEL_CHEEK_GAP, P.ROD_END["head_w"] / 2
-    x0, x1 = P.SWIVEL_X
-    w0, w1 = P.SWIVEL_W
-    cheeks = [
-        box(x0, x1, -(hw + g + t), -(hw + g), w0, w1),
-        box(x0, x1, hw + g, hw + g + t, w0, w1),
-    ]
-    # outboard of the head (r 6.25) and on the side away from the rod (the rod leaves toward +w = -u)
-    bridge = box(7.0, x1, -(hw + g + t), hw + g + t, w0, 2.5)
-    f = fuse(*cheeks, bridge)
-    f = f.cut(cyl_y(-10, 10, 0, 0, 1.7))  # M3 clamp screw through both cheeks and the ball
-    f = f.cut(cyl_x(7.0, x1 + 0.1, 0, 0, (4.0 + P.PRESS) / 2))  # 4 mm stub pin pressed into the bridge
-    return f
-
-
-def swivel_stub_local():
-    return cyl_x(7.0, P.SWIVEL_EAR_X[1] + 0.5, 0, 0, 2.0)
-
-
-def swivel_place(shape, side: int, psi: float):
-    """Local swivel frame -> palm frame for one side at swivel angle psi (deg, about palm X)."""
-    b = gimbal_frame(side)
-    s = shape if side > 0 else mirror_x(shape)
-    s = rot(s, (1, 0, 0), psi)
-    return s.translate(V(*b))
+        for sy in (-1, 1):
+            f = f.cut(fork_slot(s, sy))
+            f = f.cut(cyl_x(s * (P.PALM_LUG_X[0] - 0.1), s * (P.PALM_LUG_OUT_X + 0.1), sy * P.ANCHOR_Y, P.ANCHOR_Z,
+                            (P.ANCHOR_PIN_D + P.PRESS) / 2))  # fmt: skip
+    for p in sensor_posts("flex"):  # flex sensor on the +x lug
+        f = f.fuse(p)
+    return f.clean()
 
 
 # =====================================================================================================
-# forearm side: wrist base, frame (deck, walls, servo plates, bulkheads, comb, interface plate), covers
+# angle sensors (MT6701 board over a diametric magnet on a pin end): flex on the +x palm lug, dev on the back lug
 # =====================================================================================================
+def sensor_layout(kind: str):
+    """(axis index, outer face, magnet (a0, a1), chip (a0, a1), pcb (a0, a1)) along the pin axis (+x or +y)."""
+    face = P.PALM_LUG_X[1] if kind == "flex" else P.FORE_LUG_Y[1]
+    m0, m1 = face, face + P.MAGNET[1]
+    c0 = m1 + P.SENSOR_GAP
+    c1 = c0 + P.SENSOR_CHIP_T
+    return (0 if kind == "flex" else 1), face, (m0, m1), (c0, c1), (c1, c1 + P.SENSOR_PCB_T)
+
+
+def _along(kind, a0, a1, u, v, r=None, hu=None, hv=None):
+    """A solid along the pin axis of `kind` from a0 to a1: a cylinder (r) or a box (hu, hv) at (u, v) across."""
+    if kind == "flex":  # axis x; across = (y, z)
+        return cyl_x(a0, a1, u, v, r) if r else box(a0, a1, u - hu, u + hu, v - hv, v + hv)
+    return (
+        cyl_y(a0, a1, u, v, r) if r else box(u - hu, u + hu, a0, a1, v - hv, v + hv)
+    )  # axis y; across (x, z)
+
+
+def _post_uv(kind: str):
+    """Post positions across the axis: the flex board stands along z, the dev board lies along x (lug top z 6)."""
+    return [(0.0, sz * 5.5) for sz in (-1, 1)] if kind == "flex" else [(sx * 5.5, 0.0) for sx in (-1, 1)]
+
+
+def sensor_posts(kind: str):
+    _, face, _, _, (p0, _) = sensor_layout(kind)
+    return [_along(kind, face - 0.5, p0, u, v, r=1.6) for u, v in _post_uv(kind)]
+
+
+def make_sensor(kind: str):
+    _, _, _, (c0, c1), (p0, p1) = sensor_layout(kind)
+    w, h = P.SENSOR_PCB[1] / 2, P.SENSOR_PCB[0] / 2
+    hu, hv = (w, h) if kind == "flex" else (h, w)
+    board = _along(kind, p0, p1, 0.0, 0.0, hu=hu, hv=hv)
+    chip = _along(kind, c0, c1, 0.0, 0.0, hu=1.5, hv=1.5)
+    for u, v in _post_uv(kind):
+        board = board.cut(_along(kind, p0 - 0.1, p1 + 0.1, u, v, r=0.9))
+    return board.fuse(chip).clean()
+
+
+def make_magnet(kind: str):
+    _, _, (m0, m1), _, _ = sensor_layout(kind)
+    return _along(kind, m0, m1, 0.0, 0.0, r=P.MAGNET[0] / 2)
+
+
+# =====================================================================================================
+# forearm side: two dev lugs, the frame (deck, walls, strand stops, comb plate), the front cover
+# =====================================================================================================
+LUG_FOOT_X = 13.0
 LUG_FOOT_T = 4.0
+LUG_BOLT_X = 10.5
 
 
-def lug_bolts(side: int):
-    """M3 bolts from under the top deck into inserts in the lug foot."""
-    ys = [28.5, 38.0] if side > 0 else [-28.5]
-    return [(x, side * abs(y) if side > 0 else y) for x in (-4.0, 4.0) for y in ys]
-
-
-def make_lug(side: int, keepout=None):
-    """Forearm dev lug column (one per side, y > 0 = back): stands on the top deck, carries the pressed 4 mm dev
-    pin and the dev stop slot. Bolted from below (2-4 x M3 x 10), so the ring with its pins and bearings can be
-    assembled between the two lugs on the bench and then dropped in."""
-    hx = P.FORE_LUG_HALF_X
-    z0 = P.TOP_DECK_Z[1]
-    y0, y1 = sorted((side * P.FORE_LUG_Y[0], side * P.FORE_LUG_Y[1]))
-    col = box(-hx, hx, y0, y1, z0, 0.0).fuse(cyl_y(y0, y1, 0, 0, hx))
-    fy0, fy1 = sorted((side * P.FORE_LUG_Y[0], side * (P.BACK_INNER_Y - 0.5) if side > 0 else side * (-P.SHELL_Y[0] - P.SHELL_T - 0.5)))
-    b = col.fuse(box(-hx, hx, fy0, fy1, z0, z0 + LUG_FOOT_T)).clean()
-    b = b.cut(cyl_y(y0 - 0.1, y1 + 0.1, 0, 0, (P.PIN_D + P.PRESS) / 2))
-    sy0 = P.FORE_LUG_Y[0] if side > 0 else -P.FORE_LUG_Y[0] - P.STOP_SLOT_DEPTH
-    pts = [(-p[0], -p[1]) for p in arc_slot_pts(P.STOP_PIN_R, P.DEV_STOP[0], P.DEV_STOP[1], P.STOP_PIN_D / 2 + 0.15)]
-    b = b.cut(prism("y", sy0 - (0.01 if side > 0 else 0), sy0 + P.STOP_SLOT_DEPTH + (0 if side > 0 else 0.01), pts))
-    for x, y in lug_bolts(side):
-        b = b.cut(cyl_z(z0 - 0.1, z0 + P.INSERT_M3[1], x, y, P.INSERT_M3[0] / 2))
-    if keepout is not None:
-        b = b.cut(keepout)
-    return b
-
-
-def rod_slot_rects():
-    """Where each rod crosses the top cover plane, over the whole pose grid (+ rod radius + 1.5 mm)."""
-    zc = sum(P.TOP_DECK_Z) / 2
-    pts = {1: [], -1: []}
-    for f, d in K.grid(15, 9):
-        st = K.state(P.DRIVE, f, d)
-        for i, s in enumerate((1, -1)):
-            c, b = st["C"][i], st["B"][i]
-            t = (zc - c[2]) / (b[2] - c[2])
-            pts[s].append(c + t * (b - c))
-    out = {}
-    m = ROD_R + 1.5
-    for s, p in pts.items():
-        p = np.array(p)
-        out[s] = (p[:, 0].min() - m, p[:, 0].max() + m, p[:, 1].min() - m, p[:, 1].max() + m)
-    return out
-
-
-ROD_R = 6.35 / 2  # hex standoff 5.5 AF -> 6.35 across corners
-
-
-# ---- servo trains: HLS3606M (real solid from ../forearm/parts.py), horn, horn pinion, idler, sensor ----------
-LAYOUT = K.servo_layout(P.DRIVE)
-
-
-def servo_frame(side: int):
-    """(origin, ex, ey, ez) of the HLS servo frame for one side: origin on the shaft axis in the case top face,
-    ez = shaft direction (+X right / -X left), ex = toward the case's long end (SERVO_ALPHA in the y-z plane)."""
-    L = LAYOUT["R" if side > 0 else "L"]
-    ys, zs = L["shaft"]
-    a = math.radians(L["alpha"])
-    ez = np.array([float(side), 0.0, 0.0])
-    ex = np.array([0.0, math.cos(a), math.sin(a)])
-    ey = np.cross(ez, ex)
-    return np.array([side * P.SERVO_TOP_X, ys, zs]), ex, ey, ez
-
-
-def in_servo_frame(shape, side: int):
-    o, ex, ey, ez = servo_frame(side)
-    return frame_to(shape, o, ex, ey, ez)
-
-
-def make_servo(side: int):
-    """The HLS3606M as one solid (case, tabs with holes, boss, spline), from ../forearm/parts.py."""
-    return in_servo_frame(FAP.hls3606m().val(), side)
-
-
-def make_horn(side: int):
-    return in_servo_frame(FAP.horn().val(), side)
-
-
-def horn_pinion_local():
-    """Custom horn pinion in the servo frame: flange dia 17 x 3 on the horn disc (hub recess, 4 x M2 countersunk on
-    PCD 12), then 12 T m0.5 teeth (modelled as the tip cylinder) 6 long."""
-    z0 = P.HORN_DISC_TOP
-    fl = cyl_z(z0, z0 + 3.0, 0, 0, 8.5)
-    fl = fl.cut(cyl_z(z0 - 0.1, P.HORN_HUB_TOP + 0.1, 0, 0, P.HORN["hub_d"] / 2 + 0.05))
-    for k in range(4):
-        a = math.radians(45 + 90 * k)
-        fl = fl.cut(cyl_z(z0 - 0.1, z0 + 3.1, 6 * math.cos(a), 6 * math.sin(a), 1.1))
-    teeth = cyl_z(
-        z0 + 3.0 - 0.01, z0 + 3.0 + P.G1_PINION_FACE, 0, 0, P.G1_MODULE * (P.G1_PINION_T + 2) / 2
+def make_lug(side: int):
+    """Dev lug on side `side` (+1 back, -1 front), forearm frame: 684ZZ seat from outside, stop slot on the inner
+    face, a widened foot with two M3 inserts from below (bolts come up through the deck)."""
+    y0, y1 = P.FORE_LUG_Y
+    ya, yb = sorted((side * y0, side * y1))
+    zd = P.TOP_DECK_Z[1]
+    hx, ft = P.FORE_LUG_HALF_X, LUG_FOOT_X
+    prof = [(-ft, zd), (ft, zd), (ft, zd + LUG_FOOT_T), (hx, zd + LUG_FOOT_T + 9.0), (hx, P.FORE_LUG_TOP),
+            (-hx, P.FORE_LUG_TOP), (-hx, zd + LUG_FOOT_T + 9.0), (-ft, zd + LUG_FOOT_T)]  # fmt: skip
+    lug = prism("y", ya, yb, prof)
+    if side > 0:
+        for p in sensor_posts("dev"):
+            lug = lug.fuse(p)
+    b = P.BRG_684
+    lug = lug.cut(cyl_y(side * (y1 + 0.1), side * (y1 - b[2]), 0, 0, (b[1] + P.PRESS) / 2))
+    lug = lug.cut(cyl_y(side * (y0 - 0.1), side * (y1 + 0.1), 0, 0, (b[0] + 1.0) / 2))
+    sy0 = y0 if side > 0 else -y0 - P.STOP_SLOT_DEPTH
+    lo, hi = 180.0 + P.DEV_STOP[0], 180.0 + P.DEV_STOP[1]
+    lug = lug.cut(
+        prism(
+            "y",
+            sy0 - 0.01,
+            sy0 + P.STOP_SLOT_DEPTH + 0.01,
+            arc_slot_pts(P.STOP_PIN_R, lo, hi, P.STOP_PIN_D / 2 + 0.15),
+        )  # fmt: skip
     )
-    return fuse(fl, teeth)
+    for x in (-LUG_BOLT_X, LUG_BOLT_X):
+        lug = lug.cut(
+            cyl_z(zd - 0.1, zd + P.INSERT_M3[1], x, side * (y0 + y1) / 2, P.INSERT_M3[0] / 2)
+        )
+    return lug.clean()
 
 
-def make_horn_pinion(side: int):
-    return in_servo_frame(horn_pinion_local(), side)
-
-
-def idler_yz(side: int):
-    return LAYOUT["R" if side > 0 else "L"]["idler"]
-
-
-def make_idler_parts(side: int):
-    """(64 T stage-1 gear, 15 T stage-2 pinion) on the idler axle, tip cylinders."""
-    yi, zi = idler_yz(side)
-    g1 = cyl_x(
-        *sorted((side * P.G1_X[0], side * P.G1_X[1])), yi, zi, P.G1_MODULE * (P.G1_GEAR_T + 2) / 2
+def hull_prism(points_xy, z0, z1, grow):
+    poly = MultiPoint([tuple(map(float, p)) for p in points_xy]).convex_hull.buffer(
+        grow, quad_segs=4
     )
-    g2 = cyl_x(
-        *sorted((side * P.GEAR_X[0], side * P.GEAR_X[1])),
-        yi,
-        zi,
-        P.G2_MODULE * (P.G2_PINION_T + 2) / 2,
-    )
-    return g1, g2
+    return prism("z", z0, z1, list(poly.exterior.coords)[:-1])
 
 
-def sensor_x():
-    """x (right side) of: magnet (x0, x1), chip (x0, x1), board (x0, x1)."""
-    m1 = P.IDLER_SHAFT_X[0]
-    m0 = m1 - P.MAGNET[1]
-    c1 = m0 - P.SENSOR_GAP
-    c0 = c1 - P.SENSOR_CHIP_T
-    return (m0, m1), (c0, c1), (c0 - P.SENSOR_PCB_T, c0)
+def deck_bundle_opening():
+    """Hull of every sheath where it crosses the deck (pose grid), + tube radius + 1 mm."""
+    z0, z1 = P.TOP_DECK_Z
+    pts = []
+    for f, d in K.grid(7, 5):
+        t = K.bundle_tubes(f, d).reshape(-1, 3)
+        pts += t[(t[:, 2] > z0 - 2) & (t[:, 2] < z1 + 2)][:, :2].tolist()
+    return hull_prism(pts, z0 - 0.1, z1 + 0.1, P.TUBE_OD / 2 + 1.0)
 
 
-def make_sensor_board(side: int):
-    """Angle sensor board (MT6701 / AS5600) facing the magnet on the idler shaft end: board + chip."""
-    yi, zi = idler_yz(side)
-    dy0, dy1, dz0, dz1 = P.SENSOR_PCB_YZ
-    _, (c0, c1), (b0, b1) = sensor_x()
-    b = box(side * b0, side * b1, yi + dy0, yi + dy1, zi + dz0, zi + dz1)
-    return b.fuse(box(side * c0, side * c1, yi - 1.5, yi + 1.5, zi - 1.5, zi + 1.5)).clean()
-
-
-def sensor_posts(side: int):
-    """Two printed posts (part of the drive plate) that hold the board at its +y edge, away from the other servo."""
-    yi, zi = idler_yz(side)
-    _, _, (_b0, b1) = sensor_x()
-    yp = yi + P.SENSOR_PCB_YZ[1] - 1.6
+def deck_strand_slots():
+    """One slot per strand leg: the hull of where it crosses the deck over the range, + 1.2 mm."""
+    z0, z1 = P.TOP_DECK_Z
     out = []
-    for dz in (P.SENSOR_PCB_YZ[2] + 1.6, P.SENSOR_PCB_YZ[3] - 1.6):
-        p = cyl_x(*sorted((side * b1, side * (P.DRIVE_PLATE_X[0] + 0.01))), yp, zi + dz, 1.8)
-        out.append(
-            (p, cyl_x(*sorted((side * (b1 - 0.1), side * (b1 + 4.0))), yp, zi + dz, 0.8))
-        )  # M2 x 6 pilot
+    for c in K.CORNERS:
+        for leg in (0, 1):
+            pts = [K.strand_xy_at(c, f, d, z, leg) for f, d in K.grid(9, 7) for z in (z0, z1)]
+            out.append(hull_prism(pts, z0 - 0.1, z1 + 0.1, P.WRIST_STRAND_D / 2 + 1.0))
     return out
 
 
-def tab_pads(side: int):
-    """(y0, y1, z0, z1) of the two tab pads (tab rectangle beyond each case end) and the 4 tab hole centres (y, z)."""
-    L = LAYOUT["R" if side > 0 else "L"]
-    c = np.array(L["shaft"])
-    a = math.radians(L["alpha"])
-    ex = np.array([math.cos(a), math.sin(a)])
-    ey = np.array([-ex[1], ex[0]])
-    hw = P.HLS["W"] / 2
-    pads = [
-        K._rect_yz(c, L["alpha"], u0, u1, hw)
-        for u0, u1 in ((P.HLS_TAB_X[0], P.HLS_X0), (P.HLS_X1, P.HLS_TAB_X[1]))
-    ]
-    holes = [
-        c + ex * u + ey * w
-        for u in P.HLS_HOLE_X
-        for w in (-P.HLS["tab_hole_y"], P.HLS["tab_hole_y"])
-    ]
-    return pads, holes
-
-
-def drive_plate(side: int):
-    """Drive plate (one per side, part of the frame): holds the crank dowel, the idler 685ZZ, the servo (slot open
-    to the front, tab pads with M2 inserts) and the sensor board posts; stands on the interface plate in front of
-    the sheath column and is cut away round the free sheath bundle."""
-    i = 0 if side > 0 else 1
-    L = LAYOUT["R" if side > 0 else "L"]
-    ya, za = P.DRIVE["yA"][i], P.DRIVE["zA"][i]
-    yi, zi = L["idler"]
-    x0, x1 = sorted((side * P.DRIVE_PLATE_X[0], side * P.DRIVE_PLATE_X[1]))
-    zb1 = P.FRAME_Z_BOTTOM + P.INTERFACE_T
-    ztop = min(P.TOP_DECK_Z[0] + 0.01, max(L["tabs"][3] + 2.0, zi + 9.0, za + 9.0))
-    plate = box(x0, x1, P.SHELL_Y[0], ya + 8.0, zb1 - 0.01, ztop)
-    # bundle keep-outs: the free bundle above the comb, the straight sheath column below it
-    plate = plate.cut(box(x0 - 1, x1 + 1, -17.0, 17.0, -60.0, 0.0))
-    plate = plate.cut(
-        box(x0 - 1, x1 + 1, -P.COLUMN_HALF, P.COLUMN_HALF, zb1 - 1, P.Z_COMB - P.COMB_T)
-    )
-    parts = [
-        plate,
-        box(x0, x1, ya - 8.0, ya + 8.0, za - 11.0, za + 9.0),
-    ]  # crank boss (comb level up)
-    bx0, bx1 = sorted((side * P.IDLER_BOSS_X[0], side * P.IDLER_BOSS_X[1]))
-    parts.append(cyl_x(bx0, bx1, yi, zi, 8.5))
-    pads, holes = tab_pads(side)
-    pz0, pz1 = sorted((side * P.DRIVE_PLATE_X[1], side * (P.SERVO_TOP_X + P.HLS_TAB_Z[0])))
-    for y0, y1, z0, z1 in pads:
-        parts.append(box(pz0, pz1, y0, y1, z0, z1))
-    for post, _ in sensor_posts(side):
-        parts.append(post)
-    f = fuse(*parts)
-    # servo slot: the case footprint + clearance, open toward the front
-    _cy0, cy1, cz0, cz1 = L["case"]
-    c = P.SERVO_SLOT_CLEAR
-    sx0, sx1 = sorted((side * (P.DRIVE_PLATE_X[0] - 1.0), side * (P.DRIVE_PLATE_X[1] + 0.5)))
-    f = f.cut(box(sx0, sx1, P.SHELL_Y[0] - 1.0, cy1 + c, cz0 - c, cz1 + c))
-    for h in holes:  # M2 heat-set inserts from the pad face
-        hx0, hx1 = sorted(
-            (
-                side * (P.SERVO_TOP_X + P.HLS_TAB_Z[0] + 0.1),
-                side * (P.SERVO_TOP_X + P.HLS_TAB_Z[0] - P.INSERT_M2[1] - 1.0),
-            )
+def stop_block(c):
+    """The stop block of corner c (forearm frame): live-leg stop (sheath bore from below, washer, strand hole,
+    mouth) and the dead end (strand hole, crimp counterbore from below). Joined to the side wall."""
+    (_, s_live), (_, s_dead) = K.legs(c)
+    sx, sy = c
+    xw = P.SHELL_HALF_X - P.SHELL_T + 0.01
+    zb, zt = P.FRAME_Z_BOTTOM, P.STOP_TOP_Z
+    xs = sorted((s_live[0] - sx * 3.5, sx * xw))
+    ys = sorted((s_live[1] - sy * 3.0, s_dead[1] + sy * 3.0))
+    blk = box(*xs, *ys, zb, zt)
+    cuts = []
+    for s in (s_live, s_dead):
+        cuts.append(cyl_z(zb - 0.1, zt + 0.1, s[0], s[1], P.STOP_HOLE / 2))
+        d, h = P.STOP_BELL
+        cone = cq.Solid.makeCone(
+            P.STOP_HOLE / 2, d / 2, h, V(s[0], s[1], zt - h + 0.001), V(0, 0, 1)
         )
-        f = f.cut(cyl_x(hx0, hx1, h[0], h[1], P.INSERT_M2[0] / 2))
-    # crank dowel (press), idler 685ZZ seat (press, 0.1 lip inboard) + shaft clearance
-    f = f.cut(
-        cyl_x(
-            *sorted((side * P.CRANK_PIN_X[0], side * (P.DRIVE_PLATE_X[1] + 0.1))),
-            ya,
-            za,
-            (P.PIN_CRANK[0] + P.PRESS) / 2,
-        )
-    )
-    f = f.cut(
-        cyl_x(
-            *sorted((side * (P.IDLER_BOSS_X[0] + 0.1), side * (P.IDLER_BOSS_X[1] + 0.1))),
-            yi,
-            zi,
-            (P.BRG_685[1] + P.PRESS) / 2,
-        )
-    )
-    f = f.cut(
-        cyl_x(
-            *sorted((side * (P.IDLER_BOSS_X[0] - 0.1), side * (P.IDLER_BOSS_X[0] + 0.2))),
-            yi,
-            zi,
-            3.2,
-        )
-    )
-    for _, pilot in sensor_posts(side):
-        f = f.cut(pilot)
-    return f
-
-
-def funnel_solid(margin: float = 0.0, z_bottom: float = P.FRAME_Z_BOTTOM - 0.1):
-    """The free sheath funnel below the comb (P.FUNNEL, square in x and y), from the comb's lower face down to
-    z_bottom, grown by margin: lofted frustums between the FUNNEL points."""
-    zs = [z for z, _ in P.FUNNEL if z > z_bottom] + [z_bottom]
-    out = None
-    for z0, z1 in itertools.pairwise(zs):
-        h0, h1 = K.funnel_half(z0) + margin, K.funnel_half(z1) + margin
-        seg = (
-            cq.Workplane("XY", origin=(0, 0, z1))
-            .rect(2 * h1, 2 * h1)
-            .workplane(offset=z0 - z1)
-            .rect(2 * h0, 2 * h0)
-            .loft()
-            .val()
-        )
-        out = seg if out is None else out.fuse(seg)
-    return out.clean()
+        cuts.append(cone)
+    sh = P.STOP_BLOCK[1] - 2.0  # shoulder underside
+    cuts.append(cyl_z(zb - 0.1, sh, s_live[0], s_live[1], P.SHEATH_BORE_W / 2))
+    cuts.append(cyl_z(sh - P.STOP_WASHER[1], sh, s_live[0], s_live[1], P.STOP_WASHER[0] / 2))
+    cuts.append(cyl_z(zb - 0.1, zb + P.DEAD_CRIMP[1], s_dead[0], s_dead[1], P.DEAD_CRIMP[0] / 2))
+    return blk, cuts
 
 
 def make_frame():
-    """Forearm top frame, one print (on its back face): interface plate (sheath opening, 4 x M3 to the hand-servo
-    bay), back wall, side walls (crank dowels, idler MR105ZZ bosses), top deck (bundle opening, rod slots, lug bolts),
-    the two drive plates and the comb."""
-    X = P.SHELL_HALF_X
-    t = P.SHELL_T
+    """Forearm top frame, one print (on its back face): comb plate as the bottom (interface to the bay), back and
+    side walls, four strand stop blocks, the top deck (bundle opening, strand slots, lug bolts)."""
+    X, t = P.SHELL_HALF_X, P.SHELL_T
     yf, yb = P.SHELL_Y
-    zb0 = P.FRAME_Z_BOTTOM
-    zb1 = zb0 + P.INTERFACE_T
+    zb0, zb1 = P.FRAME_Z_BOTTOM, P.Z_COMB
     zt0, zt1 = P.TOP_DECK_Z
     parts = [
         box(-X, X, yf, yb, zb0, zb1),
@@ -651,79 +503,41 @@ def make_frame():
         box(-X, X, yb - t, yb, zb1 - 0.01, zt0 + 0.01),
     ]
     for s in (-1, 1):
-        x0, x1 = sorted((s * (X - t), s * X))
-        parts.append(box(x0, x1, yf, yb, zb1 - 0.01, zt0 + 0.01))  # side walls
-        yi, zi = idler_yz(s)
-        parts.append(
-            cyl_x(*sorted((s * (P.IDLER_OUT_BRG_X[0] + 0.2), s * (X - t + 0.01))), yi, zi, 7.0)
-        )  # idler boss
-        parts.append(drive_plate(s))
-    parts.append(
-        box(
-            -P.DRIVE_PLATE_X[0] - 0.01,
-            P.DRIVE_PLATE_X[0] + 0.01,
-            -9.5,
-            9.5,
-            P.Z_COMB - P.COMB_T,
-            P.Z_COMB,
-        )
-    )
+        parts.append(box(*sorted((s * (X - t), s * X)), yf, yb, zb1 - 0.01, zt0 + 0.01))
+    cuts = []
+    for c in K.CORNERS:
+        blk, cs = stop_block(c)
+        parts.append(blk)
+        cuts += cs
     f = fuse(*parts)
-    ox, oy, orr = P.TOP_OPEN
-    f = f.cut(prism("z", zt0 - 0.1, zt1 + 0.1, rrect_pts(ox, oy, orr)))
-    f = f.cut(funnel_solid(P.FUNNEL_MARGIN))  # keep the sheath fan below the comb free
-    ix, iy, ir = P.INTERFACE_OPEN
-    f = f.cut(prism("z", zb0 - 0.1, zb1 + 0.1, rrect_pts(ix, iy, ir)))
+    f = f.cut(deck_bundle_opening())
+    for sl in deck_strand_slots():
+        f = f.cut(sl)
     for c in K.bundle_cells():
-        f = f.cut(cyl_z(P.Z_COMB - P.COMB_T - 0.1, P.Z_COMB + 0.1, c[0], c[1], P.COMB_HOLE / 2))
-    for s, (x0, x1, y0, y1) in rod_slot_rects().items():
-        f = f.cut(
-            prism(
-                "z",
-                zt0 - 0.1,
-                zt1 + 0.1,
-                rrect_pts((x1 - x0) / 2, (y1 - y0) / 2, 3.0, (x0 + x1) / 2, (y0 + y1) / 2),
-            )
-        )
-    for i, s in enumerate((1, -1)):
-        ya, za = P.DRIVE["yA"][i], P.DRIVE["zA"][i]
-        f = f.cut(cyl_x(s * (X - t - 0.1), s * (X + 0.1), ya, za, (P.PIN_CRANK[0] + P.PRESS) / 2))
-        yi, zi = idler_yz(s)
-        f = f.cut(
-            cyl_x(
-                *sorted((s * (P.IDLER_OUT_BRG_X[0] - 0.1), s * (X + 0.1))),
-                yi,
-                zi,
-                (P.BRG_MR105[1] + P.PRESS) / 2,
-            )
-        )
-        for x, y in lug_bolts(s):
+        f = f.cut(cyl_z(zb0 - 0.1, zb1 + 0.1, c[0], c[1], P.COMB_HOLE / 2))
+    for cu in cuts:
+        f = f.cut(cu)
+    for side in (-1, 1):
+        for x in (-LUG_BOLT_X, LUG_BOLT_X):
+            y = side * sum(P.FORE_LUG_Y) / 2
             f = f.cut(cyl_z(zt0 - 0.1, zt1 + 0.1, x, y, P.M3_CLEAR / 2))
     for bx, by in P.INTERFACE_BOLTS:
         f = f.cut(cyl_z(zb0 - 0.1, zb0 + P.INSERT_M3[1], bx, by, P.INSERT_M3[0] / 2))
-    return f
+    return f.clean()
 
 
-def gimbal_deck_keepouts(flange, swivel_local, step: float = 2.0, margin: float = 0.8):
-    """The flange near each palm gimbal + the swivel, posed over the range (step 2 deg, both stops included)
-    wherever they dip to the top deck; the frame is cut by each copy and by it moved down by the margin."""
+def deck_keepouts(palm_parts, step: float = 4.0, margin: float = 1.0):
+    """The palm-side parts posed over the range wherever they dip near the top deck; the frame is cut by each copy
+    and by it moved down by the margin."""
     zt = P.TOP_DECK_Z[1]
+    fl = np.unique(np.r_[np.arange(P.FLEX_STOP[0], P.FLEX_STOP[1], step), P.FLEX_STOP[1]])
+    dv = np.unique(np.r_[np.arange(P.DEV_STOP[0], P.DEV_STOP[1], step), P.DEV_STOP[1]])
     out = []
-    for i, s in enumerate((1, -1)):
-        b = gimbal_frame(s)
-        x0, x1 = sorted((b[0] - s * 16.0, b[0] + s * 22.0))
-        near = flange.intersect(box(x0, x1, b[1] - 20.0, b[1] + 12.0, -20.0, P.FLANGE_Z[1] + 0.1))
-        for f in np.arange(P.FLEX_STOP[0], P.FLEX_STOP[1] + 1e-6, step):
-            for d in np.arange(P.DEV_STOP[0], P.DEV_STOP[1] + 1e-6, step):
-                if (K.r_palm(f, d) @ b)[2] > zt + 30.0:
-                    continue
-                st = K.state(P.DRIVE, f, d)
-                kp = np.linalg.inv(K.r_palm(f, d)) @ st["gimbal_k"][i]
-                psi = math.degrees(math.atan2(kp[2], kp[1]))
-                g = near.fuse(swivel_place(swivel_local, s, psi))
-                gp = palm_pose(g, f, d)
-                if gp.BoundingBox().zmin < zt + margin:
-                    out += [gp, gp.translate(V(0, 0, -margin))]
+    for f in fl:
+        for d in dv:
+            g = palm_pose(palm_parts, f, d)
+            if g.BoundingBox().zmin < zt + margin:
+                out += [g, g.translate(V(0, 0, -margin))]
     return out
 
 
@@ -732,87 +546,28 @@ def make_front_cover():
     yf = P.SHELL_Y[0]
     c = box(-X, X, yf - P.SHELL_T, yf, P.FRAME_Z_BOTTOM, P.TOP_DECK_Z[1])
     for x in (-X + 5, X - 5):
-        for z in (P.FRAME_Z_BOTTOM + 2.5, P.TOP_DECK_Z[0] + 2.0):
+        for z in (P.FRAME_Z_BOTTOM + 2.0, P.TOP_DECK_Z[0] + 2.0):
             c = c.cut(cyl_y(yf - P.SHELL_T - 0.1, yf + 0.1, x, z, P.M3_CLEAR / 2))
     return c.clean()
 
 
 # =====================================================================================================
-# drive: cranks, gears, rods, rod ends
+# strands (for the checks and the assembly)
 # =====================================================================================================
-def make_crank_local():
-    """Right crank at phi = 0 (arm along +Y), axle along X through (0, 0, 0) local; x as in the forearm.
-    Spigot in the gear bore (MR105 inside), hub + arm (second MR105), rod end outboard of the arm."""
-    r = P.DRIVE["r"]
-    spig = cyl_x(*P.CRANK_SPIGOT, 0, 0, P.GEAR_BORE / 2 - 0.05)
-    hub = cyl_x(P.CRANK_ARM_X[0], P.CRANK_ARM_X[1], 0, 0, P.CRANK_HUB_R)
-    w = P.CRANK_ARM_W / 2
-    arm = prism("x", P.CRANK_ARM_X[0], P.CRANK_ARM_X[1], [(0, -w), (r, -w), (r, w), (0, w)])
-    end = cyl_x(P.CRANK_ARM_X[0], P.CRANK_ARM_X[1], r, 0, w)
-    c = fuse(spig, hub, arm, end)
-    c = c.cut(
-        cyl_x(P.CRANK_SPIGOT[0] - 0.1, P.CRANK_ARM_X[1] + 0.1, 0, 0, P.PIN_CRANK[0] / 2 + 0.3)
-    )
-    bd = (P.BRG_MR105[1] + P.PRESS) / 2
-    c = c.cut(cyl_x(P.CRANK_SPIGOT[0] - 0.1, P.CRANK_SPIGOT[0] + P.BRG_MR105[2], 0, 0, bd))
-    c = c.cut(cyl_x(P.CRANK_ARM_X[1] - P.BRG_MR105[2], P.CRANK_ARM_X[1] + 0.1, 0, 0, bd))
-    c = c.cut(cyl_x(P.CRANK_ARM_X[1] - 4.6, P.CRANK_ARM_X[1] + 0.1, r, 0, P.INSERT_M3[0] / 2))
-    # outer face recessed 1 mm except a 9 mm boss under the spacer: room for the tilting rod-end housing
-    rec = prism(
-        "x",
-        P.CRANK_ARM_X[1] - 1.0,
-        P.CRANK_ARM_X[1] + 0.1,
-        [(P.CRANK_HUB_R, -w - 1), (r + w + 1, -w - 1), (r + w + 1, w + 1), (P.CRANK_HUB_R, w + 1)],
-    )
-    c = c.cut(rec.cut(cyl_x(P.CRANK_ARM_X[1] - 1.1, P.CRANK_ARM_X[1] + 0.2, r, 0, 4.5)))
-    for k in range(3):  # gear screws, M3 thread-forming, PCD 22
-        a = math.radians(30 + 120 * k)
-        c = c.cut(
-            cyl_x(
-                P.CRANK_ARM_X[0] - 0.1,
-                P.CRANK_ARM_X[0] + 6.0,
-                11 * math.cos(a),
-                11 * math.sin(a),
-                1.25,
-            )
-        )
-    return c
-
-
-def crank_place(shape, side: int, phi: float, za: float):
-    s = rot(shape, (1, 0, 0), phi)
-    s = s.translate(V(0, P.DRIVE["yA"][0 if side > 0 else 1], za))
-    return s if side > 0 else mirror_x(s)
-
-
-def make_gear(teeth: int, x0: float, x1: float, centre, side: int, module: float = P.G2_MODULE):
-    ro = module * (teeth + 2) / 2
-    g = cyl_x(x0, x1, centre[0], centre[1], ro)
-    return g if side > 0 else mirror_x(g)
-
-
-def make_rod_end(c, axis, u):
-    """Rod end head (eye along `axis`, centre c) with its neck toward +u."""
-    c, axis, u = np.asarray(c), np.asarray(axis), np.asarray(u)
-    hw = P.ROD_END["head_w"] / 2
-    head = cyl(c - axis * hw, c + axis * hw, P.ROD_END["head_d"] / 2)
-    head = head.cut(cyl(c - axis * (hw + 1), c + axis * (hw + 1), P.ROD_END["ball_d"] / 2 - 1.2))
-    neck = cyl(c + u * (P.ROD_END["head_d"] / 2 - 1.0), c + u * 12.0, 2.5)
-    return head.fuse(neck)
-
-
-def make_rod(cpt, bpt):
-    """Standoff + jam nuts between two rod-end necks (forearm frame)."""
-    cpt, bpt = np.asarray(cpt), np.asarray(bpt)
-    u = (bpt - cpt) / np.linalg.norm(bpt - cpt)
-    a = cpt + u * (12.0 + P.JAM_NUT[1])
-    b = bpt - u * (12.0 + P.JAM_NUT[1])
-    body = cyl(a, b, ROD_R)
-    nuts = [
-        cyl(cpt + u * 12.0, a, P.JAM_NUT[0] / math.sqrt(3)),
-        cyl(b, bpt - u * 12.0, P.JAM_NUT[0] / math.sqrt(3)),
-    ]
-    return fuse(body, *nuts)
+def strand_legs(flex: float, dev: float, trim_palm: float = 4.5, trim_stop: float = 0.5):
+    """name -> thin cylinder for each of the 8 legs, posed; trimmed near the dowel (it runs in the fork gap there)
+    and just above the stop."""
+    rp = K.r_palm(flex, dev)
+    out = {}
+    for c in K.CORNERS:
+        tag = f"{'R' if c[0] > 0 else 'L'}{'B' if c[1] > 0 else 'F'}"
+        for leg, (p, s) in zip(("live", "dead"), K.legs(c)):
+            a = rp @ p
+            u = (s - a) / np.linalg.norm(s - a)
+            a1 = a + u * trim_palm
+            s1 = s - u * (trim_stop / max(1e-6, -u[2]))
+            out[f"strand_{tag}_{leg}"] = cyl(a1, s1, P.WRIST_STRAND_D / 2)
+    return out
 
 
 # =====================================================================================================
@@ -824,122 +579,93 @@ class Builder:
         self.palm = load_palm()
         self.ring = make_ring()
         if self.palm is not None:  # notch the ring where the palm heel passes near the flex stops
-            clip = self.palm.intersect(box(-17, 17, -30, 30, -12, 24))
-            for a in np.arange(38.0, P.FLEX_STOP[1] + 3.01, 1.0):
+            clip = self.palm.intersect(box(-20, 20, -30, 30, -12, 24))
+            for a in np.arange(36.0, P.FLEX_STOP[1] + 3.01, 1.0):
                 for sg in (-1, 1):
                     self.ring = self.ring.cut(rot(clip, (1, 0, 0), sg * a))
             self.ring = self.ring.clean()
-        fat = make_ring(P.KEEPOUT_MARGIN)
-        lo, hi = P.FLEX_STOP
-        angs = np.arange(lo, hi + 1e-6, P.SWEEP_STEP)
-        self.ring_sweep_palm = fuse(*[rot(fat, (1, 0, 0), -a) for a in angs])
-        lo, hi = P.DEV_STOP
-        angs = np.arange(lo, hi + 1e-6, P.SWEEP_STEP)
-        self.ring_sweep_fore = fuse(*[rot(fat, (0, 1, 0), a) for a in angs])
-        self.flange = make_flange(self.ring_sweep_palm)
-        for s in (-1, 1):
-            self.flange = self.flange.cut(gimbal_ear_holes(s))
+        m = P.KEEPOUT_MARGIN
+        fl = np.arange(P.FLEX_STOP[0], P.FLEX_STOP[1] + 1e-6, P.SWEEP_STEP)
+        fat_p = ring_body(m, "x")
+        self.ring_sweep_palm = fuse(*[rot(fat_p, (1, 0, 0), -a) for a in fl])
+        dv = np.arange(P.DEV_STOP[0], P.DEV_STOP[1] + 1e-6, P.SWEEP_STEP)
+        fat_f = ring_body(m, "y")
+        self.ring_sweep_fore = fuse(*[rot(fat_f, (0, 1, 0), a) for a in dv])
+        self.flange = make_flange().cut(self.ring_sweep_palm).clean()
         self.clamp = {k: v.cut(self.ring_sweep_palm) for k, v in make_clamp_plates().items()}
-        self.lugs = {1: make_lug(1, self.ring_sweep_fore), -1: make_lug(-1, self.ring_sweep_fore)}
-        self.swivel_local = make_swivel_local()
+        self.lugs = {sd: make_lug(sd).cut(self.ring_sweep_fore) for sd in (1, -1)}
+        if self.palm is not None:  # notch the dev lug tops where the palm heel passes at the flex stops
+            clip = self.palm.intersect(box(-16, 16, -32, 32, -12, 30))
+            for sd in (1, -1):
+                for f in np.arange(44.0, P.FLEX_STOP[1] + 2.01, 2.0):
+                    for d in np.linspace(P.DEV_STOP[0], P.DEV_STOP[1], 7):
+                        g = palm_pose(clip, -sd * f, d)
+                        self.lugs[sd] = self.lugs[sd].cut(g).cut(g.translate(V(0, 0, -0.5)))
+        self.lugs = {sd: v.clean() for sd, v in self.lugs.items()}
         self.frame = make_frame()
-        # pockets in the top deck under the palm gimbals at the extreme poses
-        for k in gimbal_deck_keepouts(self.flange, self.swivel_local):
+        swing = self.flange.intersect(
+            box(-40, 40, -40, 40, -40, 6.0)
+        )  # only the low part can reach the deck
+        for k in deck_keepouts(swing):
             self.frame = self.frame.cut(k)
         self.frame = self.frame.clean()
         self.front = make_front_cover()
-        self.crank_local = make_crank_local()
-        self.servo = {sd: make_servo(sd) for sd in (1, -1)}
-        self.horn = {sd: make_horn(sd) for sd in (1, -1)}
-        self.hpinion = {sd: make_horn_pinion(sd) for sd in (1, -1)}
-        self.idler = {sd: make_idler_parts(sd) for sd in (1, -1)}
-        self.sensor = {sd: make_sensor_board(sd) for sd in (1, -1)}
         self.stop_pins = ring_stop_pins()
+        self.sensor = {"flex": make_sensor("flex"), "dev": make_sensor("dev")}
         print(f"  parts built in {time.time() - t0:.0f} s")
 
     def pose(self, flex: float, dev: float, solids: str = "check"):
-        """Dict name -> shape in the forearm frame. solids='check': parts for interference; 'all': + bought parts."""
-        st = K.state(P.DRIVE, flex, dev)
-        out = {}
-        out["wrist_ring"] = ring_pose(self.ring, dev)
+        """Dict name -> shape in the forearm frame. solids='check': parts (+ strands inside the working envelope);
+        'all': + bought parts."""
+        out = {"wrist_ring": ring_pose(self.ring, dev)}
         for k, v in self.stop_pins.items():
             out[k] = ring_pose(v, dev)
         out["palm_flange"] = palm_pose(self.flange, flex, dev)
-        clamp = fuse(*self.clamp.values())
-        out["clamp_stack"] = palm_pose(clamp, flex, dev)
+        out["clamp_stack"] = palm_pose(fuse(*self.clamp.values()), flex, dev)
+        out["sensor_flex"] = palm_pose(self.sensor["flex"], flex, dev)
         out["dev_lug_B"] = self.lugs[1]
         out["dev_lug_F"] = self.lugs[-1]
+        out["sensor_dev"] = self.sensor["dev"]
         out["forearm_frame"] = self.frame
         out["front_cover"] = self.front
-        for i, (s, n) in enumerate(((1, "R"), (-1, "L"))):
-            za = P.DRIVE["zA"][i]
-            out["servo_" + n] = self.servo[s]
-            out["horn_" + n] = self.horn[s]
-            out["hpinion_" + n] = self.hpinion[s]
-            out["idler_gear_" + n], out["idler_pinion_" + n] = self.idler[s]
-            out["sensor_" + n] = self.sensor[s]
-            out["crank_" + n] = crank_place(self.crank_local, s, st["phi"][i], za)
-            out["gear_" + n] = make_gear(P.G2_GEAR_T, *P.GEAR_X, (P.DRIVE["yA"][i], za), s)
-            kp = np.linalg.inv(K.r_palm(flex, dev)) @ st["gimbal_k"][i]
-            psi = math.degrees(math.atan2(kp[2], kp[1]))  # local y -> k (mirroring only flips x)
-            out["swivel_" + n] = palm_pose(swivel_place(self.swivel_local, s, psi), flex, dev)
-            c, b, u = st["C"][i], st["B"][i], st["u"][i]
-            out["rod_" + n] = make_rod(c, b)
-            out["rodend_crank_" + n] = make_rod_end(c, np.array([1.0, 0, 0]), u)
-            out["rodend_palm_" + n] = make_rod_end(b, st["gimbal_k"][i], -u)
-            if solids == "all":
-                out["stub_" + n] = palm_pose(swivel_place(swivel_stub_local(), s, psi), flex, dev)
+        if K.in_envelope(flex, dev):
+            out.update(strand_legs(flex, dev))
         if solids == "all":
-            out.update(self.bought(flex, dev, st))
+            out.update(self.bought(flex, dev))
         return out
 
-    def bought(self, flex, dev, st):
+    def bought(self, flex, dev):
         out = {}
-        d4 = P.PIN_D / 2
+        r4, b = P.PIN_D / 2, P.BRG_684
         for s, n in ((1, "R"), (-1, "L")):
-            out["pin_flex_" + n] = palm_pose(
-                cyl_x(*sorted((s * P.X_BEARING[0], s * P.PALM_LUG_X[1])), 0, 0, d4), flex, dev
+            ox, oy = P.RING_OUT
+            out["pin_flex_" + n] = ring_pose(
+                cyl_x(*sorted((s * (ox - 4.5), s * P.PALM_LUG_X[1])), 0, 0, r4), dev
             )
-            out["pin_dev_" + n] = cyl_y(
-                *sorted((s * P.Y_BEARING[0], s * P.FORE_LUG_Y[1])), 0, 0, d4
+            out["pin_dev_" + n] = ring_pose(
+                cyl_y(*sorted((s * (oy - 4.5), s * P.FORE_LUG_Y[1])), 0, 0, r4), dev
             )
-            b6 = P.BRG_624
+            ring_b = cyl_x(
+                *sorted((s * (P.PALM_LUG_X[1] - b[2]), s * P.PALM_LUG_X[1])), 0, 0, b[1] / 2
+            )
             out["bearing_flex_" + n] = palm_pose(
-                cyl_x(*sorted((s * P.X_BEARING[0], s * P.X_BEARING[1])), 0, 0, b6[1] / 2).cut(
-                    cyl_x(-40, 40, 0, 0, b6[0] / 2)
-                ),
-                flex,
-                dev,
+                ring_b.cut(cyl_x(-40, 40, 0, 0, b[0] / 2)), flex, dev
             )
-            out["bearing_dev_" + n] = ring_pose(
-                cyl_y(*sorted((s * P.Y_BEARING[0], s * P.Y_BEARING[1])), 0, 0, b6[1] / 2).cut(
-                    cyl_y(-40, 40, 0, 0, b6[0] / 2)
-                ),
-                dev,
+            ring_d = cyl_y(
+                *sorted((s * (P.FORE_LUG_Y[1] - b[2]), s * P.FORE_LUG_Y[1])), 0, 0, b[1] / 2
             )
-            za = P.DRIVE["zA"][0 if s > 0 else 1]
-            out["axle_" + n] = cyl_x(
-                *sorted((s * P.CRANK_PIN_X[0], s * P.CRANK_PIN_X[1])),
-                P.DRIVE["yA"][0 if s > 0 else 1],
-                za,
-                P.PIN_CRANK[0] / 2,
-            )
-            yi, zi = idler_yz(s)
-            out["idler_shaft_" + n] = cyl_x(
-                *sorted((s * P.IDLER_SHAFT_X[0], s * P.IDLER_SHAFT_X[1])), yi, zi, 2.5
-            )
-            (m0, m1), _, _ = sensor_x()
-            out["magnet_" + n] = cyl_x(*sorted((s * m0, s * m1)), yi, zi, P.MAGNET[0] / 2)
-            b5 = P.BRG_685
-            out["bearing_idler_in_" + n] = cyl_x(
-                *sorted((s * (P.IDLER_BOSS_X[1] - b5[2]), s * P.IDLER_BOSS_X[1])), yi, zi, b5[1] / 2
-            )
-            out["bearing_idler_out_" + n] = cyl_x(
-                *sorted((s * P.IDLER_OUT_BRG_X[0], s * P.IDLER_OUT_BRG_X[1])),
-                yi,
-                zi,
-                P.BRG_MR105[1] / 2,
-            )
+            out["bearing_dev_" + n] = ring_d.cut(cyl_y(-40, 40, 0, 0, b[0] / 2))
+            for sy in (-1, 1):
+                dw = cyl_x(*sorted((s * P.PALM_LUG_X[0], s * P.PALM_LUG_OUT_X)), sy * P.ANCHOR_Y, P.ANCHOR_Z,
+                           P.ANCHOR_PIN_D / 2)  # fmt: skip
+                out[f"dowel_{n}{'B' if sy > 0 else 'F'}"] = palm_pose(dw, flex, dev)
+                for k in (-1, 1):
+                    xw = s * P.ANCHOR_X + k * (P.FORK_GAP / 2 + P.FORK_WASHER[1] / 2)
+                    ws = cyl_x(xw - P.FORK_WASHER[1] / 2, xw + P.FORK_WASHER[1] / 2, sy * P.ANCHOR_Y, P.ANCHOR_Z,
+                               P.FORK_WASHER[0] / 2).cut(cyl_x(-40, 40, sy * P.ANCHOR_Y, P.ANCHOR_Z, 1.6))  # fmt: skip
+                    out[f"washer_{n}{'B' if sy > 0 else 'F'}{k:+d}"] = palm_pose(ws, flex, dev)
+        out["magnet_flex"] = ring_pose(make_magnet("flex"), dev)
+        out["magnet_dev"] = ring_pose(make_magnet("dev"), dev)
         return out
 
 
@@ -980,7 +706,7 @@ def overlap(a, b) -> float:
 
 
 GROUPS = {  # rigid bodies; pairs inside one body are not checked
-    "palm": ["palm_flange", "clamp_stack", "palm_chassis"],
+    "palm": ["palm_flange", "clamp_stack", "palm_chassis", "sensor_flex"],
     "ring": [
         "wrist_ring",
         "stop_pin_flex_R",
@@ -988,26 +714,14 @@ GROUPS = {  # rigid bodies; pairs inside one body are not checked
         "stop_pin_dev_B",
         "stop_pin_dev_F",
     ],
-    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "front_cover", "sensor_R", "sensor_L"],
-    # servo + horn + horn pinion turn together (the horn pinion is bolted to the horn); idler gears on one shaft
-    "servoR": ["servo_R", "horn_R", "hpinion_R"],
-    "servoL": ["servo_L", "horn_L", "hpinion_L"],
-    "idlerR": ["idler_gear_R", "idler_pinion_R"],
-    "idlerL": ["idler_gear_L", "idler_pinion_L"],
+    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "front_cover", "sensor_dev"],
 }
-IGNORE = {  # designed contacts, listed explicitly (modelled solids touch or overlap on purpose)
-    ("crank_R", "gear_R"), ("crank_L", "gear_L"),  # gear bolted on the crank shoulder (spigot in the bore)
-    ("gear_R", "idler_pinion_R"), ("gear_L", "idler_pinion_L"),  # stage-2 mesh: tip cylinders
-    ("hpinion_R", "idler_gear_R"), ("hpinion_L", "idler_gear_L"),  # stage-1 mesh: tip cylinders
-    ("rod_R", "rodend_crank_R"), ("rod_R", "rodend_palm_R"),  # rod-end threads screwed into the standoff
-    ("rod_L", "rodend_crank_L"), ("rod_L", "rodend_palm_L"),
-}  # fmt: skip
-# Not in the check at all (they sit in holes by design): cardan pins, 624/684/685/MR105 bearings, crank axles,
-# idler shafts + magnets, swivel stubs, clamp screws. The rod-end balls are clamped between washers 0.5 mm from the crank arm / swivel cheeks,
-# so those pairs are checked like any other.
+STRAND_TOL = 0.002  # mm3: a strand is 0.4 mm thick, so any real overlap counts
 
 
 def body_of(name):
+    if name.startswith("strand_"):
+        return name
     for g, names in GROUPS.items():
         if name in names:
             return g
@@ -1019,12 +733,22 @@ def interference(parts: dict, threshold: float = 0.05):
     hits = []
     for i, a in enumerate(names):
         for b in names[i + 1 :]:
-            if body_of(a) == body_of(b) or (a, b) in IGNORE or (b, a) in IGNORE:
+            if body_of(a) == body_of(b) or (a.startswith("strand_") and b.startswith("strand_")):
                 continue
+            th = STRAND_TOL if "strand_" in a + b else threshold
             v = overlap(parts[a], parts[b])
-            if v > threshold or math.isnan(v):
-                hits.append((a, b, round(v, 2)))
+            if v > th or math.isnan(v):
+                hits.append((a, b, round(v, 3), where(parts[a], parts[b])))
     return hits
+
+
+def where(a, b):
+    """Centre of the overlap of a and b (for the report)."""
+    try:
+        c = a.intersect(b).BoundingBox().center
+        return [round(c.x, 1), round(c.y, 1), round(c.z, 1)]
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def load_palm():
@@ -1035,31 +759,23 @@ def load_palm():
     return s.moved(cq.Location(V(-P.W[0], -P.W[1], -P.W[2])))
 
 
-FUNNEL = None  # built once in check_poses
-
-
 def check_poses(bld: Builder, palm, quick: bool):
-    global FUNNEL
-    FUNNEL = funnel_solid()
+    """The rectangle grid up to the hard stops (+ the envelope's four corners); strands only inside the envelope."""
     fl = [P.FLEX_STOP[0], 0.0, P.FLEX_STOP[1]] if quick else list(P.POSE_GRID_FLEX)
     dv = [P.DEV_STOP[0], P.DEV_STOP[1]] if quick else list(P.POSE_GRID_DEV)
+    k = 2.0 ** (-1.0 / P.ENVELOPE_P)
+    poses = [(f, d) for f in fl for d in dv] + [(round(k * f, 1), round(k * d, 1)) for f in P.FLEX_STOP for d in P.DEV_STOP]
     res = {}
-    for f in fl:
-        for d in dv:
-            parts = bld.pose(f, d)
-            if palm is not None:
-                parts["palm_chassis"] = palm_pose(palm, f, d)
-            hits = interference(parts)
-            for k, v in parts.items():  # nothing may enter the sheath funnel below the comb
-                if v.BoundingBox().zmin < P.FUNNEL[0][0]:
-                    ov = overlap(FUNNEL, v)
-                    if not ov <= 0.05:  # NaN (failed boolean) counts as a hit
-                        hits.append(("sheath_funnel", k, round(ov, 2)))
-            res[f"{f:+.0f}/{d:+.0f}"] = hits
-            print(
-                f"  flex {f:+5.0f} dev {d:+5.0f}: "
-                + ("clear" if not hits else "; ".join(f"{a} x {b} = {v} mm3" for a, b, v in hits))
-            )
+    for f, d in poses:
+        parts = bld.pose(f, d)
+        if palm is not None:
+            parts["palm_chassis"] = palm_pose(palm, f, d)
+        hits = interference(parts)
+        res[f"{f:+.1f}/{d:+.1f}"] = hits
+        print(
+            f"  flex {f:+5.1f} dev {d:+5.1f}: "
+            + ("clear" if not hits else "; ".join(f"{a} x {b} = {v} mm3 at {w}" for a, b, v, w in hits))
+        )
     return res
 
 
@@ -1109,27 +825,17 @@ def sanity(bld: Builder):
 # =====================================================================================================
 # main
 # =====================================================================================================
-DENS = {"pla": 1.24, "petg": 1.27, "pacf": 1.20}
+DENS = {"petg": 1.27, "pacf": 1.20}
 PRINTED = {
     "wrist_ring": ("PA-CF (or PETG)", "flat, z up: the pin bores run along the layers"),
     "palm_flange": (
         "PA-CF (or PETG)",
-        "top face (palm side) down: lugs stand up, pin holes horizontal along layers",
+        "upside down on the lug tops: the pin and dowel holes run along the layers",
     ),
-    "dev_lug_B": (
-        "PA-CF (or PETG)",
-        "lying on its outer y face: layers in the XZ plane, pin hole vertical",
-    ),
+    "dev_lug_B": ("PA-CF (or PETG)", "lying on its outer y face: pin hole vertical"),
     "dev_lug_F": ("PA-CF (or PETG)", "as dev_lug_B"),
     "forearm_frame": ("PETG", "on its back face (y+ down): all walls vertical"),
     "front_cover": ("PETG", "flat"),
-    "crank_R": ("PA-CF", "arm face down (x+), axis vertical: bearing seats round"),
-    "crank_L": ("PA-CF", "mirror of crank_R"),
-    "swivel_R": (
-        "PA-CF",
-        "a cheek flat on the bed: the clamp screw load runs across the layers' plane",
-    ),
-    "swivel_L": ("PA-CF", "mirror of swivel_R"),
 }
 
 
@@ -1143,14 +849,15 @@ def main():
     bld = Builder()
     q0 = bld.pose(0.0, 0.0, "all")
     printed = {k: q0[k] for k in PRINTED}
-    for k, v in bld.clamp.items():
-        printed[k] = v.translate(V(0, 0, 0))
-        PRINTED.setdefault(k, ("PETG", "flat on its back (grooves up)"))
     printed["palm_flange"] = bld.flange
-    printed["swivel_R"] = swivel_place(bld.swivel_local, 1, 0.0)
-    printed["swivel_L"] = swivel_place(bld.swivel_local, -1, 0.0)
+    for k, v in bld.clamp.items():
+        printed[k] = v
+        PRINTED.setdefault(k, ("PETG", "flat on its back (grooves up)"))
     valid, masses = {}, {}
     w = V(*P.W)
+    for old in OUT.glob("*.st*"):  # the old drive's parts (cranks, gears, swivels) must not linger
+        if old.stem not in printed and old.stem != "wrist_assembly":
+            old.unlink()
     for k, s in printed.items():
         valid[k] = bool(s.isValid()) and s.Volume() > 0
         mat = PRINTED[k][0]
@@ -1160,7 +867,6 @@ def main():
         if not quick:
             cq.exporters.export(sw, str(OUT / f"{k}.stl"), tolerance=0.05, angularTolerance=0.2)
     print("  valid:", all(valid.values()), {k: v for k, v in valid.items() if not v})
-    # assembly
     asm = cq.Assembly(name="tendra_wrist")
     for k, s in q0.items():
         asm.add(s.translate(w), name=k)
@@ -1177,34 +883,29 @@ def main():
     poses = check_poses(bld, palm, quick)
     stops = check_stops(bld)
     san = sanity(bld)
-    boxes = {
-        k: v
-        for k, v in K.fixed_boxes(P.DRIVE).items()
-        if k.startswith(("servo", "pinion", "bulkhead", "lug", "idlergear", "sensor"))
-    }
-    tube_gaps = K.bundle_clearance_to_boxes(boxes)
-    print(
-        "  bundle gap to servos / bulkheads (mm):", {k: round(v, 2) for k, v in tube_gaps.items()}
-    )
-    width = 2 * P.SHELL_HALF_X
+    allp = fuse(*[v for k, v in q0.items() if not k.startswith("strand_")])
+    bb = allp.BoundingBox()
     summary = {
         "frame": "V1 world (mm); wrist centre W = " + str([round(v, 4) for v in P.W]),
         "kinematics": kin,
         "valid": valid,
         "mass_g_solid": masses,
         "mass_g_printed_total": round(sum(masses.values()), 1),
+        "wrist_size_q0": {
+            "x": round(bb.xlen, 1),
+            "y": round(bb.ylen, 1),
+            "z": [round(bb.zmin, 1), round(bb.zmax, 1)],
+        },
         "forearm_top": {
-            "width": width,
+            "width": 2 * P.SHELL_HALF_X,
             "depth": P.SHELL_Y[1] - P.SHELL_Y[0] + P.SHELL_T,  # incl. the front cover
-            "z_range": [P.FRAME_Z_BOTTOM - 0.0, 8.0],
+            "z_range": [P.FRAME_Z_BOTTOM, P.FORE_LUG_TOP],
             "top_deck_z": list(P.TOP_DECK_Z),
-            "rod_clearances_numpy": K.rod_clearances(P.DRIVE),
         },
         "interference": poses,
         "interference_clear": all(not v for v in poses.values()),
         "stops": stops,
         "sanity": san,
-        "bundle_gap_to_boxes": tube_gaps,
         "palm_chassis_checked": palm is not None,
         "print": {k: {"material": v[0], "orientation": v[1]} for k, v in PRINTED.items()},
         "seconds": round(time.time() - t0),

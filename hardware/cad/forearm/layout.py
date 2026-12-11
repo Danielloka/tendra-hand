@@ -51,8 +51,7 @@ def comb_cells() -> dict:
     out = {}
     for s in d["strands"]:
         c = np.array(s["cell"][:2]) - np.array(P.W[:2])
-        c = np.round(c / P.CELL_PITCH - 0.5) * P.CELL_PITCH + P.CELL_PITCH / 2
-        out[s["name"]] = c
+        out[s["name"]] = np.round(c, 3)  # exact cell centres (the grid may have an odd count)
     return out
 
 
@@ -243,7 +242,9 @@ ASSIGNMENT = {
     "BL3": ("middle_pip", 0), "BR3": ("thumb_cmc_flex", 0),
 }  # fmt: skip
 
-FAN_H = 80.0  # fan height (bay top -> comb): largest move 38.6 bends R 51, ~52 deg per arc (friction)
+FAN_H = 62.0  # fan height (bay top -> comb); was 80 (two R 51 arcs). 62: R 20 low arc, same 51.5 deg tilt (friction)
+FAN_R_LOW = 20.0  # bottom arc of the largest move (just above the lane plate); PTFE minimum is 15
+FAN_THETA = 51.5146  # deg, largest tilt of the largest move = the old 80 mm S: same total wrap, same friction
 
 
 def lane_strands(assign: dict = ASSIGNMENT) -> dict:
@@ -290,15 +291,38 @@ def search_assignment(sl) -> tuple[dict, float]:
     return out, worst
 
 
-def fan_profile(h: np.ndarray) -> np.ndarray:
-    """Share of the lateral move done at height fraction h (0..1): two tangent circular arcs (an S), vertical
-    at both ends. Every sheath uses it, scaled to its own lateral move, so the fan is a ribbon."""
+def fan_reference(H: float = None, r_low: float = None, theta_deg: float = None) -> np.ndarray:
+    """(lateral, height) polyline of the largest move (DMAX_REF): vertical at the lanes, arc r_low, a straight
+    piece at theta, an arc R_top back to vertical under the comb. R_top follows from the height and the move:
+    R_low + R_top = (H sin th - d cos th) / (1 - cos th). The top stays gentle (it lies inside the wrist frame,
+    between the drive parts); the turn is made low, in the transition."""
+    H = FAN_H if H is None else H
+    r1 = FAN_R_LOW if r_low is None else r_low
+    th = math.radians(FAN_THETA if theta_deg is None else theta_deg)
     d = DMAX_REF
-    R = (d * d + FAN_H * FAN_H) / (4 * d)
-    z = np.asarray(h) * FAN_H
-    lo = R - np.sqrt(np.clip(R * R - z**2, 0, None))
-    hi = d - (R - np.sqrt(np.clip(R * R - (FAN_H - z) ** 2, 0, None)))
-    return np.where(z <= FAN_H / 2, lo, hi) / d
+    s_, c = math.sin(th), math.cos(th)
+    rs = (H * s_ - d * c) / (1 - c)
+    r2 = rs - r1
+    L = (H - rs * s_) / c
+    if r2 < r1 or L < 0:
+        raise ValueError(f"fan: no S with H {H}, R_low {r1}, theta {math.degrees(th):.1f} (R_top {r2:.1f}, L {L:.1f})")
+    t = np.linspace(0, th, 40)
+    lo = np.c_[r1 * (1 - np.cos(t)), r1 * np.sin(t)]
+    x1, z1 = lo[-1]
+    u = np.linspace(0, L, 12)[1:]
+    st = np.c_[x1 + u * s_, z1 + u * c]
+    x2, z2 = (st[-1] if len(st) else lo[-1])
+    cx, cz = x2 - r2 * c, z2 + r2 * s_
+    t = np.linspace(th, 0, 60)[1:]
+    hi = np.c_[cx + r2 * np.cos(t), cz - r2 * np.sin(t)]
+    return np.vstack([lo, st, hi])
+
+
+def fan_profile(h: np.ndarray) -> np.ndarray:
+    """Share of the lateral move done at height fraction h (0..1), from fan_reference. Every sheath uses it,
+    scaled to its own lateral move, so the fan is a ribbon (no crossings: see search_assignment)."""
+    ref = fan_reference()
+    return np.interp(np.asarray(h) * FAN_H, ref[:, 1], ref[:, 0]) / DMAX_REF
 
 
 DMAX_REF = 38.6  # largest lateral move (lane -> cell) of the ASSIGNMENT; the profile's reference

@@ -1,9 +1,10 @@
-# Ratchet spool test set (forearm, 2026-12-07; v2 2026-12-10)
+# Ratchet spool test set (forearm, 2026-12-07; v2 2026-12-10; v3 2026-12-11)
 
 The forearm spool (hub + tensioner, see `hardware/cad/forearm/README.md`). It tests the fit and the
 ratchet clicks **without a servo**. **v2 (2026-12-10):** spool radius 5 mm (was 6.5) and the newest spool's details
 (like `../../v0/ratchet_spool/`): a hat on the tensioner that goes over the post top, one screw through it (no washer),
-anchor tunnels 0.9 mm under the groove floor. The ratchet is unchanged (Ø 21, 30 teeth, 12 mm hex). The test stand stands in for the HLS3606M horn. Made by
+anchor tunnels 0.9 mm under the groove floor. **v3 (2026-12-11):** the hat is taller (Ø 7.95 × 4.3, the screw head sinks
+into it): it is the journal of the spool's tip bearing (MR128ZZ in the side cover), and `tip_boss_test.stl` tests that fit. The ratchet is unchanged (Ø 21, 30 teeth, 12 mm hex). The test stand stands in for the HLS3606M horn. Made by
 `hardware/cad/forearm/print_spools.py`, and every file is already oriented for printing.
 
 | File | Qty | Orientation | What |
@@ -13,6 +14,7 @@ anchor tunnels 0.9 mm under the groove floor. The ratchet is unchanged (Ø 21, 3
 | `tensioner_pt10.stl` | 1 | hat down | pawl arms 1.0 mm (softer clicks) |
 | `tensioner_pt12.stl` | 1 | hat down | pawl arms 1.2 mm (**design value**) |
 | `tensioner_pt14.stl` | 1 | hat down | pawl arms 1.4 mm (stiffer clicks, holds more) |
+| `tip_boss_test.stl` | 1 | plate down | a 24 × 24 piece of side cover with one bearing boss (pocket Ø 12.05 for an MR128ZZ) |
 | `test_stand.stl` | 1 | flat | fake horn (boss Ø6.9, 4 printed pins Ø1.9) + Ø1.7 screw pilot + tie block with holes H (hub) and T (tensioner) |
 
 ## Print (PLA, 0.4 nozzle)
@@ -23,7 +25,8 @@ anchor tunnels 0.9 mm under the groove floor. The ratchet is unchanged (Ø 21, 3
 
 ## Test
 
-Bought parts: 1 × **M2 × 20** (or the real M2.3 × 20) pan head screw, self-tapping into the stand, **0.4 mm** braided line.
+Bought parts: 1 × **M2 × 20** (or the real M2.3 × 20) pan head screw, self-tapping into the stand, **0.4 mm** braided line,
+1 × **MR128ZZ** bearing (8 × 12 × 3.5).
 
 1. Push a hub onto the stand: its recess goes over the boss, and its 4 holes over the pins.
 2. Tie a strand through the hub's groove anchor (thread it through the small tunnel and knot it in the pocket).
@@ -40,7 +43,10 @@ Bought parts: 1 × **M2 × 20** (or the real M2.3 × 20) pan head screw, self-ta
    - Does anything rub (tensioner on the hub flange, strand on a flange edge)?
    - Is the tensioner easy to turn with the spanner?
    Try all three pawl variants.
+7. Press the MR128ZZ into the test boss (flat face down on the table, push until it stops on the shoulder). Then slide
+   the boss over the hat, as the side cover will. Check: does the bearing go in firmly (not loose, not cracking the
+   boss)? Does the hat slide in without play and the spool still turn freely? If the hat is tight, sand it lightly.
 
-Report back: which pawl variant you liked, whether the hub was loose or tight on the boss and pins, and how the
+Report back: which pawl variant you liked, how the bearing and the hat fit, whether the hub was loose or tight on the boss and pins, and how the
 tensioner turned on the post. Those numbers (`PAWL_T`, `CLEAR_TURN`, fits) then go into `params.py` before the 16
 PETG sets are printed.

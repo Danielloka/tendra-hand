@@ -8,37 +8,37 @@
   "frame_A": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 56.8
+   "vol_cm3": 58.0
   },
   "frame_B": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 56.8
+   "vol_cm3": 58.0
   },
   "plate_bottom": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 20.5
+   "vol_cm3": 21.2
   },
   "transition": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 62.6
+   "vol_cm3": 54.8
   },
   "transition_cover": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 4.4
+   "vol_cm3": 2.5
   },
   "cover_L": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 15.2
+   "vol_cm3": 18.0
   },
   "cover_R": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 15.2
+   "vol_cm3": 18.3
   }
  },
  "bay_frame": {
@@ -46,29 +46,29 @@
   "z_top": 101.8
  },
  "wrist_frame": {
-  "BAY_Z0": -261.8,
-  "forearm_bottom_z": -277.3,
-  "lane_plate_top_z": -160.0,
+  "BAY_Z0": -243.8,
+  "forearm_bottom_z": -259.3,
+  "lane_plate_top_z": -142.0,
   "interface_z": -110.0,
   "comb_z": -76.0
  },
  "section_mm": [
-  75.5,
+  77.9,
   77.2
  ],
  "layout": {
   "z_free": 98.8,
   "fan_gap": 1.84,
   "max_lateral": 38.58,
-  "fan_bend_r_min": 45.03
+  "fan_bend_r_min": 18.67
  },
  "ventilation": {
   "inlet_grille_mm2": 623,
-  "exhaust_side_covers_mm2": 1746,
+  "exhaust_side_covers_mm2": 1143,
   "exhaust_front_walls_mm2": 806,
   "lane_plate_mm2": 446,
-  "exhaust_transition_mm2": 1433,
-  "chimney_height_mm": 155.3,
+  "exhaust_transition_mm2": 641,
+  "chimney_height_mm": 137.3,
   "fan": "40 x 40 x 10 mm, M3 x 14 self-tapping (fan screw) through the fan into the bottom plate"
  },
  "assignment": {
@@ -138,7 +138,7 @@
   ]
  },
  "params": {
-  "bay_half_x": 35.75,
+  "bay_half_x": 36.95,
   "bay_half_y": 36.3,
   "columns_x": [
    21.35,
@@ -157,6 +157,10 @@
   "rod_bending_stress_stall_MPa": 180.0,
   "rod_friction_factor": 1.266,
   "ratchet_step_deg": 4.0,
+  "tip_bearing_share_ext": 0.74,
+  "tip_bearing_share_flex": 0.43,
+  "tip_bearing_load_stall_N": 86.6,
+  "shaft_moment_without_tip_stall_Nm": 1.68,
   "ratchet_step_strand_mm": 0.349
  }
 }

@@ -213,6 +213,7 @@ def tensioner(pawl_t: float | None = None) -> cq.Workplane:
     out = out.union(hat)
     out = out.cut(cyl(bore, zp0 - 1, z["post_top"]))  # bore up to the hat's roof
     out = out.cut(cyl(P.SCREW_BORE_D / 2, z["post_top"] - 1, z["hat"][1] + 1))
+    out = out.cut(cyl(P.HEAD_RECESS_D / 2, z["roof"][1], z["hat"][1] + 1))  # the screw head sinks into the hat
     out = out.cut(_anchor(sum(z["ext_groove"]) / 2, 20.0))
     out = out.cut(_tighten_arrow(z["hat"][1]))
     return out
@@ -222,6 +223,12 @@ def centre_screw() -> cq.Workplane:
     head = cyl(P.HEAD[0] / 2, P.Z["head"][0], P.Z["head"][1])
     shank = cyl(2.3 / 2, P.HLS["boss_h"] + P.HLS["spline_h"] - 4.0, P.Z["head"][0] + 0.01)
     return head.union(shank)
+
+
+def tip_bearing() -> cq.Workplane:
+    """MR128ZZ on the hat (bought part; it sits in the side cover's boss)."""
+    b = P.TIP_BEARING
+    return ring(b["d"] / 2, b["D"] / 2, *P.Z["bearing"])
 
 
 def pins() -> cq.Workplane:
@@ -260,6 +267,9 @@ def spool_checks() -> dict:
         "anchor_wall_to_hub_bore_mm": round(mid - P.ANCHOR_HOLE_D / 2 - P.SCREW_BORE_D / 2, 2),
         "anchor_wall_to_tensioner_bore_mm": round(mid - P.ANCHOR_HOLE_D / 2 - t_bore, 2),
         "anchor_chord_deg": round(2 * math.degrees(math.acos(mid / P.GROOVE_R)), 1),
+        "hat_wall_at_head_mm": round((P.HAT_D - P.HEAD_RECESS_D) / 2, 2),
+        "hat_in_bearing_mm": round(P.Z["bearing"][1] - P.Z["bearing"][0], 2),
+        "head_below_hat_top_mm": round(z["hat"][1] - z["head"][1], 2),
         "hat_inside_hex": P.HAT_D < P.HEX_AF,
         "screw_len_to_4mm_in_shaft_mm": round(head_bottom - (thread_top - 4.0), 1),
         "spool_top_mm": round(P.SPOOL_TOP, 2),
@@ -269,6 +279,7 @@ def spool_checks() -> dict:
     assert out["anchor_wall_to_tensioner_bore_mm"] >= 0.6, out
     assert out["anchor_wall_to_hub_bore_mm"] >= 0.6, out
     assert out["hat_inside_hex"], out
+    assert out["hat_wall_at_head_mm"] >= 1.5, out
     h, t = hub(), tensioner()
     zp0, zp1 = z["pawl"]
     ht = h.intersect(t)
@@ -298,7 +309,7 @@ if __name__ == "__main__":
 
     out = Path(__file__).parent / "out" / "parts"
     out.mkdir(parents=True, exist_ok=True)
-    parts = {"hls3606m": hls3606m(), **spool_parts(), "rod": rod()}
+    parts = {"hls3606m": hls3606m(), **spool_parts(), "rod": rod(), "tip_bearing": tip_bearing()}
     info = {}
     for name, wp in parts.items():
         s = wp.val()

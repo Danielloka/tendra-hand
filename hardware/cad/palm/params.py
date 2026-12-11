@@ -106,44 +106,55 @@ WRIST_HALF_GAP = 15.0  # palm base face is this far above the wrist centre (30 m
 Z_BASE = WRIST_Z + WRIST_HALF_GAP  # palm base face (sits on the wrist's palm flange)
 BASE_T = 4.0  # base plate thickness
 
-FLANGE_BOLTS = [(-19.0, -7.5), (-19.0, 7.0), (19.0, -7.5), (19.0, 7.0)]  # (dx, dy) from the wrist centre:
-# 4 x M3 x 8 from inside the palm into the inserts in the flange's two lug tops (the only solid plate under it)
+FLANGE_BOLTS = [(-23.4, -8.0), (-23.4, 8.0), (23.4, -8.0), (23.4, 8.0)]  # (dx, dy) from the wrist centre:
+# 4 x M3 x 8 from inside the palm into the inserts in the flange's two lug tops (cable wrist 2026-12-11: the lug
+# tops sit outside the ring, x +-19.4..27.4; y +-8 keeps the thumb-side keys clear of the thumb's steel guides)
 # Every screw is driven from the open back (cover off) with a 2.5 mm ball-end hex key. (tilt from +Z, azimuth
 # from +Y toward +X) in deg, found by a search that keeps the key clear of the fitted sheaths (see README).
-BOLT_ACCESS = {(-19.0, -7.5): (21.0, 40.0), (19.0, -7.5): (17.0, 10.0), (-19.0, 7.0): (0.0, 0.0), (19.0, 7.0): (20.0, -10.0)}
+BOLT_ACCESS = {(-23.4, -8.0): (17.0, 0.0), (23.4, -8.0): (17.0, 0.0), (-23.4, 8.0): (0.0, 0.0), (23.4, 8.0): (0.0, 0.0)}
 # Order: screw the empty palm on first, then fit the sheaths (some key paths pass where sheaths run later).
 BOLT_HEAD_SEAT = (6.5, 3.5)  # free cylinder (d, height) above each screw for the head and the key
 BOLT_KEY_D = 3.6  # free channel along the key (2.5 hex + play), cut wherever the chassis is in its way
 BOLT_CLEAR_D = (
     3.4  # M3 clearance; the M3 x 8 screws go in from inside into heat-set inserts in the flange
 )
-BUNDLE_WINDOW = (16.0, 16.0, 2.0)  # (x, y, corner r) opening in the base for the sheath bundle
-CLAMP_TOP_DZ = (
-    13.0  # sheath clamp top, above the wrist centre (the clamp sits in the flange opening, V2)
-)
-CELL_PITCH = 2.6  # tube pitch in the clamp: a 6 x 6 grid (15 x 15 mm with the tubes), 32 of 36 cells used
-# Bundle cells: col 0..5 along +X, row 0..5 along +Y (row 0 = palm side). Each finger's six sheaths run as a
-# flat ribbon into a 2 x 3 block of cells (named by its corner cell); the thumb guides come in from +X and take
-# the +X column plus two cells beside it, so they never pass over a finger cell. Column 4 rows 0-3 stay empty:
-# the index ribbon crosses there, high above the low thumb guides. Found by `routing.py --choose`.
-FINGER_BLOCKS = {"W-palm": (0, 0), "W-back": (0, 3), "C-palm": (2, 0), "C-back": (2, 3)}
-THUMB_CELLS = [(5, r) for r in range(6)] + [(4, 4), (4, 5)]
-SOCKETS = {k: (dx * SOCKET_PITCH[0], SOCKET_Y0 + dy * SOCKET_PITCH[1]) for k, (dx, dy) in SOCKETS.items()}
-RIBBON_DROP = {"little": 0.0, "ring": 12.0, "middle": 0.0, "index": 0.0}  # straight drop above the clamp (mm)
-BLOCK_MAP = {"little": "W-back", "ring": "W-palm", "middle": "C-palm", "index": "C-back"}
-
-# Heel keep-out (V2 report 03): palm material in the central strip must stay out of the forearm-side wrist
-# lugs at flex +-50 deg. All in wrist coordinates (dx, dy, dz from the wrist centre).
-HEEL = {
-    "x_half": 9.5,
-    "z_top": 36.0,
-    "r": 18.0,
-    "wedge_deg": 20.0,
-    "z_low": 22.0,
-    "x_half_low": 11.5,
-    "x_band": (11.5, 14.5),
-    "band_y": 3.5,
+BUNDLE_WINDOW = (24.0, 11.0, 2.0)  # (x, y, corner r) opening in the base for the 9 x 4 sheath bundle
+CLAMP_TOP_DZ = 9.5  # sheath clamp top, above the wrist centre (13 before 2026-12-11: a lower clamp lets the
+# cable wrist's ring sit closer, see ../wrist/wrist_params.py section 4)
+CELL_PITCH = 2.6  # tube pitch in the clamp
+# Clamp grid (owner, 2026-12-11: a flat bundle for a slimmer wrist; was 6 x 6): 9 cols along X x 4 rows along Y
+# (row 0 = palm side), 36 cells, 32 used. A flat bundle sits closer to the flexion axis (the big motion) and lets
+# the wrist's front/back pins move in. The four fingers take 2 x 3 blocks side by side on the palm-side rows,
+# in their natural order (little at -X), as flat ribbons; the thumb takes the +X column and part of the back
+# row (its steel guides come in from +X, two per row at most, like the old layout). Found by
+# `routing.py --choose` (fingers) and `routing.py --thumb` (thumb cells, exhaustive).
+GRID_NX, GRID_NY = 9, 4
+FINGER_BLOCKS = {"L": (0, 0, "v"), "R": (2, 0, "v"), "M": (4, 0, "v"), "I": (6, 0, "v")}  # (col0, row0, shape)
+THUMB_ASSIGN = {
+    "thumb_cmc_flex_flex": (8, 2),
+    "thumb_cmc_flex_ext": (8, 3),
+    "thumb_mcp_flex_flex": (8, 1),
+    "thumb_mcp_flex_ext": (8, 0),
+    "thumb_ip_flex": (4, 3),
+    "thumb_ip_ext": (6, 3),
+    "thumb_cmc_rot_flex": (3, 3),
+    "thumb_cmc_rot_ext": (2, 3),
 }
+THUMB_CELLS = [(8, r) for r in range(4)] + [(c, 3) for c in range(8)]  # candidates for the --thumb search
+SOCKETS = {k: (dx * SOCKET_PITCH[0], SOCKET_Y0 + dy * SOCKET_PITCH[1]) for k, (dx, dy) in SOCKETS.items()}
+RIBBON_DROP = {"little": 0.0, "ring": 0.0, "middle": 0.0, "index": 0.0}  # straight drop above the clamp (mm)
+BLOCK_MAP = {"little": "L", "ring": "R", "middle": "M", "index": "I"}
+
+# Heel keep-out (cable wrist, 2026-12-11): palm material near the wrist must stay out of the parts it swings past
+# at flex +-52 deg: the ring's dev bars and bosses and the forearm's dev lugs (with the back lug's angle sensor).
+# Each zone: in |dx| < x_half and dz < z_top, remove what lies between r_in and r_out from the flex axis, except
+# a wedge of +-wedge_deg about +Z. Wrist coordinates (from the wrist centre). Numbers from ../wrist/wrist_params.py
+# (ring opening y 13.6, ring bars to r 18.7 with their top at z 2.5, forearm lugs y 18.6..23.6 up to z 6, back
+# sensor to y ~28.5).
+HEEL_ZONES = [
+    {"x_half": 9.5, "r_in": 13.1, "r_out": 29.5, "wedge_deg": 18.0, "z_top": 32.0},  # forearm dev lugs + dev bosses
+    {"x_half": 19.9, "r_in": 13.1, "r_out": 19.6, "wedge_deg": 25.0, "z_top": 22.0},  # the ring's dev bars
+]
 
 # =====================================================================================================
 # 4. Thumb (V2 concept thumb, cloud-claude/2026-11-09-v2-hand-cad/reports/02-thumb.md), placed relative to
@@ -307,7 +318,3 @@ def socket_top_z(finger: str) -> float:
 
 def socket_bottom_z(finger: str) -> float:
     return socket_top_z(finger) - SOCKET_DEPTH
-
-
-def wedge_tan() -> float:
-    return math.tan(math.radians(HEEL["wedge_deg"]))

@@ -10,13 +10,15 @@ import trimesh
 
 OUT = Path(__file__).resolve().parent / "out" / "bay"
 GROUPS = ["servos", "horns", "spools", "rods", "strands", "sheaths", "fan_sheaths", "fan",
-          "spine", "frame_A", "frame_B", "plate_bottom", "transition", "transition_cover", "cover_L", "cover_R"]  # fmt: skip
+          "spine", "frame_A", "frame_B", "plate_bottom", "transition", "transition_cover", "cover_L", "cover_R", "tip_bearings"]  # fmt: skip
 # intended contacts (press fits, seats): reported but not failures
 EXPECTED = {("horns", "servos"), ("rods", "frame_A"), ("rods", "frame_B"), ("rods", "strands"),
             ("horns", "spools"), ("spools", "strands"),
             ("servos", "spools"),  # the centre screw threaded into the servo shaft
             ("horns", "horns"),  # the set-screw pins in the horn's threaded holes
             ("spools", "spools"),  # pawl tips resting on a tooth slope (flexure preload, ~1.4 mm3 per spool)
+            ("tip_bearings", "cover_L"), ("tip_bearings", "cover_R"),  # bearings pressed into the cover bosses
+            ("tip_bearings", "spools"),  # the hat in the bearing's bore (slide fit)
             ("fan_sheaths", "sheaths")}  # each sheath continuing from the bay into the fan  # fmt: skip
 # Known, not fixed: fan_sheaths|fan_sheaths = 2 mm tubes touching lightly where the fan converges (2026-12-07).
 

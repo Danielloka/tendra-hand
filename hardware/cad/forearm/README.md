@@ -23,16 +23,16 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 
 | | Value | Why |
 |---|---|---|
-| Servos | 16 × HLS3606M (+ 2 in the wrist) | owner, 2026-12-07; stall 0.588 N·m, rated 0.147 N·m |
+| Servos | 16 × HLS3606M (+ 2 wrist servos: moving into this bay as 17/18, 2026-12-11, not integrated yet) | owner, 2026-12-07; stall 0.588 N·m, rated 0.147 N·m |
 | Spool radius | **5 mm** (strand centre; 6.5 until 2026-12-10) | owner: the newest spool design, more pull; same ratio as V1's 5 mm spool in the router/sim. Strand force **118 N at stall, 29 N rated** |
 | Torque cap | **~75 % of stall** with 0.4 mm line | keeps the knotted line at safety factor 2 (`uv run python -m tendra.tendon`) |
-| Bay section | 75.5 × 77.2 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat) | one case length + two spools wide; two columns deep |
+| Bay section | 77.9 × 77.2 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings) | one case length + two spools wide; two columns deep |
 | Bay height | 117 mm (incl. both plates) | 4 levels per side, left and right interleaved every 12.5 mm |
-| Forearm length | wrist centre → bottom plate **277 mm** (+10 with the fan) | human ~260; fan 80 + transition 50 + bay 117 + wrist frame |
-| Sheath fan | 80 mm tall, bend radius ≥ 45 (min rule 15), ≤ 52° per arc | low Bowden friction |
+| Forearm length | wrist centre → bottom plate **259 mm** (+10 with the fan; was 277) | human ~260; fan 62 + transition 35 + bay 117 + wrist frame |
+| Sheath fan | 62 mm tall (was 80): R 20 arc low, straight, R ≈ 45 arc high; ≤ 51.5° tilt | same total wrap (friction) as the old 80 mm S; the gentle top stays inside the wrist's funnel |
 | Ratchet | 30 teeth × 3 staggered pawls = 4° steps = 0.35 mm of strand | fine re-tensioning |
 | Turning rods | 32 × 2 mm aluminium, 6 mm long, 90° wrap | owner, 2026-12-10: simpler than 32 bearings. ~27 % extra pull on the spool side (μ ≈ 0.15, estimate) |
-| Ventilation | intake ~620 mm² (bottom grille), exhaust ~4400 mm² (high), 155 mm chimney | passive for idle/light use, 40 mm fan for long hard grips (see below) |
+| Ventilation | intake ~620 mm² (bottom grille), exhaust ~3800 mm² (high; side covers 1143 around the bearing bosses), 155 mm chimney | passive for idle/light use, 40 mm fan for long hard grips (see below) |
 
 ## How it works (for a learner)
 
@@ -49,14 +49,21 @@ tensioner is in reach.
    30 saw teeth inside;
 3. the **tensioner** (printed): it turns on the hub's post, holds the second strand groove, and has 3 spiral
    **flexure pawls** that click into the cup's teeth (each pawl offset by 1/3 tooth, so there is a click every 4°).
-   On top of its 12 mm hex sits a small **hat** that goes over the top of the post;
+   On top of its 12 mm hex sits a **hat** (Ø 8, 4.3 tall) that goes over the top of the post;
 4. one long M2.3 screw goes through the hat's roof and the post into the servo shaft. No washer: the hat's roof
-   rests on the post top. Screw snug = the hub is clamped to the horn and the tensioner is locked by friction.
+   rests on the post top, and the screw head sinks into the hat. Screw snug = the hub is clamped to the horn and
+   the tensioner is locked by friction;
+5. the **tip bearing** (owner, 2026-12-11): an MR128ZZ (8 × 12 × 3.5) pressed into a boss on the inside of the
+   side cover. When the cover goes on, each bearing slides over its hat, so the spool is held at **both ends**
+   (servo shaft + cover) instead of hanging off the servo shaft. Without it, the extensor's pull 14.3 mm out bends
+   the HLS output shaft with up to 1.7 N·m at full stall; now the tip bearing takes ~74 % of the extensor's
+   pull (~43 % of the flexor's) and the shaft barely bends. The strands pull across the shaft, so the load
+   lies in the cover's own plane, where a 2 mm plate is stiff. The hats locate the cover; 6 × M2.5 clamp it.
 Both strands are tied in **anchor tunnels** that run 0.9 mm under the groove floor (the first test print's
-tunnels ran at the surface and their skin broke). To re-tension: loosen the screw a quarter turn (the hub stays
-on its pins), turn the hex the way of the arrow on the hat with a 12 mm socket (it goes over the hat and the
+tunnels ran at the surface and their skin broke). To re-tension: take the side cover off (the bearings stay in
+it), loosen the screw a quarter turn (the hub stays on its pins), turn the hex the way of the arrow on the hat with a 12 mm socket (it goes over the hat and the
 screw head) or spanner, and tighten the screw again. The pawls stop it from turning back. So each joint's tendon
-loop is tightened in 0.35 mm steps without opening anything. The ratchet stays as big as before (Ø 21, 30
+loop is tightened in 0.35 mm steps without taking the spool apart. The ratchet stays as big as before (Ø 21, 30
 teeth) although the groove shrank: at stall the HLS puts ~68 N on one pawl tip. The servo turns hub and
 tensioner together; one strand winds on while the other winds off (an antagonistic pair).
 
@@ -69,7 +76,9 @@ the firmware calibrates each joint's direction anyway.
 **Strands never touch.** Each strand runs straight from its spool toward its column's front (+Y for A, −Y
 for B), slides 90° over a fixed **2 mm aluminium rod** (6 mm long, pressed into the ladder walls on both sides of
 its 2.4 mm lane slot) and enters its sheath right above it. The sheath sits on a 1.5 mm shoulder in a **stop
-shelf** (Ø1.1 strand hole below, Ø2.0 seat above). Every strand has its own lane: an x column (one slot per groove)
+shelf** (Ø1.1 strand hole below, Ø2.0 seat above, **6 mm deep** since 2026-12-11 so the tube is held firmly; the two
+highest shelves meet the lane plate and hold 2 mm). On top, every tube is guided **6 mm** too: the 3 mm lane plate
+plus a 3 mm pad over each group of 4 holes (snug Ø2.1, each hole along its own tube's path). Every strand has its own lane: an x column (one slot per groove)
 and a y row (lower levels further out, so lower sheaths pass outside the upper rods). The rod holes go through
 all three walls of a ladder, so every rod is pushed in from outside (side cover off) with a 2 mm pin punch.
 
@@ -97,7 +106,9 @@ whole bay instead of straight back out. Slots are 2 mm wide (fingers and screws 
   (elbow) is attached later.
 
 **The fan is a ribbon.** Above the bay, the 32 sheaths must squeeze from ~72 × 70 mm into the wrist comb (6 × 6
-grid, pitch 2.6). `layout.py` gives every sheath **the same S-profile**, scaled to its own sideways move, so at
+grid, pitch 2.6). `layout.py` gives every sheath **the same S-profile** (since 2026-12-11: an R 20 arc just above the lane plate, a straight
+piece at 51.5°, then a gentle R ≈ 45 arc up to the comb; the old two R 51 arcs needed 80 mm, this needs 62 with the
+same total bend, so the same friction), scaled to its own sideways move, so at
 every height each sheath has done the same share of its move. Then two sheaths can only meet if their straight
 plan-view paths do, and the joint ↔ slot assignment is chosen (full search, 8! orders × 2⁸ flips per column) to
 keep those paths apart: no sheath crosses another; the closest pair passes at 1.84 mm centre to centre, so the
@@ -114,7 +125,7 @@ Printed (PETG or PA-CF; screws are self-tapping into the print unless noted):
 | `plate_bottom` | closes the bay at the bottom: intake grille, 40 mm fan mount, fan cable slot (4 mm thick) | 7 × M2.5 × 10 (the centre one counterbored) |
 | `transition` | lane plate (floor, one hole per sheath, exhaust slots) + slotted shell around the fan + flange to the wrist | 7 × M2.5 down into the frames, 4 × M3 up into the wrist's inserts |
 | `transition_cover` | closes the front window used to reach those screws | fixing not modelled yet |
-| `cover_L`, `cover_R` | spool access covers with exhaust slots at the top | 4 × M2.5 each, into the front walls' ends |
+| `cover_L`, `cover_R` | spool access covers with exhaust slots at the top, 8 bearing bosses each (the spools' tip support) | 6 × M2.5 each, into the front walls' ends; 8 × MR128ZZ pressed in |
 
 Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2.3 × 20 (verify length: 19 mm gives 4 mm in the shaft),
 32 × 2 mm aluminium rod × 6 mm (~20 cm of rod), PTFE tube 1 × 2 mm, M2/M2.5/M3 screws. Later: a 40 × 40 × 10 mm

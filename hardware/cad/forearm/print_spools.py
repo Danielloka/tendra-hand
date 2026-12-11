@@ -1,11 +1,13 @@
 """Print files for the ratchet spool test set (2026-12-07; v2 2026-12-10: spool r 5 and the hat + one screw of the
-newest spool).
+newest spool; v3 2026-12-11: the hat is the journal of a tip bearing, + a test boss).
 
 Writes oriented STLs and one Bambu-ready 3MF plate to `hardware/print/forearm/spool_test/`:
 
 - `hub.stl`: printed plate-down (as it sits on the horn), x2.
 - `tensioner_pt10/12/14.stl`: printed hat-down, pawls on top (flexures in the layer plane = strongest).
   Pawl arm 1.0 / 1.2 (design) / 1.4 mm: pick the one with the best clicks.
+- `tip_boss_test.stl` (2026-12-11): a piece of side cover with one bearing boss. Press an MR128ZZ in, then slide
+  it over the tensioner's hat on the stand: the hat must slide in without play, the spool must turn freely.
 - `test_stand.stl`: stands in for the servo + horn (no servo yet): the horn's hub boss, 4 printed drive pins
   where the M2 set screws go, a pilot for the centre screw (M2 or M2.3 x 20 self-tapping, through the
   tensioner's hat), and a tie block 40 mm away with one hole per strand. Hub on the pins, tensioner on the post,
@@ -69,6 +71,16 @@ def test_stand() -> cq.Workplane:
     return out
 
 
+def tip_boss_test() -> cq.Workplane:
+    """A 24 x 24 piece of side cover with one bearing boss (servo frame, the boss pointing down at the hat)."""
+    z0, z1 = P.BOSS_Z[0], P.BOSS_Z[1] + 2.0  # boss bottom -> outside of the 2 mm cover
+    plate = S.box(-12, 12, -12, 12, P.BOSS_Z[1], z1).edges("|Z").fillet(2)
+    boss = S.cyl(P.BOSS_D / 2, z0, P.BOSS_Z[1] + 0.01).faces("<Z").edges().chamfer(0.5)
+    out = plate.union(boss)
+    out = out.cut(S.cyl(P.BEAR_POCKET_D / 2, z0 - 1, P.Z["bearing"][1]))
+    return out.cut(S.cyl(P.SHOULDER_HOLE_D / 2, P.Z["bearing"][1] - 1, z1 + 1))
+
+
 def on_bed(wp: cq.Workplane, flip: bool) -> cq.Workplane:
     """Rotate (flip about X if asked) and drop onto z = 0, centred in x/y."""
     if flip:
@@ -81,7 +93,7 @@ def main() -> None:
     import trimesh
 
     OUT.mkdir(parents=True, exist_ok=True)
-    parts = {"hub": (S.hub(), False), "test_stand": (test_stand(), False)}
+    parts = {"hub": (S.hub(), False), "test_stand": (test_stand(), False), "tip_boss_test": (tip_boss_test(), True)}
     for name, t in PAWL_VARIANTS.items():
         parts[name] = (S.tensioner(pawl_t=t), True)  # hat down
 
@@ -108,6 +120,7 @@ def main() -> None:
         ("tensioner_pt12", (-6, 6)),
         ("tensioner_pt14", (18, 6)),
         ("test_stand", (0, -30)),
+        ("tip_boss_test", (42, 30)),
     ]
     scene = trimesh.Scene()
     for i, (name, (x, y)) in enumerate(layout):

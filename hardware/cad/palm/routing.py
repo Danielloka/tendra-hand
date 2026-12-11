@@ -7,7 +7,7 @@ the 6 that come down the cmc_rot axis run in bent steel guide tubes (R 5) from u
 cells; the two cmc_rot strands leave the base's drum on the back side, roll over an idler each inside the
 thenar block and go on as PTFE sheaths, like the fingers.
 
-Run: uv run python hardware/cad/palm/routing.py   (--choose / --drops search the block layout)
+Run: uv run python hardware/cad/palm/routing.py   (--choose searches the finger blocks, --thumb the thumb cells)
 Writes out/routes.json and prints the checks.
 """
 
@@ -258,41 +258,53 @@ def key_length(dx, dy) -> float:
 
 
 def cell_xy(col: int, row: int) -> np.ndarray:
-    """Clamp cell centre: a 6 x 6 grid under the wrist centre (col along X, row along Y from the palm)."""
+    """Clamp cell centre: a GRID_NX x GRID_NY grid under the wrist centre (col along X, row along Y from the palm)."""
     z = P.WRIST_Z + P.CLAMP_TOP_DZ
-    return np.array((P.WRIST_X + (col - 2.5) * P.CELL_PITCH, P.WRIST_Y + (row - 2.5) * P.CELL_PITCH, z))
+    nx, ny = P.GRID_NX, P.GRID_NY
+    return np.array((P.WRIST_X + (col - (nx - 1) / 2) * P.CELL_PITCH, P.WRIST_Y + (row - (ny - 1) / 2) * P.CELL_PITCH, z))
 
 
 def cells() -> np.ndarray:
-    return np.array([cell_xy(c, r) for c in range(6) for r in range(6)])
+    return np.array([cell_xy(c, r) for c in range(P.GRID_NX) for r in range(P.GRID_NY)])
 
 
-# The bundle is six 2 x 3 blocks (cols 0-1 W, 2-3 C, 4-5 E; rows 0-2 palm side, 3-5 back side).
+# Finger blocks: name -> (col0, row0, shape). Shape "v" = 2 cols x 3 rows (the socket grid as it is, a flat
+# ribbon); shape "h" = 3 cols x 2 rows (the ribbon turns a quarter turn on its way down; `turn` picks how).
 BLOCKS = P.FINGER_BLOCKS
 
 
-def finger_cells(finger: str, block: str) -> dict[str, np.ndarray]:
-    """A finger's 2 x 3 socket grid onto a 2 x 3 block of cells, same orientation (a flat ribbon)."""
-    c0, r0 = BLOCKS[block]
+def block_cells(block) -> list[tuple[int, int]]:
+    c0, r0, shape = block[:3]
+    if shape == "v":
+        return [(c0 + i, r0 + j) for i in range(2) for j in range(3)]
+    if shape == "l":
+        return [(c0 + i, r0) for i in range(6)]
+    return [(c0 + i, r0 + j) for i in range(3) for j in range(2)]
+
+
+def finger_cells(finger: str, block, turn: int | None = None) -> dict[str, np.ndarray]:
+    """A finger's 2 x 3 socket grid onto its block of cells. "v": same orientation (a flat ribbon). "h": the
+    socket's row index (along Y) becomes the column (along X), and dx (the socket column) becomes the row;
+    `turn` (0..3) flips either of them, so the twist can go the gentle way."""
+    if isinstance(block, str):
+        block = BLOCKS[block]
+    c0, r0, shape = block[:3]
+    if turn is None:
+        turn = block[3] if len(block) > 3 else 0
     ys = sorted({y for _, y in P.SOCKETS.values()})
     out = {}
     for (j, side), (dx, y) in P.SOCKETS.items():
-        out[f"{finger}_{j}_{side}"] = cell_xy(c0 + (0 if dx < 0 else 1), r0 + ys.index(y))
+        i_x, i_y = (0 if dx < 0 else 1), ys.index(y)
+        if shape == "v":
+            col, row = c0 + i_x, r0 + i_y
+        elif shape == "l":  # one row of six: the socket pairs side by side, `turn` 1 reverses their order
+            k = (2 - i_y if turn & 1 else i_y) * 2 + (1 - i_x if turn & 2 else i_x)
+            col, row = c0 + k, r0
+        else:
+            col = c0 + (2 - i_y if turn & 1 else i_y)
+            row = r0 + (1 - i_x if turn & 2 else i_x)
+        out[f"{finger}_{j}_{side}"] = cell_xy(col, row)
     return out
-
-
-def assign(starts: dict[str, np.ndarray], free: list[np.ndarray]) -> dict[str, np.ndarray]:
-    """Thumb strands onto the free cells: minimum total plan distance (all permutations; 8! is small), so
-    their plan-view paths don't cross."""
-    import itertools
-
-    names = list(starts)
-    xy = np.array([starts[n][:2] for n in names])
-    cl = np.array(free)
-    cost = np.linalg.norm(xy[:, None, :] - cl[None, :, :2], axis=-1)
-    perms = np.array(list(itertools.permutations(range(len(cl)), len(names))))
-    best = perms[np.argmin(cost[np.arange(len(names)), perms].sum(axis=1))]
-    return {names[i]: cl[j] for i, j in enumerate(best)}
 
 
 # --- routing ---------------------------------------------------------------------------------------
@@ -357,12 +369,12 @@ def route_guide(name, p0, d0, cell) -> Bend:
     return Bend(name, "steel", p0, d0, cell, DOWN, P.R_GUIDE, P.R_GUIDE, lead=P.GUIDE_LEAD).solve()
 
 
-def route_finger(f: str, block: str, drop: float | None = None) -> dict[str, Bend]:
+def route_finger(f: str, block, drop: float | None = None, turn: int | None = None) -> dict[str, Bend]:
     """A finger's six sheaths as a ribbon: parallel offset curves of one centreline S. A tube offset by
     delta along the bend direction gets radius R - delta on the first arc and R + delta on the second."""
     fs = finger_starts()
     drop = P.RIBBON_DROP.get(f, 0.0) if drop is None else drop
-    cell = {n: c + (0, 0, drop) for n, c in finger_cells(f, block).items()}
+    cell = {n: c + (0, 0, drop) for n, c in finger_cells(f, block, turn).items()}
     names = [n for n in fs if n.startswith(f + "_")]
     c0 = np.mean([fs[n] for n in names], axis=0)
     c1 = np.mean([cell[n] for n in names], axis=0)
@@ -371,10 +383,11 @@ def route_finger(f: str, block: str, drop: float | None = None) -> dict[str, Ben
     hv = dv / d if d > 1e-9 else np.array((1.0, 0.0))
     deltas = {n: float(np.dot(fs[n][:2] - c0[:2], hv)) for n in names}
     r = ribbon_radius(d, h)
+    shape = (BLOCKS[block] if isinstance(block, str) else block)[2]
     out = {}
     for n in names:
         b = s_curve(n, fs[n], cell[n], r - deltas[n], r + deltas[n])
-        if min(b.r1, b.r2) < P.R_MIN_PTFE - 1e-6 or not b.ok:
+        if shape in ("h", "l") or min(b.r1, b.r2) < P.R_MIN_PTFE - 1e-6 or not b.ok:
             # the socket grid (SOCKET_PITCH) is wider than the clamp grid (CELL_PITCH), so a tight ribbon can't
             # keep R -+ delta above the minimum: this tube takes its own S with equal arcs, as large as fits
             # (its neighbours stay nearly parallel; clearances are checked afterwards)
@@ -387,45 +400,56 @@ def route_finger(f: str, block: str, drop: float | None = None) -> dict[str, Ben
     return out
 
 
-def route_thumb(used: list[np.ndarray], others: dict[str, Bend] | None = None) -> dict[str, Bend]:
-    """Thumb guides onto the free cells: start from the minimum-distance matching, then swap cells while
-    that improves the worst tube clearance (to the other guides and to the finger sheaths)."""
+def route_thumb(used: list[np.ndarray] | None = None, others: dict[str, Bend] | None = None) -> dict[str, Bend]:
+    """Thumb guides onto their cells (params.THUMB_ASSIGN, found by choose_thumb)."""
     ts = thumb_starts()
-    free = [cell_xy(c, r) for c, r in P.THUMB_CELLS]
-    cell = assign({n: p for n, (p, _) in ts.items()}, free)
-    names = list(ts)
-    spare = [c for c in free if not any(np.allclose(c, v) for v in cell.values())]
+    return {n: route_guide(n, ts[n][0], ts[n][1], cell_xy(*P.THUMB_ASSIGN[n])) for n in ts}
 
-    def build(cm):
-        return {n: route_guide(n, ts[n][0], ts[n][1], cm[n]) for n in names}
 
-    def score(rt):
-        allr = dict(others or {})
-        allr.update(rt)
-        if not all(b.ok for b in rt.values()):
-            return -99.0
-        rows = [r for r in clearances(allr) if r[1] in rt or r[2] in rt]
-        return rows[0][0] if rows else 9.0
+def choose_thumb(fingers: dict[str, Bend]) -> tuple[float, dict]:
+    """Exhaustive search (branch and bound) over the thumb strands' cells among params.THUMB_CELLS: maximise the
+    worst wall gap to each other and to the finger sheaths. A PTFE run that turns back upward (a bend > 90 deg)
+    is not allowed."""
+    ts = thumb_starts()
+    names = sorted(ts, key=lambda n: "cmc_rot" in n)
+    cand = list(P.THUMB_CELLS)
+    G = {(n, c): route_guide(n, ts[n][0], ts[n][1], cell_xy(*c)) for n in names for c in cand}
+    fg = {}
+    for k, g in G.items():
+        bad = not g.ok or (g.kind == "ptfe" and max(g.a1, g.a2) > np.pi / 2 + 1e-6)
+        rows = [(-99.0,)] if bad else [r for r in clearances({**fingers, k[0]: g}) if k[0] in (r[1], r[2])]
+        fg[k] = rows[0][0] if rows else 9.0
+    pc: dict = {}
+    best: list = [-99.0, None]
 
-    best = build(cell)
-    best_s = score(best)
-    improved = True
-    while improved:
-        improved = False
-        options = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]] + [(a, k) for a in names for k in range(len(spare))]
-        for a, b in options:
-            cm = dict(cell)
-            if isinstance(b, str):
-                cm[a], cm[b] = cell[b], cell[a]
-            else:
-                cm[a] = spare[b]
-            rt = build(cm)
-            sc = score(rt)
-            if sc > best_s + 1e-3:
-                if not isinstance(b, str):
-                    spare[b] = cell[a]
-                cell, best, best_s, improved = cm, rt, sc, True
-    return best
+    def dfs(i, used, assign, worst):
+        if worst <= best[0]:
+            return
+        if i == len(names):
+            best[0], best[1] = worst, dict(assign)
+            return
+        n = names[i]
+        opts = []
+        for c in cand:
+            if c in used:
+                continue
+            w = min(worst, fg[(n, c)])
+            for m, cm in assign.items():
+                key = (n, c, m, cm)
+                if key not in pc:
+                    rows = clearances({n: G[(n, c)], m: G[(m, cm)]})
+                    pc[key] = rows[0][0] if rows else 9.0
+                w = min(w, pc[key])
+                if w <= best[0]:
+                    break
+            opts.append((w, c))
+        for w, c in sorted(opts, reverse=True):
+            assign[n] = c
+            dfs(i + 1, used | {c}, assign, w)
+            del assign[n]
+
+    dfs(0, frozenset(), {}, 9.0)
+    return best[0], best[1]
 
 
 def route_all(block_map: dict[str, str] | None = None) -> dict[str, Bend]:
@@ -433,12 +457,12 @@ def route_all(block_map: dict[str, str] | None = None) -> dict[str, Bend]:
     out = {}
     for f in P.FINGERS:
         out.update(route_finger(f, block_map[f]))
-    out.update(route_thumb([b.p1 for b in out.values()], dict(out)))
+    out.update(route_thumb())
     return out
 
 
 def choose_layout():
-    """Try every way of giving four of the six blocks to the fingers; print the best by tube clearance."""
+    """Try every way of giving the finger blocks to the fingers; print the best by tube clearance."""
     import itertools
 
     cache = {(f, b): route_finger(f, b) for f in P.FINGERS for b in BLOCKS}
@@ -573,32 +597,16 @@ def to_json(routes: dict[str, Bend]) -> dict:
     return data
 
 
-def choose_drops(block_maps):
-    import itertools
-
-    best = []
-    for bm in block_maps:
-        cache = {(f, d): route_finger(f, bm[f], d) for f in P.FINGERS for d in (0.0, 6.0, 12.0)}
-        for drops in itertools.product((0.0, 6.0, 12.0), repeat=4):
-            routes = {}
-            for f, d in zip(P.FINGERS, drops):
-                routes.update(cache[(f, d)])
-            if not all(b.ok for b in routes.values()):
-                continue
-            rows = clearances(routes)
-            best.append((rows[0][0], bm, dict(zip(P.FINGERS, drops))))
-    best.sort(key=lambda r: -r[0])
-    for w, bm, dr in best[:6]:
-        print(f"worst {w:5.2f}  {bm}  drops {dr}")
-
-
 def main():
-    if "--drops" in sys.argv:
-        choose_drops([{"index": "C-back", "middle": "C-palm", "ring": "W-palm", "little": "W-back"},
-                      {"index": "C-palm", "middle": "C-back", "ring": "W-palm", "little": "W-back"}])
-        return
     if "--choose" in sys.argv:
         choose_layout()
+        return
+    if "--thumb" in sys.argv:
+        fingers = {}
+        for f in P.FINGERS:
+            fingers.update(route_finger(f, P.BLOCK_MAP[f]))
+        w, a = choose_thumb(fingers)
+        print(f"best worst gap {w:.2f}:", a)
         return
     routes = route_all()
     OUT.mkdir(exist_ok=True)

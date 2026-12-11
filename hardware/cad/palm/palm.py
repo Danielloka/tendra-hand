@@ -210,60 +210,23 @@ def W(dx, dy, dz):
 
 
 def heel_tools():
-    """Keep-out of V2 report 03: the palm must not hit the forearm-side wrist lugs at flex +-50 deg."""
-    H = P.HEEL
+    """Keep-outs for the wrist parts the palm swings past (params.HEEL_ZONES): per zone, the shell between r_in and
+    r_out about the flex axis, inside |dx| < x_half and below z_top, minus a wedge of +-wedge_deg about +Z."""
     tools = []
-    # |dx| < x_half, dz < z_top: keep only r <= 18 about the flex axis, or the +-20 deg wedge about +Z
-    xh = H["x_half"]
-    zone = box(
-        P.WRIST_X - xh,
-        P.WRIST_X + xh,
-        P.WRIST_Y - 40,
-        P.WRIST_Y + 40,
-        P.WRIST_Z - 40,
-        P.WRIST_Z + H["z_top"],
-    )
-    keep = cyl(W(-xh - 1, 0, 0), (1, 0, 0), H["r"], 2 * xh + 2)
-    t = P.wedge_tan()
-    zt = H["z_top"] + 1
-    wedge = yz_prism(
-        [
-            (P.WRIST_Y, P.WRIST_Z),
-            (P.WRIST_Y + zt * t, P.WRIST_Z + zt),
-            (P.WRIST_Y - zt * t, P.WRIST_Z + zt),
-        ],
-        P.WRIST_X - xh - 1,
-        P.WRIST_X + xh + 1,
-    )
-    tools.append(zone.cut(keep).cut(wedge))
-    # |dx| < x_half_low, dz < z_low: r <= 18 only
-    xl = H["x_half_low"]
-    zone2 = box(
-        P.WRIST_X - xl,
-        P.WRIST_X + xl,
-        P.WRIST_Y - 40,
-        P.WRIST_Y + 40,
-        P.WRIST_Z - 40,
-        P.WRIST_Z + H["z_low"],
-    )
-    tools.append(zone2.cut(cyl(W(-xl - 1, 0, 0), (1, 0, 0), H["r"], 2 * xl + 2)))
-    # x_band, dz < z_low: only |dy| <= band_y
-    b0, b1 = H["x_band"]
-    for sx in (-1, 1):
-        xa, xb = sorted((P.WRIST_X + sx * b0, P.WRIST_X + sx * b1))
-        zone3 = box(xa, xb, P.WRIST_Y - 40, P.WRIST_Y + 40, P.WRIST_Z - 40, P.WRIST_Z + H["z_low"])
-        tools.append(
-            zone3.cut(
-                box(
-                    xa - 1,
-                    xb + 1,
-                    P.WRIST_Y - H["band_y"],
-                    P.WRIST_Y + H["band_y"],
-                    P.WRIST_Z - 41,
-                    P.WRIST_Z + H["z_low"] + 1,
-                )
-            )
+    for H in P.HEEL_ZONES:
+        xh, zt = H["x_half"], H["z_top"]
+        zone = box(P.WRIST_X - xh, P.WRIST_X + xh, P.WRIST_Y - 40, P.WRIST_Y + 40, P.WRIST_Z - 40, P.WRIST_Z + zt)
+        shell = cyl(W(-xh - 1, 0, 0), (1, 0, 0), H["r_out"], 2 * xh + 2).cut(
+            cyl(W(-xh - 2, 0, 0), (1, 0, 0), H["r_in"], 2 * xh + 4)
         )
+        t = math.tan(math.radians(H["wedge_deg"]))
+        h = zt + 1
+        wedge = yz_prism(
+            [(P.WRIST_Y, P.WRIST_Z), (P.WRIST_Y + h * t, P.WRIST_Z + h), (P.WRIST_Y - h * t, P.WRIST_Z + h)],
+            P.WRIST_X - xh - 1,
+            P.WRIST_X + xh + 1,
+        )
+        tools.append(zone.intersect(shell).cut(wedge))
     return tools
 
 

@@ -1,4 +1,4 @@
-"""Wrist drive and sheath-bundle rules (numpy only; the CAD checks live in hardware/cad/wrist/wrist.py)."""
+"""Wrist (cable drive) and sheath-bundle rules (numpy only; the CAD checks live in hardware/cad/wrist/wrist.py)."""
 
 from __future__ import annotations
 
@@ -25,10 +25,8 @@ def _palm_params():
 
 
 @pytest.fixture(scope="module")
-def drive():
-    s = K.drive_summary(P.DRIVE)  # 21 x 11 poses over the hard-stop range
-    assert s is not None, "the crank cannot reach some pose"
-    return s
+def cable():
+    return K.cable_summary()  # 21 x 11 poses over the hard-stop range
 
 
 def test_interface_matches_palm():
@@ -43,65 +41,103 @@ def test_interface_matches_palm():
     assert len(K.bundle_cells()) == 32
 
 
+def test_palm_bolts_on_the_lug_tops():
+    # the 4 palm screws go into inserts in the flange's lug top plates (x 19.4 .. 27.4), clear of the anchor forks
+    for bx, by in P.FLANGE_BOLTS:
+        assert P.PALM_LUG_X[0] + 2.5 <= abs(bx) <= P.PALM_LUG_OUT_X - 2.5
+        assert abs(by) + P.INSERT_M3[0] / 2 + 1.0 <= P.ANCHOR_Y - P.FORK_BOSS_R
+
+
 def test_servo_is_hls3606m_from_forearm_params():
-    # the wrist reads the servo numbers from ../forearm/params.py (one source of truth)
     fa = P.FA
     assert P.TAU_RATED == fa.HLS_RATED_NM and P.TAU_STALL == fa.HLS_STALL_NM
-    assert P.HLS is fa.HLS and P.HORN is fa.HORN
     assert P.SERVO_SPEED == pytest.approx(fa.HLS_NO_LOAD_RPM * 6.0)
 
 
-def test_torque_targets(drive):
-    # continuous at the HLS rated torque, peak at the firmware torque limit; gear efficiency included
-    assert drive["flex_cont_Nm"] >= P.TARGET_FLEX_CONT
-    assert drive["flex_peak_Nm"] >= P.TARGET_FLEX_PEAK
-    assert drive["dev_cont_Nm"] >= P.TARGET_DEV_CONT
-    assert drive["dev_peak_Nm"] >= P.TARGET_DEV_PEAK
+def test_torque_in_the_working_range():
+    w = K.work_capacity()
+    assert w["flex_cont_Nm"] >= P.TARGET_FLEX_CONT
+    assert w["flex_peak_Nm"] >= P.TARGET_FLEX_PEAK
+    assert w["dev_cont_Nm"] >= P.TARGET_DEV_CONT
+    assert w["dev_peak_Nm"] >= P.TARGET_DEV_PEAK
 
 
-def test_no_toggle_and_transmission(drive):
-    assert drive["det_sign_changes"] == 0
-    assert drive["transmission_min_deg"] >= P.MIN_TRANSMISSION_DEG
+def test_envelope():
+    k = 2.0 ** (-1.0 / P.ENVELOPE_P)
+    assert K.in_envelope(0, 0) and K.in_envelope(P.FLEX_STOP[1], 0) and K.in_envelope(0, P.DEV_STOP[0])
+    assert K.in_envelope(k * P.FLEX_STOP[1] - 0.1, k * P.DEV_STOP[0] + 0.1)
+    assert not K.in_envelope(P.FLEX_STOP[1], P.DEV_STOP[0])  # the rectangle's corner is outside
+    assert all(P.FLEX_STOP[0] <= f <= P.FLEX_STOP[1] and P.DEV_STOP[0] <= d <= P.DEV_STOP[1]
+               for f, d in K.envelope_grid())  # fmt: skip
 
 
-def test_rod_end_limits(drive):
-    assert drive["mis_crank_max_deg"] <= P.ROD_END["mis_clevis"]
+def test_torque_floor_to_the_stops(cable):
+    assert cable["flex_cont_Nm"] >= P.FULL_RANGE_FLOOR
+    assert cable["dev_cont_Nm"] >= P.FULL_RANGE_FLOOR
+    assert cable["jacobian_det_sign_changes"] == 0  # both motions stay controllable everywhere
+
+
+def test_strand_and_dowel_loads(cable):
+    # the firmware torque limit keeps the 0.4 mm line at ~2x safety (knotted ~185 N); the dowel takes both legs
+    assert cable["strand_force_limit_N"] <= 95.0
+    assert cable["dowel_force_limit_N"] == pytest.approx(2 * cable["strand_force_limit_N"])
     assert (
-        drive["servo_travel_deg"] <= P.SERVO_TRAVEL
-    )  # inside the HLS multi-turn window (+-7 turns)
+        2 * cable["dowel_force_limit_N"] <= 2 * P.C0_684
+    )  # one corner's pull shared by two 684 at most
 
 
-def test_absolute_sensor_single_turn(drive):
-    # the idler (sensor magnet) must turn < 1 rev over the whole crank range incl. the hard stops, with margin
-    assert drive["idler_travel_deg"] <= 345.0
+def test_loop_length_only_slackens(cable):
+    # the antagonistic pair never stretches (no overload from the geometry), and the slack stays small
+    lo, hi = cable["loop_change_mm"]
+    assert hi <= 0.1  # 0.06 at worst: ~2 N more tension in a 0.4 mm UHMWPE loop (E ~100 GPa, ~0.4 m)
+    assert lo >= -2.0
 
 
-def test_packaging(drive):
-    assert K.packaging_penalty(P.DRIVE, drive) == 0.0
-    gaps = K.train_gaps(P.DRIVE, drive)
-    assert min(gaps.values()) >= 0.5, sorted(gaps.items(), key=lambda kv: kv[1])[:3]
+def test_servo_travel_and_speed(cable):
+    lo, hi = cable["spool_travel_deg"]
+    assert max(-lo, hi) <= P.SERVO_TRAVEL / 2  # inside the HLS multi-turn window
+    assert cable["flex_speed_min_deg_s"] >= 60.0
+    assert cable["dev_speed_min_deg_s"] >= 30.0
 
 
-def test_gear_teeth():
-    assert P.G1_CENTRE == pytest.approx(P.G1_MODULE * (P.G1_PINION_T + P.G1_GEAR_T) / 2)
-    assert P.G2_CENTRE == pytest.approx(P.G2_MODULE * (P.G2_PINION_T + P.G2_GEAR_T) / 2)
-    assert P.GEAR_RATIO == pytest.approx(64 / 12 * 48 / 15)
-    # steel S45C, Lewis: < 100 MPa at the rated torque (fatigue), < 200 MPa at the firmware torque limit
-    assert max(K.gear_stresses(P.TAU_RATED).values()) < 100
-    assert max(K.gear_stresses(P.TAU_STALL * P.SERVO_TORQUE_LIMIT).values()) < 200
+def test_strands_enter_the_stops_straight(cable):
+    assert cable["strand_tilt_at_stop_deg"] <= 10.0  # the mouth countersink takes this
 
 
-def test_wrist_speed():
-    sp = K.speeds(P.DRIVE)
-    assert sp["flex_min_deg_s"] >= 60.0  # no load
-    assert sp["dev_min_deg_s"] >= 20.0
+def test_wrist_sheaths_below_the_stops():
+    got = sorted((round(float(K.stop(c)[0]), 2), round(float(K.stop(c)[1]), 2)) for c in K.CORNERS)
+    assert got == sorted((round(x, 2), round(y, 2)) for x, y in P.WRIST_SHEATHS)
+
+
+def test_strands_clear_the_bundle_and_ring():
+    # inside the working envelope every leg stays clear of the sheath bundle (checked on the leg's whole length)
+    for f, d in K.envelope_grid(9, 5):
+        tubes = K.bundle_tubes(f, d).reshape(-1, 3)
+        for c in K.CORNERS:
+            for leg in (0, 1):
+                p, s = K.legs(c)[leg]
+                a = K.r_palm(f, d) @ p
+                for t in np.linspace(0.0, 1.0, 30):
+                    q = s + t * (a - s)
+                    gap = np.linalg.norm(tubes - q, axis=1).min() - P.TUBE_OD / 2 - P.WRIST_STRAND_D / 2
+                    assert gap >= 1.0, (c, leg, f, d, t, gap)
+
+
+def test_strands_clear_the_ring():
+    gap, where = K.ring_clearance(K.envelope_grid(17, 9))
+    assert gap >= 0.5, where
 
 
 def test_bundle_bend_and_ring():
     b = K.bundle_summary()
     assert b["min_bend_R"] >= P.R_MIN_PTFE
-    assert b["ring_envelope_half"][0] <= P.RING_IN[0] - 0.5
-    assert b["ring_envelope_half"][1] <= P.RING_IN[1] - 0.5
+    assert b["ring_envelope_half"][0] <= P.RING_IN[0] - 0.3
+    assert b["ring_envelope_half"][1] <= P.RING_IN[1] - 0.3
+
+
+def test_clamp_pocket_swings_inside_the_ring():
+    assert K.pocket_reach() <= P.RING_IN[1] - 0.5
+    assert K.clamp_half_x() + P.CLEAR_SLIDE + P.POCKET_WALL <= P.RING_IN[0] - 0.2
 
 
 def test_rotation_order():
@@ -114,21 +150,7 @@ def test_rotation_order():
     assert (K.r_palm(0, 20) @ np.array([0, 0, 1.0]))[0] > 0  # dev + -> toward the thumb (+X)
 
 
-def test_rods_clear_fixed_parts():
-    # numpy pre-check of the rods and gimbals against the frame, servos, gears and ring (the CAD check confirms)
-    gaps = K.rod_clearances(P.DRIVE, K.grid(7, 4))
-    assert min(gaps.values()) >= 0.0, sorted(gaps.items(), key=lambda kv: kv[1])[:3]
-    assert min(K.bundle_gaps(P.DRIVE).values()) >= 0.5
-
-
-def test_sheath_funnel_free():
-    # below the comb the sheaths fan out to the hand-servo bay: nothing of the drive in the funnel, and the
-    # interface opening is at least as wide as the funnel at the frame bottom
-    s = K.drive_summary(P.DRIVE)
-    gaps = {k: v for k, v in K.train_gaps(P.DRIVE, s).items() if "funnel" in k}
-    assert gaps and min(gaps.values()) >= 1.0
-    h = K.funnel_half(P.FRAME_Z_BOTTOM)
-    assert min(P.INTERFACE_OPEN[:2]) >= h + P.FUNNEL_MARGIN
-    # the crank gears / idler pinions / crank-end rod ends stay outside |x| <= funnel
-    lowest = min(P.DRIVE["zA"]) - P.G2_MODULE * (P.G2_GEAR_T + 2) / 2
-    assert P.GEAR_X[0] >= K.funnel_half(lowest) + 1.0
+def test_strand_stops_clear_of_the_sheath_funnel():
+    h = K.funnel_half(P.FRAME_Z_BOTTOM) + P.FUNNEL_MARGIN
+    for x, _ in P.WRIST_SHEATHS:
+        assert abs(x) - P.STOP_WASHER[0] / 2 >= h

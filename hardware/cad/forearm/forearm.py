@@ -59,7 +59,8 @@ PILOT_M2 = 1.6  # M2 self-tapping pilot
 PILOT_M25 = 2.1
 PLATE_T = 3.0
 BOT_PLATE_T = 4.0  # bottom plate: grille + fan screws + a counterbored spine screw under the fan hub
-SHEATH_HOLE = P.TUBE_OD + 0.3
+TUBE_GUIDE = 6.0  # lane plate + pad: how long each tube is guided on top (owner 2026-12-11)
+SHEATH_HOLE = P.SHEATH_BORE + 0.1  # lane plate: a snug second guide for every tube (was a 2.3 clearance hole)
 
 # Ventilation (see the module docstring). Slots are 2 mm wide: fingers, screws and most debris stay out.
 VENT_W = 2.0
@@ -85,7 +86,7 @@ Z_TOP = LY.z_free(SL)  # bottom face of the lane plate
 X_SIDE = P.BAY_HALF_X  # inner face of the side covers
 COVER_T = 2.0
 CORNER_R = 4.0
-COVER_SCREW_Z = (Z_BOT + 8.0, Z_TOP - 8.0)
+COVER_SCREW_Z = (Z_BOT + 8.0, (Z_BOT + Z_TOP) / 2, Z_TOP - 8.0)  # the middle pair since the tip bearings
 
 # Placing the bay under the wrist (wrist frame = bay frame + BAY_Z0 in z). The fan starts on the lane plate
 # and ends under the wrist's comb; the transition reaches from the lane plate up to the wrist's interface plate.
@@ -95,6 +96,7 @@ Z_COMB = WP.Z_COMB - BAY_Z0  # comb top face, bay frame
 Z_IF = WP.FRAME_Z_BOTTOM - BAY_Z0  # wrist interface plate underside, bay frame
 TO_WORLD = cq.Vector(WP.W[0], WP.W[1], WP.W[2] + BAY_Z0)  # bay frame -> V1 world frame
 FLANGE_T = 4.0
+FLANGE_FLARE = 2.6  # extra half width (y) of the bundle opening at the flange underside
 WINDOW_HALF_X = 22.0
 
 
@@ -243,16 +245,17 @@ def _ladder(sx: int, sy: int) -> cq.Workplane:
             cx = abs(ln["x"])
             row = abs(ln["y"])
             z0 = ln["z_stop"]
+            z1 = min(z0 + P.STOP_T, Z_TOP)  # the top level's shelves meet the lane plate
             sh = PT.box(
                 cx - SLOT_W / 2 - 0.01,
                 cx + SLOT_W / 2 + 0.01,
                 row - 2 * P.WRAP_R - 0.5,
                 row + 1.3,
                 z0,
-                z0 + P.STOP_T,
+                z1,
             )
             shelves = sh if shelves is None else shelves.union(sh)
-            holes.append(PT.cyl(P.SHEATH_BORE / 2 + 0.05, z0 + 1.5, z0 + P.STOP_T + 0.1, cx, row))
+            holes.append(PT.cyl(P.SHEATH_BORE / 2 + 0.05, z0 + 1.5, z1 + 0.1, cx, row))
             holes.append(PT.cyl(1.1 / 2, z0 - 0.1, z0 + 1.6, cx, row))
             c = ln["rod"]
             holes.append(xcyl(ROD_HOLE_D / 2, WALL_IN[0] - 1, WALL_OUT[1] + 1, abs(c[1]), c[2]))
@@ -345,17 +348,49 @@ def fan() -> cq.Shape:
     return body.val()
 
 
+def _side_slots(sx: int) -> list[dict]:
+    return [s for s in SL if (1 if s["side"] == "R" else -1) == sx]
+
+
+def cover_vents(sx: int) -> cq.Workplane:
+    """The exhaust slots of one side cover (top part only, so a fan at the bottom can't short-circuit), kept
+    clear of the bearing bosses."""
+    x0, x1 = sorted((sx * X_SIDE, sx * (X_SIDE + COVER_T)))
+    v = None
+    for y in VENT_COVER_Y:
+        sl = slot_x(x0, x1, y, sum(VENT_Z) / 2, VENT_Z[1] - VENT_Z[0])
+        v = sl if v is None else v.union(sl)
+    for s in _side_slots(sx):
+        v = v.cut(xcyl(P.BOSS_D / 2 + 1.0, x0 - 1, x1 + 1, s["origin"][1], s["origin"][2]))
+    return v
+
+
 def side_cover(sx: int) -> cq.Workplane:
-    """Spool access: one screw-on cover per side (4 x M2.5 into the front walls' ends). Take it off to turn a
-    tensioner with a 12 mm socket."""
+    """Spool access + the spools' tip support: one screw-on cover per side (6 x M2.5 into the front walls' ends).
+    A boss per spool reaches in from the cover and holds an MR128ZZ that slides over the tensioner's hat when the
+    cover goes on (the hats locate the cover). Take it off to turn a tensioner with a 12 mm socket."""
     x0, x1 = sorted((sx * X_SIDE, sx * (X_SIDE + COVER_T)))
     c = PT.box(x0, x1, -FRONT_Y[1], FRONT_Y[1], Z_BOT, Z_TOP).edges("|X").fillet(0.8)
     for sy in (-1, 1):
         for z in COVER_SCREW_Z:
             c = c.cut(xcyl(2.8 / 2, x0 - 1, x1 + 1, sy * sum(FRONT_Y) / 2, z))
-    for y in VENT_COVER_Y:  # exhaust slots in the top part only (a fan at the bottom can't short-circuit)
-        c = c.cut(slot_x(x0 - 1, x1 + 1, y, sum(VENT_Z) / 2, VENT_Z[1] - VENT_Z[0]))
+    c = c.cut(cover_vents(sx))
+    b0, b1 = P.CASE_HALF + P.BOSS_Z[0], X_SIDE + 0.01  # boss, |x|
+    e0, e1 = P.CASE_HALF + P.Z["bearing"][0], P.CASE_HALF + P.Z["bearing"][1]  # bearing seat, |x|
+    for s in _side_slots(sx):
+        y, z = s["origin"][1], s["origin"][2]
+        boss = xcyl(P.BOSS_D / 2, min(sx * b0, sx * b1), max(sx * b0, sx * b1), y, z)
+        boss = boss.faces("<X" if sx > 0 else ">X").edges().chamfer(0.5)
+        c = c.union(boss)
+        c = c.cut(xcyl(P.BEAR_POCKET_D / 2, min(sx * (e0 - 1), sx * e1), max(sx * (e0 - 1), sx * e1), y, z))
+        c = c.cut(xcyl(P.SHOULDER_HOLE_D / 2, min(sx * e1 - sx, sx * (X_SIDE + COVER_T + 1)),
+                       max(sx * e1 - sx, sx * (X_SIDE + COVER_T + 1)), y, z))  # fmt: skip
     return c
+
+
+def tip_bearings() -> cq.Shape:
+    bb = PT.tip_bearing()
+    return cq.Compound.makeCompound([place(bb, s) for s in SL])
 
 
 def _rrect(hx0: float, hx1: float, y0: float, y1: float, r: float, z: float, n: int = 8) -> cq.Wire:
@@ -402,16 +437,37 @@ def transition() -> cq.Workplane:
         for y in TRANSITION_VENT_Y:  # through the side wall only: inside, the fan sheaths stay at |x| < 29
             x0, x1 = sorted((sx * 30.0, sx * 60.0))
             w = w.cut(slot_x(x0, x1, y, sum(TRANSITION_VENT_Z) / 2, TRANSITION_VENT_Z[1] - TRANSITION_VENT_Z[0]))
+    # bundle opening: the wrist's 36 x 36 at the top; wider at the flange underside, where the (62 mm, 2026-12-11)
+    # fan is still spreading (tube centres to |y| 17.7 at zi1): FLANGE_FLARE more in y there, tapering to the top
     ox, oy, orr = WP.INTERFACE_OPEN
     w = w.cut(cq.Workplane().add(cq.Solid.makeLoft(
-        [_rrect(-ox, ox, -oy, oy, orr, zi1 - 1), _rrect(-ox, ox, -oy, oy, orr, zt + 1)], True)))  # fmt: skip
+        [_rrect(-ox, ox, -oy - FLANGE_FLARE, oy + FLANGE_FLARE, orr, zi1 - 1),
+         _rrect(-ox, ox, -oy, oy, orr, zt + 1)], True)))  # fmt: skip
     for x, y in WP.INTERFACE_BOLTS:
         w = w.cut(PT.cyl(3.4 / 2, zi1 - 1, zt + 1, x, y))
     for x, y in _plate_screws():
         w = w.cut(PT.cyl(2.7 / 2, zb - 1, zi0 + 1, x, y))
+    # tube guides (owner 2026-12-11): 6 mm long like the shelves. The plate is 3 mm, so a 3 mm pad stands on it over
+    # each group of 4 holes; the holes through the pad follow each tube's own fan path (it bends < 0.1 mm there).
+    pad_h = TUBE_GUIDE - PLATE_T
+    for x in {round(ln["x"], 3) for s in SL for ln in s["lanes"].values()}:
+        for sy in (-1, 1):
+            y0, y1 = sorted((sy * (P.ROW0 - 2.4), sy * (P.ROW_MAX + 2.0)))
+            w = w.union(PT.box(x - 2.4, x + 2.4, y0, y1, zi0 - 0.01, zi0 + pad_h))
     for s in SL:
         for ln in s["lanes"].values():
-            w = w.cut(PT.cyl(SHEATH_HOLE / 2, zb - 1, zi0 + 1, ln["x"], ln["y"]))
+            w = w.cut(PT.cyl(SHEATH_HOLE / 2, zb - 1, zi0 + 0.01, ln["x"], ln["y"]))
+    zp = zi0 + pad_h
+    for pth in LY.fan_routes(SL, FAN_Z0, n=401).values():
+        # two chords through the pad (the tube bends R 20 right above the plate since 2026-12-11: one chord would
+        # leave it 0.08 off; two keep it within 0.02 of the snug hole's centre line)
+        zs = (pth[0][2] - 1.0, zi0 + pad_h / 2, zp + 0.5)
+        pts = [np.array([np.interp(z, pth[:, 2], pth[:, i]) for i in range(3)]) for z in zs]
+        pts[0][:2] = pth[0][:2]  # vertical in the plate
+        for a, b in zip(pts[:-1], pts[1:]):
+            d = b - a
+            w = w.cut(cq.Workplane().add(
+                cq.Solid.makeCylinder(SHEATH_HOLE / 2, float(np.linalg.norm(d)), cq.Vector(*a), cq.Vector(*(d / np.linalg.norm(d))))))  # fmt: skip
     w = w.cut(_window(0.0))
     return w
 
@@ -462,7 +518,7 @@ def ventilation(printed: dict) -> dict:
     lslot = VENT_W * (VENT_LANE[1] - VENT_LANE[0] - VENT_W) + math.pi * VENT_W**2 / 4
     out = {
         "inlet_grille_mm2": round(inlet),
-        "exhaust_side_covers_mm2": round(2 * len(VENT_COVER_Y) * slot),
+        "exhaust_side_covers_mm2": round(sum(v.Volume() for sx in (-1, 1) for v in cover_vents(sx).solids().vals()) / COVER_T),
         "exhaust_front_walls_mm2": round(4 * len(VENT_FRONT_X) * slot),
         "lane_plate_mm2": round(4 * len(VENT_FRONT_X) * lslot),
         "exhaust_transition_mm2": round(2 * len(TRANSITION_VENT_Y) * tslot),
@@ -478,6 +534,7 @@ def build() -> dict:
     g.update(servos())
     g.update(rods_and_strands())
     g["fan"] = fan()
+    g["tip_bearings"] = tip_bearings()
     g["sheaths"] = sheaths_in_bay()
     printed = {
         "spine": spine(),

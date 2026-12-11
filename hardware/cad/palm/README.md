@@ -53,9 +53,9 @@ for resin or SLS. Test with one post first: the sheath should slide in by hand a
 ## Mounting on the wrist
 
 The palm sits on the wrist's palm flange (only the two flex-lug tops of the flange are solid plate under the
-palm) with **4 × M3 × 8** through the base into heat-set inserts in the lug tops, at (±19, −7.5) and (±19, +7)
-from the wrist centre. Every screw is driven **from the open back** (cover off) with a **2.5 mm ball-end hex
-key**, leaving below the knuckle posts (directions in `BOLT_ACCESS`, tilt 0–21°). The palm keeps a free seat
+palm) with **4 × M3 × 8** through the base into heat-set inserts in the lug tops, at (±23.4, ±8) from the wrist
+centre (cable wrist, 2026-12-11; y ±8 keeps the thumb-side keys clear of the thumb's steel guides). Every screw is driven **from the open back** (cover off) with a **2.5 mm ball-end hex
+key**, leaving below the knuckle posts (directions in `BOLT_ACCESS`, tilt 0 or 17°). The palm keeps a free seat
 for each head and a channel for the key that stops where the key leaves the palm. **Order: screw the empty palm
 on first, then fit the sheaths** (some key paths cross where sheaths run). The test
 `test_wrist_screws_can_be_driven_from_the_open_back` checks every path. (A first version let one channel run on
@@ -71,10 +71,11 @@ into the ring finger's post and cut a hole in it; the channel length is now comp
    (straight – arc – straight – arc – straight). A tube offset by δ along the bend gets radius R − δ on the first
    arc and R + δ on the second, so the ribbon keeps its pitch. Each finger uses the largest radius that fits
    (index 22–27, middle 77–83, ring 18–22, little 15.1–19 mm; PTFE minimum 15).
-3. **At the wrist: a 6 × 6 bundle** (15 × 15 mm, 2.6 pitch) under the wrist centre. Each finger fills one 2 × 3
-   block (little: back-left, ring: palm-left, middle: palm-centre, index: back-centre); the thumb takes the +X
-   column and two cells beside it, so its guides never pass over a finger cell. The sheath clamp sits in the
-   wrist's palm flange (top 13 mm above the wrist centre), as in the V2 wrist.
+3. **At the wrist: a flat 9 × 4 bundle** (2.6 pitch; since 2026-12-11, for the cable wrist: flat = less sheath
+   length change in flexion). Each finger fills one 2 × 3 block in the front three rows (little, ring, middle,
+   index from −X); the thumb takes column 8 and the back row (`THUMB_ASSIGN`, exhaustive search `routing.py
+   --thumb`: no PTFE run may turn back upward; worst gap +0.18 mm). The sheath clamp sits in the wrist's palm
+   flange (top 9.5 mm above the wrist centre). The palm keeps out of the wrist's ring and dev lugs (`HEEL_ZONES`).
 4. **Thumb:** the 6 strands of the thumb's other joints come down the rotation axis (through the PTFE eyelet in
    the base) and reach their cells in bent steel guides (no room for a PTFE bend: the same finding as the V2
    study). The 2 **`cmc_rot` strands come in from the back**: each leaves the drum on the back side, runs in an

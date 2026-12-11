@@ -4,6 +4,122 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-11: Wrist: cable drive (2 servos in the bay, 2:1 tackle), flat 9 × 4 bundle, slim joint
+
+**Goal (owner):** the wrist was messy and far too big (80 × 87 mm forearm top with gears, cranks and rods); make it
+slim like 1X NEO / Optimus so the hand has room to work. Owner chose: cable drive with the 2 wrist servos moved into
+the hand-servo bay (servos 17/18), keep 2 servos, tubes through the middle, then the 2:1 tackle (option B).
+
+**Setup:** `hardware/cad/wrist/` (`wrist_params.py`, `kinematics.py`, `wrist.py` rewritten), `hardware/cad/palm/`
+(9 × 4 grid, `choose_thumb`, `HEEL_ZONES`, bolts on the lug tops), tests `test_wrist.py` (17) and
+`test_palm_routing.py` (11). The old gear drive is in git (01d5b0c); its last uncommitted state (involute teeth, re-pack) was not committed.
+
+**Result:**
+- Palm: a flat 9 × 4 sheath grid (flat = less length change in flexion). 8 × 4 could not fit the thumb's steel guides;
+  9 × 4 with the thumb in column 8 + the back row (exhaustive branch-and-bound search, PTFE runs may not turn back
+  upward): 0 clashes, 0 touches (worst gap +0.18 mm). Clamp top lowered 13 → 9.5 so the joint sits closer.
+- Drive: four diagonal strands; servo R = front-right + back-left, L = front-left + back-right (same way = flex,
+  opposite = dev). Each strand: sheath to a stop in the forearm top, up round a polished 3 mm dowel on a fork of the
+  palm flex lug, back down to a dead end (2:1 tackle). Spool r 3.5.
+- First quote (1.34 N·m flex) was too optimistic: it ignored sheath friction (~17 %) and the cos-law loss of lever
+  toward the stops (strands act like cranks). Real numbers led to the tackle: flex 1.81 / 3.98 N·m (rated / torque
+  limit 55 %) straight, ≥ 1.39 / 3.06 in ±30° / −15…+10°, speed 78°/s flex, 41°/s dev.
+- Geometry search (anchor height, stop insets for the live leg and the dead end, anchor x): the loop length change
+  doubles with the tackle; stops 4 mm in and anchors at z 0 keep it at −0.8…+0.06 mm. At the rectangle corners
+  (full flex + full dev) the palm corner swings over the bundle and the strands cut across the ring, whatever the
+  geometry. Like a human wrist, the firmware keeps the pose in a superellipse envelope (p 3, corners ±41.3° /
+  −25.4° / +17.5°); hard stops stay rectangular, printed parts are checked over the whole rectangle. With anchors
+  at x ±26: strand–ring ≥ 0.72 mm, strand–bundle ≥ 4.7 mm; worst flex torque in the envelope 0.98 / 2.16 N·m.
+- Strands leave the dowel up to ±48° front/back and ±32° sideways (palm frame): fan-shaped fork slot, flared cheeks,
+  stainless M3 washers on the dowel so a sideways strand rubs steel, not plastic.
+- A spool turns ~1.8 turns over the range, so the HLS single-turn angle can't give the pose at power-up: MT6701 +
+  magnet on the flex pin and on the dev pin.
+- Size: joint ~61 × 47 mm, forearm top 59 × 50 mm (was 80 × 87).
+- CAD check (`wrist.py`): all parts valid; all clear at all 19 poses (15 grid + 4 envelope corners), strands included; stops and sanity OK. The dev lug tops are notched where the
+  palm heel passes at the flex stops. Tests: `test_wrist.py` 17, palm 11, all `hardware/cad/tests` 97 pass.
+
+**Conclusion / next:** the wrist is now only a joint. Next: the bay gets servos 17/18 (one more level, r 3.5 hubs)
+and the four wrist sheaths from the frame bottom (x ±22, y ±9.3) to their lanes; then the firmware envelope and the
+55 % torque limit. To test on the bench: sheath and dowel friction (μ estimates), line wear on the 3 mm dowel.
+
+## 2026-12-11: Forearm: shorter sheath fan, forearm 277 → 259 mm
+
+**Goal (owner):** shrink the transition between the hand-servo bay and the wrist.
+
+**Setup:** `hardware/cad/forearm/layout.py` (`fan_reference`, `fan_profile`, `FAN_H`, `FAN_R_LOW`, `FAN_THETA`),
+rebuilt with `forearm.py`, checked with `check_bay.py`. Owner chose R 20 for the low arc (over the PTFE minimum 15).
+
+**Result:**
+- The transition is mostly the sheath fan: 80 mm, two tangent R 51 arcs. Its top 30 mm lies inside the wrist frame,
+  boxed in by the drive (funnel margin −0.5 mm), so only the lower part could change.
+- Capstan friction depends on the total angle turned, not the radius. New shared profile: R 20 arc just above the
+  lane plate, a straight piece at 51.5°, then an R ≈ 45 arc up to the comb: the same largest tilt (51.5°, so the
+  same total wrap and friction) in **62 mm**. Funnel margin unchanged (−0.5), plan-view paths unchanged, so the
+  closest pair is still 1.84 mm and the assignment stays. Bend R ≈ 20 (18.7 on the 41-point check polyline).
+- Forearm wrist centre → bottom **259 mm** (was 277; human ~260). Transition inside 28 mm tall, front window
+  44 × 24: the screws are reached with a short-arm L key (15–18 mm). All parts valid, one solid each.
+- Cost: the tendon presses harder on the tube wall in the R 20 bend (same friction, more local wear).
+- `check_bay.py`: the tubes now spread faster under the wrist, so they touched the transition flange's 36 × 36 opening
+  (0.45 mm³ × 8) and, bending right above the plate, the straight pad holes (≤ 0.02 mm³). Fixed: the flange opening
+  flares 2.6 mm wider in y at its underside (bolt wall 2.7 mm), and each pad hole is two chords along its tube.
+  Now clean except the known light tube-to-tube touches (79 mm³ total, was 94).
+
+## 2026-12-11: Wrist: real gear teeth; re-pack search says the layout is already tight
+
+**Goal (owner):** the wrist's gears looked like plain discs ("no gears, just round circles"); fix them and make the
+drive compact and working. Owner chose: keep the 17.07:1 two-stage spur train, cranks and rods; re-pack it.
+
+**Setup:** `hardware/cad/wrist/` (`wrist.py`, `wrist_params.py`); the packing search was a one-off script over
+`IDLER_PSI` / `SERVO_THETA` / `SERVO_ALPHA` per side (idler every 2°, servo every 3°, case every 15°) with the
+`kinematics.train_gaps` rules plus the real sheath bundle points (`kinematics.bundle_points`).
+
+**Result:**
+- **Teeth:** all four gears per side are now involute spur gears (20°, full depth, tip m(z/2+1+x), root
+  m(z/2−1.25+x), radial flank under the base circle, 0.05 mm backlash): 12 T m0.5 (+0.3 shift) on the horn,
+  64 T m0.5 (−0.3) + 15 T m0.8 on the idler (bore 5), 48 T m0.8 on the crank (bore 16, 3 × M3 holes lined up with
+  the crank at q = 0). Phased so a pinion tooth points into a gear space: both meshes 0.048 mm apart, no overlap,
+  both sides. Full build: all solids valid, 15 poses clear (palm included), stops OK, `test_wrist.py` 13 passed.
+  Printed parts unchanged.
+- **Re-pack:** no gain. At the same frame bottom (−104 lowest part) the best layout is the current one (front
+  −40.75 vs −40.6 now); 2 mm lower buys 1 mm at the front. Each side alone could go 4–8 mm further back, but then the
+  two servo cases (they overlap in x, −4.3…4.3) collide. The size is set by the Ø 33 64 T stage-1 gear in front of
+  the crank and by the crank sweep at the back (crank pin y up to 32), not by where the parts sit.
+
+**Conclusion / next:** a smaller wrist head needs a different train, e.g. swap the stages (12:48 m0.5, then 15:64
+m0.8 with the 64 T as a **sector** on the crank: same 17.07:1, the stage-1 gear shrinks from Ø 33 to Ø 25 and the
+15 T pinion sees 25 % less load) but then the idler turns 443° over the range, so the absolute sensor would have
+to move to the crank. Owner to decide.
+
+## 2026-12-11: Forearm: spools held at both ends (tip bearings), deeper tube holders
+
+**Goal (owner):** a holder at the tip of each spool (tensioner end), so the spool is held at both ends and is
+stronger; longer holders for the PTFE tubes in the bay.
+
+**Setup:** `hardware/cad/forearm/` (`params.py`, `parts.py`, `forearm.py`, `check_bay.py`, `print_spools.py`).
+Owner chose the holders in the side covers (over a separate bearing plate or a plain pin).
+
+**Result:**
+- **Why:** each spool hung off the HLS output shaft as a cantilever. The extensor groove is 14.3 mm out, so at full
+  stall (118 N) the shaft carried ~1.7 N·m of bending (~1.3 N·m at the 75 % torque cap). HLS has no side-load rating.
+- **Tip bearing:** MR128ZZ (8 × 12 × 3.5) per spool, pressed into a Ø 16 boss on the inside of the side cover
+  (pocket Ø 12.05, shoulder hole Ø 10.2). The tensioner's hat is now the journal: Ø 7.95 × 4.3, the centre
+  screw's head sunk in it (Ø 4.4 recess, 1.77 mm wall), 0.5 mm gap hex → bearing. The bearings slide over the hats
+  when the cover goes on, so the hats locate the cover; 6 × M2.5 (a middle pair added). The strands pull across the
+  shaft, i.e. in the cover's plane, where it is stiff. Beam on two supports (servo bearing assumed 2 mm under
+  the case top): the tip bearing takes ~74 % of the extensor's pull (87 N at stall) and ~43 % of the flexor's.
+- **Cost:** spool top 21.0 → 22.2, section **77.9 × 77.2** (+2.4 mm wide; still under the wrist's 79.6). Side
+  cover vents keep clear of the bosses: their exhaust drops 1746 → 1143 mm² (total exhaust still ~3800, the
+  623 mm² intake stays the limit). Length unchanged.
+- **Tube holders:** each PTFE tube now sits **6 mm** deep in its stop shelf (was 1.5); the two highest shelves meet
+  the lane plate (2 mm). On top, every tube is guided 6 mm as well: lane plate (3) + a 3 mm pad per group of 4
+  holes, snug Ø 2.1 (were 2.3 clearance), each hole tilted along its tube's fan path (≤ 0.026 mm off straight).
+- `check_bay.py`: no new overlaps (bearings vs covers and hats are fits). Spool test set v3 with
+  `tip_boss_test.stl`. Fusion design "Forearm" updated (not saved).
+
+**Conclusion / next:** print the v3 test set: bearing press fit in the boss and hat slide fit (sand if tight). Check
+in the real build that the covers go on without forcing the servo shafts (servo mounting tolerance vs bearing
+positions); if they bind, open the cover screw holes so the hats can centre the cover.
+
 ## 2026-12-10: Forearm: newest spool (r 5), 2 mm aluminium turning rods, ventilation
 
 **Goal (owner):** put the newest spool design into the forearm; let the strands slide over a 2 mm aluminium rod

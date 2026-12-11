@@ -140,9 +140,22 @@ HEX_H = 2.0  # (was 2.5: the hat sits on top now)
 # Hat (from the newest spool, 2026-12-10): on top of the hex, over the top HAT_GRIP of the post. Its roof rests on the
 # post top; the centre screw goes through it. Screw snug = hub clamped to the horn and the tensioner locked by
 # friction; a quarter turn looser = the tensioner can be ratcheted (the hub stays keyed on its 4 pins).
-HAT_D = 8.0  # < the 12 mm hex: the socket still goes over it
+HAT_D = 7.95  # < the 12 mm hex: the socket still goes over it. Also the journal in the tip bearing (slide fit
+# in its 8 mm bore; sand it if tight)
 HAT_GRIP = 0.7  # how far the post reaches up into the hat
 HAT_ROOF = 0.8
+# Tip support (owner, 2026-12-11): the spool is held at both ends. The hat runs in a ball bearing that sits in a
+# boss on the inside of the side cover; it slides over the hat when the cover goes on (the hats locate the cover).
+# Without it the strands bend the servo's output shaft as a cantilever (extensor 14.3 mm out: ~1.3 N m at the
+# capped stall force). The strands pull across the shaft, i.e. in the cover's own plane, where it is stiff.
+TIP_BEARING = {"d": 8.0, "D": 12.0, "B": 3.5, "spec": "MR128ZZ (8 x 12 x 3.5), 16 per hand"}
+TIP_GAP = 0.5  # hex top -> the bearing and its boss (the spool turns, the cover does not)
+HAT_LEAD = 0.3  # hat above the bearing (chamfered lead-in, so the cover slides on)
+HEAD_RECESS_D = 4.4  # the centre screw's head sinks into the hat (M2.3 pan head 4.0)
+BEAR_POCKET_D = 12.05  # bearing seat in the cover boss: light press in FDM (print the test boss first)
+BOSS_D = 16.0  # boss around the bearing (2 mm wall)
+SHOULDER_HOLE_D = 10.2  # the cover's shoulder holds the outer race only; the hat top shows through
+SERVO_BEARING_Z = -2.0  # where the HLS output shaft's own bearing takes load (estimate: inside the case, verify)
 ANCHOR_HOLE_D = 0.8  # strand tunnel
 ANCHOR_BRIDGE = 0.9  # material between the tunnel and the groove floor (newest spool: the old skin broke)
 HEAD = (4.0, 1.6)  # M2.3 pan head dia, height
@@ -162,14 +175,17 @@ def _stack() -> dict:
     z["t_flange1"] = (z["ext_groove"][1], z["ext_groove"][1] + FLANGE_T)
     z["hex"] = (z["t_flange1"][1], z["t_flange1"][1] + HEX_H)
     z["post_top"] = z["hex"][1] + HAT_GRIP
-    z["hat"] = (z["hex"][1], z["post_top"] + HAT_ROOF)  # the roof rests on the post top
-    z["head"] = (z["hat"][1], z["hat"][1] + HEAD[1])
+    z["roof"] = (z["post_top"], z["post_top"] + HAT_ROOF)  # the hat's roof rests on the post top
+    z["head"] = (z["roof"][1], z["roof"][1] + HEAD[1])  # sunk in the hat
+    z["bearing"] = (z["hex"][1] + TIP_GAP, z["hex"][1] + TIP_GAP + TIP_BEARING["B"])
+    z["hat"] = (z["hex"][1], z["bearing"][1] + HAT_LEAD)
+    assert z["head"][1] < z["hat"][1] - 0.5, z  # the head stays below the hat top
     return z
 
 
 Z = _stack()  # spool stack in the servo frame (mm above the case top)
 HEX_AF = 12.0  # tensioner key: a 12 mm socket over the hex
-SPOOL_TOP = Z["head"][1]  # 21.0 above the case top
+SPOOL_TOP = Z["hat"][1]  # 22.2 above the case top (hat top; 21.0 before the tip bearing)
 FLEX_GROOVE_Z = sum(Z["flex_groove"]) / 2  # 7.6  (hub: flexor strand)
 EXT_GROOVE_Z = sum(Z["ext_groove"]) / 2  # 14.3 (tensioner: extensor strand)
 
@@ -203,7 +219,10 @@ ROW0 = 26.5  # first sheath row |y| (top level). Kept from the idler layout (so 
 # assignment stay the same); the rods would allow ~25.9
 ROW_PITCH = CELL_PITCH  # 2.6 between rows (one row per level, lower levels further out)
 STOP_GAP = 0.6  # rod top -> sheath stop shoulder
-STOP_T = 3.0  # stop shelf thickness: 1.5 shoulder + 1.5 of 2.0 bore (+ the bore continues up)
+SHEATH_GRIP = 6.0  # how deep each PTFE tube sits in its shelf's bore (owner 2026-12-11: longer holders; was 1.5).
+# Like the palm's 6 mm sockets. The top level's shelves stop at the lane plate (shorter there, but the tube then
+# goes on through the lane plate's hole).
+STOP_T = 1.5 + SHEATH_GRIP  # stop shelf: 1.5 shoulder + the bore
 
 # Servo rails ("spine"): beams the servo tabs screw onto: one in the middle (inner tabs of both columns) and one
 # at each outer end
@@ -212,6 +231,7 @@ BEAM_CLEAR = 0.4  # gap case <-> beam
 WALL = 2.4
 COVER_T = 2.0
 COVER_GAP = 1.0  # spool top -> side cover
+BOSS_Z = (Z["bearing"][0], SPOOL_TOP + COVER_GAP)  # the cover boss reaches in from the cover to here
 
 
 def servo_frames():
@@ -254,6 +274,11 @@ STRAND_RATED_N = HLS_RATED_NM / (SPOOL_R / 1000)  # 23 N
 PAWL_FORCE_STALL = HLS_STALL_NM / (
     (TEETH_TIP_R + TEETH_ROOT_R) / 2 / 1000
 )  # one pawl carries it (staggered)
+# Tip support: the spool is a beam on two supports (the servo's own bearing at SERVO_BEARING_Z and the tip bearing).
+_SPAN = sum(Z["bearing"]) / 2 - SERVO_BEARING_Z
+TIP_SHARE_EXT = (EXT_GROOVE_Z - SERVO_BEARING_Z) / _SPAN  # share of the extensor's pull that the tip bearing takes
+TIP_SHARE_FLEX = (FLEX_GROOVE_Z - SERVO_BEARING_Z) / _SPAN
+SHAFT_MOMENT_NO_TIP_NM = STRAND_STALL_N * EXT_GROOVE_Z / 1000  # cantilever moment at the case top, full stall
 ROD_LOAD_STALL = math.sqrt(2) * STRAND_STALL_N  # 90 deg wrap: resultant (upper bound: spool-side tension both ways)
 # rod bending: simply supported over the slot (+ 0.5 into each wall), central load
 ROD_STRESS_STALL = ROD_LOAD_STALL * (SLOT_W + 1.0) / 4 / (math.pi * ROD["d"] ** 3 / 32)  # MPa
@@ -272,6 +297,10 @@ def summary() -> dict:
         "rod_bending_stress_stall_MPa": round(ROD_STRESS_STALL, 0),
         "rod_friction_factor": round(math.exp(MU_ROD * math.pi / 2), 3),
         "ratchet_step_deg": 360 / TEETH_N / PAWLS,
+        "tip_bearing_share_ext": round(TIP_SHARE_EXT, 2),
+        "tip_bearing_share_flex": round(TIP_SHARE_FLEX, 2),
+        "tip_bearing_load_stall_N": round(TIP_SHARE_EXT * STRAND_STALL_N, 1),
+        "shaft_moment_without_tip_stall_Nm": round(SHAFT_MOMENT_NO_TIP_NM, 2),
         "ratchet_step_strand_mm": round(math.radians(360 / TEETH_N / PAWLS) * SPOOL_R, 3),
     }
 

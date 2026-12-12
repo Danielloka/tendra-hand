@@ -1,6 +1,6 @@
 """Tendra Hand forearm, servo bay (CadQuery). Run: uv run --no-project --python 3.12 --with cadquery python forearm.py
 
-Builds the 16-servo bay in the **bay frame** (wrist-frame axes, z = 0 at the lowest left spools). The files are
+Builds the 18-servo bay (16 hand + 2 wrist, the wrist pair one level below) in the **bay frame** (wrist-frame axes, z = 0 at the lowest left spools). The files are
 written in the **V1 world frame** (like the palm and the wrist): world = bay + TO_WORLD. It exports
 STEP + STL per group to out/bay/, plus out/bay/summary.json. The fan and the wrist transition are added once the
 wrist's frame (FRAME_Z_BOTTOM, opening) is final.
@@ -10,7 +10,7 @@ Printed parts (PETG or PA-CF, 0.2 mm layers):
 - frame_A / frame_B: per column the outer tab beam, two rod ladders (one per side) and the front wall
 - plate_bottom (air intake grille + 40 mm fan mount), transition (its floor is the "lane plate": every sheath
   passes it in its own hole)
-Bought: 16 x HLS3606M, 32 x 2 mm aluminium rod x 6 mm, 64 x M2 x 8 self-tapping, M2.5 x 10 self-tapping;
+Bought: 18 x HLS3606M, 36 x 2 mm aluminium rod x 6 mm, 72 x M2 x 8 self-tapping, M2.5 x 10 self-tapping;
 later a 40 x 40 x 10 mm 5 V fan + 4 x M3 x 14 self-tapping.
 
 Ventilation (2026-12-10, owner): the bay works as a chimney. Cool air comes in through the grille in the bottom
@@ -166,7 +166,8 @@ def servos() -> dict:
         out["servos"].append(place(hls, s))
         out["horns"].append(place(sp["horn"], s))
         out["horns"].append(place(sp["pins"], s))
-        for k in ("hub", "tensioner", "centre_screw"):
+        kinds = ("wrist_drum", "centre_screw") if s["level"] < 0 else ("hub", "tensioner", "centre_screw")
+        for k in kinds:
             out["spools"].append(place(sp[k], s))
     return {k: cq.Compound.makeCompound(v) for k, v in out.items()}
 
@@ -412,22 +413,8 @@ def transition() -> cq.Workplane:
     hb, yb = X_SIDE + COVER_T, FRONT_Y[1]
     ht, (y0t, y1t) = WP.SHELL_HALF_X, WP.SHELL_Y
     zb, zt = Z_TOP, Z_IF
-    out = cq.Solid.makeLoft([_rrect(-hb, hb, -yb, yb, CORNER_R, zb), _rrect(-ht, ht, y0t, y1t, CORNER_R, zt)], True)
     zi0, zi1 = zb + PLATE_T, zt - FLANGE_T
-    f0 = (zi0 - zb) / (zt - zb)
-    f1 = (zi1 - zb) / (zt - zb)
-
-    def lerp(a, b, f):
-        return a + (b - a) * f
-
-    inner = cq.Solid.makeLoft(
-        [
-            _rrect(lerp(-hb, -ht, f) + t, lerp(hb, ht, f) - t, lerp(-yb, y0t, f) + t, lerp(yb, y1t, f) - t,
-                   CORNER_R - t, z)
-            for f, z in ((f0, zi0), (f1, zi1))
-        ],
-        True,
-    )  # fmt: skip
+    out, inner = _shell_lofts(zi0, zi1)
     w = cq.Workplane().add(out).cut(cq.Workplane().add(inner))
     # exhaust: slots in the lane plate over the cases, and in both side walls of the shell
     for sx in (-1, 1):
@@ -445,6 +432,8 @@ def transition() -> cq.Workplane:
          _rrect(-ox, ox, -oy, oy, orr, zt + 1)], True)))  # fmt: skip
     for x, y in WP.INTERFACE_BOLTS:
         w = w.cut(PT.cyl(3.4 / 2, zi1 - 1, zt + 1, x, y))
+    for x, y in WP.WRIST_SHEATHS:  # the 4 wrist sheaths pass the flange on their way to the wrist frame's bores
+        w = w.cut(PT.cyl(P.TUBE_OD / 2 + 0.3, zi1 - 1, zt + 1, x, y))
     for x, y in _plate_screws():
         w = w.cut(PT.cyl(2.7 / 2, zb - 1, zi0 + 1, x, y))
     # tube guides (owner 2026-12-11): 6 mm long like the shelves. The plate is 3 mm, so a 3 mm pad stands on it over
@@ -490,21 +479,66 @@ def transition_cover() -> cq.Workplane:
 
 
 def transition_shell_solid() -> cq.Workplane:
+    out, inner = _shell_lofts(Z_TOP, Z_IF)
+    return cq.Workplane().add(out).cut(cq.Workplane().add(inner))
+
+
+SHELL_MARGIN = 0.5  # sheath surface -> shell inner face
+
+
+def shell_sections(n: int = 11) -> np.ndarray:
+    """(z, half x, half y) of the transition shell's OUTER face at n heights from the lane plate to the wrist
+    interface (2026-12-11: no longer one straight taper: the S-shaped sheaths rise vertically first, so the outer
+    rows need the full bay width higher up). Each half size is the straight taper or what the sheaths need
+    (tube + shell + SHELL_MARGIN, up to the flange), raised until the piecewise-linear shell covers every sheath."""
     t = WP.SHELL_T
     hb, yb = X_SIDE + COVER_T, FRONT_Y[1]
-    ht, (y0t, y1t) = WP.SHELL_HALF_X, WP.SHELL_Y
-    out = cq.Solid.makeLoft([_rrect(-hb, hb, -yb, yb, CORNER_R, Z_TOP), _rrect(-ht, ht, y0t, y1t, CORNER_R, Z_IF)], True)
+    ht, yt = WP.SHELL_HALF_X, WP.SHELL_Y[1]
+    zb, zt = Z_TOP, Z_IF
+    fd = np.linspace(0, 1, 201)
+    req = np.zeros((len(fd), 2))
+    z_flange = zt - FLANGE_T
+    for pth in LY.fan_routes(SL, FAN_Z0, n=401).values():
+        m = pth[:, 2] <= z_flange
+        f = (pth[m, 2] - zb) / (zt - zb)
+        k = np.clip(np.round(f * 200).astype(int), 0, 200)
+        need = np.abs(pth[m, :2]) + P.TUBE_OD / 2 + t + SHELL_MARGIN
+        np.maximum.at(req, k, need)
+    lin = np.c_[hb + (ht - hb) * fd, yb + (yt - yb) * fd]
+    need = np.maximum(lin, req)
+    fs = np.linspace(0, 1, n)
+    sec = np.array([np.interp(f, fd, need[:, i]) for f in fs for i in (0, 1)]).reshape(n, 2)
+    sec[0], sec[-1] = (hb, yb), (ht, yt)
+    got = np.c_[np.interp(fd, fs, sec[:, 0]), np.interp(fd, fs, sec[:, 1])]
+    short = np.maximum(need - got, 0.0)
+    seg = np.clip(np.searchsorted(fs, fd, side="right") - 1, 0, n - 2)
+    for k in range(n - 1):  # raise both ends of a segment by its worst shortfall (never the two fixed ends)
+        d = short[seg == k].max(0)
+        for kk in (k, k + 1):
+            if 0 < kk < n - 1:
+                sec[kk] = np.maximum(sec[kk], sec[kk] + d)
+    return np.c_[zb + fs * (zt - zb), sec]
+
+
+def _shell_lofts(zi0: float, zi1: float):
+    """Outer loft over the whole shell, inner loft (inset by the wall) from zi0 to zi1."""
+    t = WP.SHELL_T
+    sec = shell_sections()
+    out = cq.Solid.makeLoft([_rrect(-hx, hx, -hy, hy, CORNER_R, z) for z, hx, hy in sec], True)
+    zs = [zi0] + [z for z in sec[:, 0] if zi0 + 0.5 < z < zi1 - 0.5] + [zi1]
     inner = cq.Solid.makeLoft(
-        [_rrect(-hb + t, hb - t, -yb + t, yb - t, CORNER_R - t, Z_TOP),
-         _rrect(-ht + t, ht - t, y0t + t, y1t - t, CORNER_R - t, Z_IF)], True)  # fmt: skip
-    return cq.Workplane().add(out).cut(cq.Workplane().add(inner))
+        [_rrect(-np.interp(z, sec[:, 0], sec[:, 1]) + t, np.interp(z, sec[:, 0], sec[:, 1]) - t,
+                -np.interp(z, sec[:, 0], sec[:, 2]) + t, np.interp(z, sec[:, 0], sec[:, 2]) - t, CORNER_R - t, z)
+         for z in zs], True)  # fmt: skip
+    return out, inner
 
 
 def fan_sheaths() -> cq.Shape:
     """Lane plate -> comb: the shared S-profile (layout.fan_routes), then straight through the comb."""
     sol = []
+    z_wrist = WP.SHEATH_SHOULDER_Z - 1.5 - BAY_Z0  # a wrist sheath ends in its bore in the wrist frame's rail
     for sn, p in LY.fan_routes(SL, FAN_Z0).items():
-        top = np.array([[p[-1][0], p[-1][1], Z_COMB]])
+        top = np.array([[p[-1][0], p[-1][1], z_wrist if sn.startswith("wrist_") else Z_COMB]])
         sol.append(seg_tube(np.vstack([p, top]), P.TUBE_OD / 2))
     return cq.Compound.makeCompound(sol)
 

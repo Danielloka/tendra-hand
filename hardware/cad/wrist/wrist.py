@@ -465,34 +465,63 @@ def deck_strand_slots():
     return out
 
 
-def stop_block(c):
-    """The stop block of corner c (forearm frame): live-leg stop (sheath bore from below, washer, strand hole,
-    mouth) and the dead end (strand hole, crimp counterbore from below). Joined to the side wall."""
-    (_, s_live), (_, s_dead) = K.legs(c)
-    sx, sy = c
-    xw = P.SHELL_HALF_X - P.SHELL_T + 0.01
-    zb, zt = P.FRAME_Z_BOTTOM, P.STOP_TOP_Z
-    xs = sorted((s_live[0] - sx * 3.5, sx * xw))
-    ys = sorted((s_live[1] - sy * 3.0, s_dead[1] + sy * 3.0))
-    blk = box(*xs, *ys, zb, zt)
+def obox(cxy, u, a0, a1, b, z0, z1):
+    """Box aligned to the horizontal unit vector u: from a0 to a1 along u, +-b across, z0..z1, about cxy."""
+    u3 = np.array([u[0], u[1], 0.0])
+    n3 = np.array([-u[1], u[0], 0.0])
+    return frame_to(box(a0, a1, -b, b, z0, z1), (cxy[0], cxy[1], 0.0), u3, n3, (0.0, 0.0, 1.0))
+
+
+def crossing_rail(c):
+    """Corner c's crossing (forearm frame): the rail (a bar along the track, RAIL_HALF across, comb top .. RAIL_TOP) and its
+    cuts: two idler pockets open at the top, their 3 mm pin holes across the rail, the track slot (open at the top,
+    the strand is laid in), the strand hole through the shoulder under idler 2 and the sheath bore from below."""
+    x = K.crossing(c)
+    u, n = x["u"], np.array([-x["u"][1], x["u"][0]])
+    D, B = P.IDLER[1], P.IDLER[2]
+    ca, cl = P.POCKET_CLEAR[1], P.POCKET_CLEAR[0] / 2
+    L = x["length"]
+    rail = obox(x["s"], u, -P.RAIL_END, L + P.RAIL_END, P.RAIL_HALF, P.Z_COMB - 0.01, P.RAIL_TOP)
     cuts = []
-    for s in (s_live, s_dead):
-        cuts.append(cyl_z(zb - 0.1, zt + 0.1, s[0], s[1], P.STOP_HOLE / 2))
-        d, h = P.STOP_BELL
-        cone = cq.Solid.makeCone(
-            P.STOP_HOLE / 2, d / 2, h, V(s[0], s[1], zt - h + 0.001), V(0, 0, 1)
-        )
-        cuts.append(cone)
-    sh = P.STOP_BLOCK[1] - 2.0  # shoulder underside
-    cuts.append(cyl_z(zb - 0.1, sh, s_live[0], s_live[1], P.SHEATH_BORE_W / 2))
-    cuts.append(cyl_z(sh - P.STOP_WASHER[1], sh, s_live[0], s_live[1], P.STOP_WASHER[0] / 2))
-    cuts.append(cyl_z(zb - 0.1, zb + P.DEAD_CRIMP[1], s_dead[0], s_dead[1], P.DEAD_CRIMP[0] / 2))
-    return blk, cuts
+    for key, zc in (("i1", P.Z_IDLER1), ("i2", P.Z_IDLER2)):
+        p = x[key]
+        cuts.append(obox(p, u, -D / 2 - ca, D / 2 + ca, B / 2 + cl, zc - D / 2 - P.POCKET_CLEAR[0], P.RAIL_TOP + 0.1))
+        w = P.RAIL_HALF + 1.0
+        cuts.append(cyl((*(p - n * w), zc), (*(p + n * w), zc), P.IDLER[0] / 2 - 0.05))
+    cuts.append(obox(x["s"], u, 0.0, L, P.TRACK_SLOT[0] / 2, P.Z_TRACK - P.TRACK_SLOT[1] / 2, P.RAIL_TOP + 0.1))
+    e = x["e"]
+    zs = P.SHEATH_SHOULDER_Z
+    cuts.append(cyl_z(zs - 1.6, zs + 0.1, e[0], e[1], P.STOP_HOLE / 2))
+    cuts.append(cyl_z(P.FRAME_Z_BOTTOM - 0.1, zs - 1.5, e[0], e[1], P.SHEATH_BORE_W / 2))
+    return rail, cuts
+
+
+def dead_adjuster(c):
+    """Corner c's dead end (forearm frame): a block from the dead hole out to the y wall with the hole (bell at the
+    top), the 2 mm rod across it, the channel, the slider pocket (open at the top) and the M2 screw hole through the
+    wall. Returns (block, cuts, slider travel mm)."""
+    g = K.dead_layout(c)
+    d, xw, yw, ry, rz, zc, xc, y0 = (g[k] for k in ("d", "xw", "yw", "ry", "rz", "zc", "xc", "y0"))
+    sx, sy = c
+    rd = P.DEAD_ROD[0]
+    blk = box(d[0] - sx * 2.8, sx * (xw + 0.01), d[1] - sy * 2.5, yw + sy * 0.01, P.Z_COMB - 0.01, P.STOP_TOP_Z)
+    cuts = [cyl_z(rz, P.RAIL_TOP + 0.1, d[0], d[1], P.STOP_HOLE / 2)]
+    bd, bh = P.STOP_BELL
+    zt = P.STOP_TOP_Z
+    cuts.append(cq.Solid.makeCone(P.STOP_HOLE / 2, bd / 2, bh, V(d[0], d[1], zt - bh + 0.001), V(0, 0, 1)))
+    cuts.append(cyl_x(d[0] - sx * 2.9, sx * xw, ry, rz, rd / 2 - 0.05))
+    sw, _, sh = P.DEAD_SLIDER
+    cuts.append(box(d[0] - 0.8, d[0] + 0.8, d[1], y0, zc - 1.0, zc + 1.0))
+    cuts.append(box(xc - sw / 2 - 0.15, xc + sw / 2 + 0.15, y0, yw, zc - sh / 2 - 0.15, zt + 0.1))
+    cuts.append(cyl_y(yw - sy * 0.1, yw + sy * (P.SHELL_T + 0.1), xc, zc, P.M2_CLEAR / 2))
+    travel = g["travel"]
+    return blk, cuts, travel
 
 
 def make_frame():
     """Forearm top frame, one print (on its back face): comb plate as the bottom (interface to the bay), back and
-    side walls, four strand stop blocks, the top deck (bundle opening, strand slots, lug bolts)."""
+    side walls, the low front band, the four crossings and dead-end adjusters, the top deck (bundle opening, strand
+    slots, lug bolts)."""
     X, t = P.SHELL_HALF_X, P.SHELL_T
     yf, yb = P.SHELL_Y
     zb0, zb1 = P.FRAME_Z_BOTTOM, P.Z_COMB
@@ -501,14 +530,16 @@ def make_frame():
         box(-X, X, yf, yb, zb0, zb1),
         box(-X, X, yf, yb, zt0, zt1),
         box(-X, X, yb - t, yb, zb1 - 0.01, zt0 + 0.01),
+        box(-X, X, yf, yf + t, zb1 - 0.01, P.FRONT_BAND_TOP),
     ]
     for s in (-1, 1):
         parts.append(box(*sorted((s * (X - t), s * X)), yf, yb, zb1 - 0.01, zt0 + 0.01))
     cuts = []
     for c in K.CORNERS:
-        blk, cs = stop_block(c)
-        parts.append(blk)
-        cuts += cs
+        rail, cs = crossing_rail(c)
+        blk, cs2, _ = dead_adjuster(c)
+        parts += [rail, blk]
+        cuts += cs + cs2
     f = fuse(*parts)
     f = f.cut(deck_bundle_opening())
     for sl in deck_strand_slots():
@@ -544,9 +575,9 @@ def deck_keepouts(palm_parts, step: float = 4.0, margin: float = 1.0):
 def make_front_cover():
     X = P.SHELL_HALF_X
     yf = P.SHELL_Y[0]
-    c = box(-X, X, yf - P.SHELL_T, yf, P.FRAME_Z_BOTTOM, P.TOP_DECK_Z[1])
+    c = box(-X, X, yf - P.SHELL_T, yf, P.FRONT_BAND_TOP, P.TOP_DECK_Z[1])
     for x in (-X + 5, X - 5):
-        for z in (P.FRAME_Z_BOTTOM + 2.0, P.TOP_DECK_Z[0] + 2.0):
+        for z in (P.FRONT_BAND_TOP + 3.0, P.TOP_DECK_Z[0] + 2.0):
             c = c.cut(cyl_y(yf - P.SHELL_T - 0.1, yf + 0.1, x, z, P.M3_CLEAR / 2))
     return c.clean()
 

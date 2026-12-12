@@ -101,12 +101,39 @@ def test_servo_travel_and_speed(cable):
 
 
 def test_strands_enter_the_stops_straight(cable):
-    assert cable["strand_tilt_at_stop_deg"] <= 10.0  # the mouth countersink takes this
+    assert cable["strand_tilt_at_stop_deg"] <= 10.0  # idler 1's pocket (1.2 mm extra each way) takes this
 
 
-def test_wrist_sheaths_below_the_stops():
-    got = sorted((round(float(K.stop(c)[0]), 2), round(float(K.stop(c)[1]), 2)) for c in K.CORNERS)
-    assert got == sorted((round(x, 2), round(y, 2)) for x, y in P.WRIST_SHEATHS)
+def _seg_dist(a0, a1, b0, b1, n=60):
+    ta = np.linspace(0, 1, n)[:, None]
+    pa = a0 + ta * (a1 - a0)
+    pb = b0 + ta * (b1 - b0)
+    return float(np.linalg.norm(pa[:, None] - pb[None], axis=2).min())
+
+
+def test_crossings():
+    # every live strand ends on its servo's side (both wrist servos on +x, beside the bundle funnel), the four tracks
+    # never come near each other, and the bare strands below the stops stay clear of the sheath bundle
+    xs = {tuple(c): K.crossing(c) for c in K.CORNERS}
+    h = K.funnel_half(P.FRAME_Z_BOTTOM) + P.FUNNEL_MARGIN
+    for x in xs.values():
+        assert x["e"][0] - P.SHEATH_BORE_W / 2 >= h
+        assert x["length"] >= 2 * P.IDLER_WRAP_R + 2.0  # room for both idlers
+    ks = list(xs)
+    for i in range(4):
+        for j in range(i + 1, 4):
+            a, b = xs[ks[i]], xs[ks[j]]
+            assert _seg_dist(a["s"], a["e"], b["s"], b["e"]) >= P.IDLER[2] + 1.0, (ks[i], ks[j])
+    # the rails (bars RAIL_HALF either side of the track) clear the bundle over the whole hard-stop rectangle
+    poses = K.grid(9, 5) + [(f, d) for f in P.FLEX_STOP for d in P.DEV_STOP]
+    for f, d in poses:
+        t = K.bundle_tubes(f, d).reshape(-1, 3)
+        t = t[(t[:, 2] < P.RAIL_TOP + 0.5) & (t[:, 2] > P.Z_COMB)][:, :2]
+        for x in xs.values():
+            e = P.RAIL_END / x["length"]
+            pts = x["s"] + np.linspace(-e, 1 + e, 60)[:, None] * (x["e"] - x["s"])
+            gap = np.linalg.norm(t[:, None] - pts[None], axis=2).min() - P.TUBE_OD / 2 - P.RAIL_HALF
+            assert gap >= 0.3, (f, d, gap)
 
 
 def test_strands_clear_the_bundle_and_ring():
@@ -150,7 +177,6 @@ def test_rotation_order():
     assert (K.r_palm(0, 20) @ np.array([0, 0, 1.0]))[0] > 0  # dev + -> toward the thumb (+X)
 
 
-def test_strand_stops_clear_of_the_sheath_funnel():
-    h = K.funnel_half(P.FRAME_Z_BOTTOM) + P.FUNNEL_MARGIN
-    for x, _ in P.WRIST_SHEATHS:
-        assert abs(x) - P.STOP_WASHER[0] / 2 >= h
+def test_dead_adjusters_have_travel():
+    for c in K.CORNERS:
+        assert K.dead_layout(c)["travel"] >= 4.0, c

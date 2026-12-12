@@ -2,12 +2,12 @@
  "frame": "V1 world (mm); wrist centre W = [-27.5306, 26.25, -12.0236]",
  "kinematics": {
   "cable": {
-   "flex_cont_Nm": 0.9802369375926753,
-   "flex_peak_Nm": 2.1565212627038854,
-   "dev_cont_Nm": 2.592801899361036,
-   "dev_peak_Nm": 5.704164178594279,
-   "flex_cont_Nm_q0": 1.8101347742641205,
-   "sheath_eff": 0.7203251287397309,
+   "flex_cont_Nm": 0.9414195548640052,
+   "flex_peak_Nm": 2.0711230207008113,
+   "dev_cont_Nm": 2.490126944146339,
+   "dev_peak_Nm": 5.4782792771219455,
+   "flex_cont_Nm_q0": 1.7384534372032612,
+   "sheath_eff": 0.6918002536416374,
    "strand_force_rated_N": 42.0285,
    "dowel_force_limit_N": 184.92540000000002,
    "strand_force_limit_N": 92.46270000000001,
@@ -22,7 +22,7 @@
     655.4914962207233
    ],
    "jacobian_det_sign_changes": 0,
-   "strand_tilt_at_stop_deg": 4.776256302819946,
+   "strand_tilt_at_stop_deg": 5.960498473933725,
    "strand_swing_at_anchor_deg": 50.29839235268276
   },
   "work_range": {
@@ -36,28 +36,28 @@
      10.0
     ]
    ],
-   "flex_cont_Nm": 1.389482392728915,
-   "flex_peak_Nm": 3.0568612640036132,
-   "dev_cont_Nm": 3.0036877693961013,
-   "dev_peak_Nm": 6.608113092671424
+   "flex_cont_Nm": 1.33445888997685,
+   "flex_peak_Nm": 2.93580955794907,
+   "dev_cont_Nm": 2.8847417337280157,
+   "dev_peak_Nm": 6.346431814201634
   },
   "bundle": {
-   "min_bend_R": 16.02026930252031,
+   "min_bend_R": 18.62889835470342,
    "worst_pose": [
     -52.0,
     -32.0
    ],
    "ring_envelope_half": [
-    14.018202499725838,
-    10.96100794516058
+    13.671015874711866,
+    11.278611207864731
    ],
    "ring_opening_half": [
     14.4,
     13.6
    ],
    "free_length_q0": [
-    81.0,
-    81.0
+    89.0,
+    89.0
    ],
    "cut_length_add": 7.0
   },
@@ -84,20 +84,20 @@
   "palm_flange": 14.5,
   "dev_lug_B": 3.2,
   "dev_lug_F": 3.1,
-  "forearm_frame": 42.1,
-  "front_cover": 9.5,
+  "forearm_frame": 61.3,
+  "front_cover": 6.6,
   "clamp_plate_1": 0.4,
   "clamp_plate_2": 0.2,
   "clamp_plate_3": 0.2,
   "clamp_plate_4": 0.3,
   "clamp_lid": 0.2
  },
- "mass_g_printed_total": 80.0,
+ "mass_g_printed_total": 96.3,
  "wrist_size_q0": {
   "x": 61.0,
   "y": 54.9,
   "z": [
-   -80.0,
+   -88.0,
    15.0
   ]
  },
@@ -105,7 +105,7 @@
   "width": 59.0,
   "depth": 50.4,
   "z_range": [
-   -80.0,
+   -88.0,
    6.0
   ],
   "top_deck_z": [
@@ -220,5 +220,5 @@
    "orientation": "flat on its back (grooves up)"
   }
  },
- "seconds": 137
+ "seconds": 168
 }

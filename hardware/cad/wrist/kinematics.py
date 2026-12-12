@@ -91,15 +91,16 @@ def anchor(c) -> np.ndarray:
 
 def legs(c) -> tuple[tuple[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]:
     """((palm point, forearm point) of the live leg, the same of the dead leg). The palm points are where the legs
-    leave the dowel (its centre +- LEG_DY in palm y); the forearm points are straight below them at q = 0, moved
-    in by STOP_IN (live) / DEAD_IN (dead end)."""
+    leave the dowel (its centre -+ LEG_DY in palm y: inner, outer); the forearm points are below them, moved in by
+    STOP_IN (inner leg) / DEAD_IN (outer leg). The inner leg is live unless the corner is in P.LIVE_OUTER."""
     a = anchor(c)
     out = []
-    for k in (-1, 1):  # live (inner), dead (outer)
+    for k, (ix, iy) in ((-1, P.STOP_IN), (1, P.DEAD_IN)):  # inner, outer
         p = a + np.array([0.0, c[1] * k * P.LEG_DY, 0.0])
-        ix, iy = P.STOP_IN if k < 0 else P.DEAD_IN
         s = np.array([c[0] * (P.ANCHOR_X - ix), c[1] * (P.ANCHOR_Y + k * P.LEG_DY - iy), P.STOP_TOP_Z])
         out.append((p, s))
+    if tuple(c) in P.LIVE_OUTER:
+        out.reverse()
     return out[0], out[1]
 
 
@@ -142,7 +143,43 @@ def jacobian(flex: float, dev: float, e: float = 0.25) -> np.ndarray:
 
 def sheath_eff() -> float:
     """Sheath bends (capstan) x the tackle's friction round the dowel (the ideal 2:1 is already in J)."""
-    return math.exp(-P.SHEATH_MU * P.SHEATH_WRAP_DEG * D) * (1 + math.exp(-P.TACKLE_MU * math.pi)) / 2
+    tackle = (1 + math.exp(-P.TACKLE_MU * math.pi)) / 2
+    return math.exp(-P.SHEATH_MU * P.SHEATH_WRAP_DEG * D) * tackle * P.IDLER_EFF**2
+
+
+def crossing(c) -> dict:
+    """The crossing below corner c's live stop (forearm frame, xy): stop s, exit e, unit track direction u, idler
+    centres i1, i2 (z: P.Z_IDLER1 / P.Z_IDLER2), track length."""
+    s = stop(c)[:2]
+    e = np.array(P.CROSS_EXIT[tuple(c)], float)
+    L = float(np.linalg.norm(e - s))
+    u = (e - s) / L
+    r = P.IDLER_WRAP_R
+    return {"s": s, "e": e, "u": u, "i1": s + u * r, "i2": e - u * r, "length": L}
+
+
+def dead_layout(c) -> dict:
+    """Corner c's dead-end adjuster (forearm frame): dead hole d (xy), rod centre y / z, strand run-off z, slider
+    pocket centre x, pocket start y0, inner wall face yw, slider travel (mm)."""
+    _, (_, d) = legs(c)
+    sx, sy = c
+    xw = P.SHELL_HALF_X - P.SHELL_T
+    yw = (P.SHELL_Y[1] if sy > 0 else P.SHELL_Y[0]) - sy * P.SHELL_T
+    rd, rz = P.DEAD_ROD
+    ry = d[1] + sy * (rd / 2 + P.WRIST_STRAND_D / 2)
+    sw, sl, _ = P.DEAD_SLIDER
+    y0 = ry + sy * (rd / 2 + 0.3)
+    return {
+        "d": d[:2],
+        "ry": ry,
+        "rz": rz,
+        "zc": rz - rd / 2 - P.WRIST_STRAND_D / 2,
+        "xc": sx * min(abs(d[0]), xw - 0.4 - sw / 2 - 0.15),
+        "xw": xw,
+        "y0": y0,
+        "yw": yw,
+        "travel": abs(yw - y0) - sl,
+    }
 
 
 def capacity(flex: float, dev: float, tau_servo: float) -> dict:

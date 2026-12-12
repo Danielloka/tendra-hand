@@ -219,6 +219,35 @@ def tensioner(pawl_t: float | None = None) -> cq.Workplane:
     return out
 
 
+def wrist_drum() -> cq.Workplane:
+    """Plain two-groove drum of the wrist servos 17/18 (one print, no ratchet): the hub's plate on the horn (same
+    4 pins), groove 1 (r WRIST_SPOOL_R) at the hub groove's height, a solid r 6 section, groove 2 at the tensioner
+    groove's height, a top section and the hat for the cover's tip bearing. The centre screw as on the hand spools.
+    Each strand is knotted in an axial hole beside its groove: groove 1 down through the plate (the knot sits in the
+    horn hub recess), groove 2 up to the top face (knot pocket). Tension is set at the wrist's dead-end screws."""
+    z = P.Z
+    rg, rd = P.WRIST_GROOVE_R, P.WRIST_DRUM_R
+    out = cyl(P.FLANGE_R, z["hub0"], z["hub1"])
+    out = out.union(cyl(rg, z["flex_groove"][0] - 0.01, z["flex_groove"][1] + 0.01))
+    out = out.union(cyl(rd, z["flange1"][0], z["t_flange0"][1]))
+    out = out.union(cyl(rg, z["ext_groove"][0] - 0.01, z["ext_groove"][1] + 0.01))
+    out = out.union(cyl(rd, z["t_flange1"][0], z["hex"][1]).faces(">Z").edges().chamfer(0.4))
+    out = out.union(cyl(P.HAT_D / 2, z["hat"][0] - 0.01, z["hat"][1]).faces(">Z").edges().chamfer(0.3))
+    out = out.cut(cyl(P.HORN["hub_d"] / 2 + 0.2, z["hub0"] - 1, P.HORN_HUB_TOP + 0.2))
+    for x, y in _pin_xy():
+        out = out.cut(cyl(P.PIN["d"] / 2 + 0.05, z["hub0"] - 1, z["hub0"] + P.PIN["up"] + 0.1, x, y))
+    out = out.cut(cyl(P.SCREW_BORE_D / 2, z["hub0"] - 1, z["hat"][1] + 1))
+    out = out.cut(cyl(P.HEAD_RECESS_D / 2, z["roof"][1], z["hat"][1] + 1))
+    r1, r2 = P.WRIST_ANCHOR_R
+    a1, a2 = math.radians(180.0), math.radians(20.0)
+    x1, y1, x2, y2 = r1 * math.cos(a1), r1 * math.sin(a1), r2 * math.cos(a2), r2 * math.sin(a2)
+    out = out.cut(cyl(P.ANCHOR_HOLE_D / 2, z["hub0"] - 1, z["flex_groove"][0] + 0.5, x1, y1))
+    out = out.cut(cyl(0.8, z["hub0"] - 1, z["hub0"] + 1.0, x1, y1))
+    out = out.cut(cyl(P.ANCHOR_HOLE_D / 2, z["ext_groove"][1] - 0.5, z["hex"][1] + 1, x2, y2))
+    out = out.cut(cyl(0.8, z["hex"][1] - 1.0, z["hex"][1] + 1, x2, y2))
+    return out
+
+
 def centre_screw() -> cq.Workplane:
     head = cyl(P.HEAD[0] / 2, P.Z["head"][0], P.Z["head"][1])
     shank = cyl(2.3 / 2, P.HLS["boss_h"] + P.HLS["spline_h"] - 4.0, P.Z["head"][0] + 0.01)
@@ -299,6 +328,7 @@ def spool_parts() -> dict:
         "centre_screw": centre_screw(),
         "pins": pins(),
         "horn": horn(),
+        "wrist_drum": wrist_drum(),
     }
 
 

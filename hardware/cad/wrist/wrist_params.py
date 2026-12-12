@@ -79,6 +79,7 @@ INSERT_M3 = (4.0, 5.7)  # heat-set insert hole M3 x 5.7 (bore, depth); e.g. Ruth
 INSERT_M2_5 = (3.6, 4.0)
 M3_CLEAR, M3_HEAD = 3.4, 6.0  # ISO 4762 M3 clearance hole, head counterbore
 M2_5_CLEAR = 2.9
+M2_CLEAR = 2.4
 WALL = 2.4  # printed wall (6 perimeters at 0.4)
 
 # -----------------------------------------------------------------------------------------------------
@@ -182,11 +183,11 @@ GUIDE_BORE = 1.4
 # -----------------------------------------------------------------------------------------------------
 # 6. Cable drive (owner, 2026-12-11; 2:1 tackle chosen by the owner the same day). At each palm corner a polished
 #    steel dowel (ANCHOR_PIN_D, along X) sits in a fork on the palm flex lug. The strand comes up from the servo
-#    (LIVE leg, in its PTFE sheath up to a stop in the forearm top), wraps half round the dowel and goes back down
-#    to a DEAD END in the same stop block (a crimp / knot under it). So the dowel feels twice the strand tension
+#    (LIVE leg: PTFE sheath, then bare over two bearings to its stop in the forearm top, section 6c), wraps half
+#    round the dowel and goes back down to a DEAD END beside the stop (a screw adjuster under it). So the dowel feels twice the strand tension
 #    (2:1, minus the friction round the dowel) at half the speed. Both legs swing about the dowel with flexion and
-#    slide a little along it with deviation (a plain dowel, no flanges to ride on). Live-leg stops: the strand goes
-#    down through a 1.2 hole with a bell mouth into its sheath, whose end sits on an M1.6 washer (spreads the push).
+#    slide a little along it with deviation (a plain dowel, no flanges to ride on). Live-leg stop = the top of
+#    crossing idler 1 (section 6c).
 #    Loops: servo R = (+x,-y) & (-x,+y), servo L = (-x,-y) & (+x,+y) (first strand = the one that flexes the wrist
 #    when the servo pulls it).
 # -----------------------------------------------------------------------------------------------------
@@ -207,15 +208,12 @@ FORK_BOSS_R = 4.0  # round end of the fork arm around the dowel (the arm comes d
 FORK_SLOT_TOP = 2.5  # the gap is cut up to here (the strand wraps over the dowel top, z 1.5)
 STOP_IN = (4.0, 4.0)  # the live-leg stops sit this much closer to the middle (x, y) than the anchors
 DEAD_IN = (0.0, 6.0)  # the same for the dead ends
-STOP_TOP_Z = -70.0  # top face of the strand stop blocks (forearm frame)
+STOP_TOP_Z = -70.0  # stop height (forearm frame): idler 1's contact point and the dead-end blocks' top face
 LEG_DY = (ANCHOR_PIN_D + 0.4) / 2  # the two legs leave the dowel this far either side of its centre (y)
-# live leg on the inner side (|y| = ANCHOR_Y - LEG_DY), dead end on the outer side
-STOP_BLOCK = (-78.0, -70.0)  # z range of the stop blocks (sheath bore 6 deep from below + 2 mm shoulder)
-STOP_HOLE = 1.2  # strand hole through the shoulder
-STOP_BELL = (3.0, 1.0)  # mouth countersink on top (dia, depth): the strand tilts up to ~6 deg there
-DEAD_CRIMP = (3.5, 4.0)  # counterbore from below for the dead end's crimp sleeve (dia, depth)
-STOP_WASHER = (4.2, 0.4)  # counterbore for the M1.6 washer (DIN 125: 1.7 x 4 x 0.3) at the shoulder
-SHEATH_BORE_W = 2.1  # wrist sheath bore (slide fit, the washer takes the push)
+# live leg on the inner side (|y| = ANCHOR_Y - LEG_DY), dead end on the outer side (except LIVE_OUTER, 6c)
+STOP_HOLE = 1.2  # strand holes (dead ends; under idler 2 into the sheath)
+STOP_BELL = (3.0, 1.0)  # mouth countersink on the dead-end holes (dia, depth): the strand tilts up to ~6 deg there
+SHEATH_BORE_W = 2.1  # wrist sheath bore (slide fit; the tube end sits on the shoulder under idler 2)
 WRIST_SPOOL_R = 3.5  # strand centre radius on the wrist servos' spools (hand spools: 5)
 WRIST_STRAND_D = 0.40  # same 0.4 mm UHMWPE line as the hand
 LOOPS = {"R": ((1, -1), (-1, 1)), "L": ((-1, -1), (1, 1))}  # servo -> (pull-to-flex strand, its antagonist)
@@ -241,12 +239,47 @@ SENSOR_CHIP_T = 0.9  # MT6701 QFN-16 3 x 3 x 0.9
 SENSOR_PCB_T = 1.0
 SENSOR_PCB = (14.0, 9.0)  # board (along z, along y) on the lug's outer face, 2 x M2 x 4 self-tapping
 
+# 6c. Crossing (owner, 2026-12-11). Each servo pulls two diagonally opposite corners, but both its strands leave
+#    the servo on one side of the arm, so every strand crosses to its servo's side below its stop, as bare line over
+#    two MR63ZZ bearings in the frame's plinth: idler 1 right under the stop turns it horizontal, a straight track
+#    runs beside the sheath bundle, idler 2 turns it down into its sheath. Both wrist servos sit on the bay's +x side
+#    (servo R in column A, servo L in column B, a new lowest level). With the 2:1 tackle either leg of a corner can be
+#    the live one (the loop length counts both), which keeps the two +x side tracks apart (x 22 and x 26).
+LIVE_OUTER = {(1, 1)}  # corners whose OUTER leg goes to the servo (the others: the inner leg)
+CROSS_EXIT = {  # corner -> (x, y) where its sheath leaves downward (servo R: first two, servo L: last two)
+    (-1, 1): (15.0, 20.0),  # back-left -> diagonal track along the back
+    (1, -1): (22.0, 5.0),  # front-right -> along x 22
+    (1, 1): (26.0, -5.0),  # back-right (outer leg) -> along x 26
+    (-1, -1): (15.0, -20.0),  # front-left -> diagonal track along the front
+}
+IDLER = (3.0, 6.0, 2.5)  # MR63ZZ d x D x B, on a 3 mm steel pin pressed into the plinth
+IDLER_WRAP_R = IDLER[1] / 2 + WRIST_STRAND_D / 2  # 3.2
+#    Idler 1 IS the live stop: the strand meets it at (stop x, y, STOP_TOP_Z) on its far side, so the fixed point the
+#    loop maths uses stays put (a tilt in the track plane only rolls the contact, 2nd order in length). Its pocket is
+#    open at the top (drop the bearing in, press the pin through the rail) and 2.4 mm longer than the bearing each
+#    way along the track, room for the strand's +-10 deg tilt.
+IDLER_EFF = 0.98  # per 90 deg wrap over a ball bearing
+Z_IDLER1 = STOP_TOP_Z  # -70
+Z_TRACK = Z_IDLER1 - IDLER_WRAP_R  # -73.2: the strand leaves idler 1 at its bottom
+Z_IDLER2 = Z_TRACK - IDLER_WRAP_R  # -76.4: and goes over idler 2's top, then down into its sheath
+SHEATH_SHOULDER_Z = Z_IDLER2 - IDLER[1] / 2 - 0.6  # -80: the sheath end sits under this shoulder
+TRACK_SLOT = (1.6, 2.4)  # strand channel (width, height)
+RAIL_HALF = 3.2  # rail: a straight bar +-3.2 across the track (pocket 1.55 + 1.65 wall)
+RAIL_END = 3.0  # and 3 mm past the stop and the exit
+RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -67.5: wall over the pin holes
+POCKET_CLEAR = (0.6, 1.2)  # idler pocket clearance (across the track: per side 0.3; along it: per end)
+#    Dead ends (owner: no ratchet on the wrist spools, set the tension here): the dead leg drops through its hole,
+#    turns 90 deg under a 2 mm steel rod (y-ward, away from the centre) and is knotted through a printed slider with a
+#    captive M2 nut; an M2 x 16 from outside the back wall / the frame's low front band pulls it (6 mm travel).
+DEAD_ROD = (2.0, Z_IDLER1 - 3.0)  # rod diameter, centre z
+DEAD_SLIDER = (3.6, 4.0, 5.0)  # slider (x, y, z) size
+DEAD_TRAVEL = 6.0
+FRONT_BAND_TOP = -64.0  # the frame's own front wall runs up to here; the front cover starts above it
+
 # -----------------------------------------------------------------------------------------------------
 # 7. Sheath bundle across the wrist
 # -----------------------------------------------------------------------------------------------------
-Z_COMB = (
-    -76.0
-)  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
+Z_COMB = -84.0  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
 COMB_T = 4.0
 COMB_HOLE = 2.3  # sliding fit for the 2.0 tubes (length changes go down into the lower forearm)
 TUBE_SLACK = 7.0  # cut each sheath at its q = 0 path + this (V2 rule)
@@ -268,10 +301,9 @@ SHELL_TOP_Z = TOP_DECK_Z[1]
 FRAME_Z_BOTTOM = Z_COMB - COMB_T  # -80: the comb plate is the frame's bottom
 INTERFACE_T = COMB_T
 INTERFACE_OPEN = (12.5, 6.5, 2.0)  # the bay transition's top opening under the comb holes (half x, half y, r)
-WRIST_SHEATHS = [(sx * 22.0, sy * 9.3) for sx in (1, -1) for sy in (-1, 1)]  # (x, y): the 4 wrist sheaths
-# leave the frame bottom here, straight below their live-leg stops (kinematics.stop; a test keeps them equal)
+WRIST_SHEATHS = list(CROSS_EXIT.values())  # (x, y) where the 4 wrist sheaths leave the frame bottom (section 6c)
 INTERFACE_BOLTS = [(sx * 23.0, sy * 20.0) for sx in (-1, 1) for sy in (-1, 1)]  # 4 x M3 inserts from below
 # Sheath fan below the comb: kept free down to the bay (half width at z, linear between the points)
-FUNNEL = ((Z_COMB - COMB_T, 12.5), (-106.0, 16.0), (-126.0, 27.0))  # (z, half width)
+FUNNEL = ((Z_COMB - COMB_T, 12.5), (-118.0, 16.0), (-138.0, 27.0))  # (z, half width)
 FUNNEL_MARGIN = 1.0
 COVER_SCREW = "M3 x 8 ISO 7380 into M3 x 5.7 inserts"

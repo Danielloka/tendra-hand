@@ -234,8 +234,26 @@ COVER_GAP = 1.0  # spool top -> side cover
 BOSS_Z = (Z["bearing"][0], SPOOL_TOP + COVER_GAP)  # the cover boss reaches in from the cover to here
 
 
+# Wrist servos 17/18 (2026-12-11, owner: cable wrist, the 2 HLS moved here from the wrist): one more R slot per
+# column, 12.5 mm under the lowest L servo (level -1, so its sheath row is the outermost). Column A's servo (AW) is
+# the wrist's servo R, column B's (BW) servo L. Each carries a plain two-groove drum (r WRIST_SPOOL_R, no ratchet:
+# the tension is set at the wrist's dead-end screws), its grooves at the hand spool's heights so the lanes line up.
+WRIST_SLOTS = {"A": "AW", "B": "BW"}
+WRIST_SPOOL_R = WP.WRIST_SPOOL_R  # 3.5
+WRIST_GROOVE_R = WRIST_SPOOL_R - STRAND_D / 2
+WRIST_DRUM_R = 6.0  # flanges and the top section
+WRIST_ANCHOR_R = (4.0, 4.6)  # axial anchor holes: groove 1 down through the plate, groove 2 up to the top face
+WRIST_LANES = {  # (slot, lane) -> wrist strand (the corner it pulls); chosen so the fan has no crossing
+    ("AW", "flex"): "wrist_BL",  # corner (-1, +1) -> exit (15, 20)
+    ("AW", "ext"): "wrist_FR",  # corner (+1, -1) -> exit (22, 5)
+    ("BW", "flex"): "wrist_FL",  # corner (-1, -1) -> exit (15, -20)
+    ("BW", "ext"): "wrist_BR",  # corner (+1, +1) -> exit (26, -5)
+}
+WRIST_CORNER = {"wrist_BL": (-1, 1), "wrist_FR": (1, -1), "wrist_FL": (-1, -1), "wrist_BR": (1, 1)}
+
+
 def servo_frames():
-    """(name, side, column, level, origin, ex, ez) of the 16 hand servos in the bay frame
+    """(name, side, column, level, origin, ex, ez) of the 16 hand servos + the 2 wrist servos in the bay frame
     (bay z = 0 at the lowest left spools). Frame: origin on the shaft axis in the case top face; ez = shaft
     direction; ex = case length direction (the long end points outward, away from the middle)."""
     out = []
@@ -247,6 +265,8 @@ def servo_frames():
                 ez = (sx, 0.0, 0.0)
                 ex = (0.0, float(sy), 0.0)
                 out.append((f"{col}{side}{k}", side, col, k, origin, ex, ez))
+        z = -PITCH_SAME_SIDE / 2
+        out.append((WRIST_SLOTS[col], "R", col, -1, (CASE_HALF, sy * SHAFT_Y, z), (0.0, float(sy), 0.0), (1.0, 0.0, 0.0)))
     return out
 
 
@@ -255,7 +275,7 @@ def row_y(level: int) -> float:
     return ROW0 + ROW_PITCH * (LEVELS - 1 - level)
 
 
-ROW_MAX = row_y(0)
+ROW_MAX = row_y(-1)  # the wrist row
 CHANNEL_OUT = ROW_MAX + TUBE_OD / 2 + 1.0  # inner face of the front/back cover
 BAY_HALF_X = CASE_HALF + SPOOL_TOP + COVER_GAP  # inner face of the side covers
 CASE_OUT_Y = SHAFT_Y + HLS_X1  # outer end of the cases

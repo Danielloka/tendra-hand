@@ -4,6 +4,52 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-11: Wrist servos 17/18 in the bay; strands cross over bearings in the wrist frame
+
+**What:** finished the cable wrist's other end. The two wrist HLS3606M now sit in the hand-servo bay as slots
+`AW` / `BW`: one more right-hand slot per column, 12.5 mm under the lowest left servo, with the outermost sheath
+row. Each carries a plain two-groove drum (r 3.5, `forearm/parts.wrist_drum`).
+
+**Decisions (owner, 2026-12-11):**
+- **Plain drum + screw adjusters**, not the ratchet: a ratchet tensioner needs r ≥ ~4.75 mm, which would cost
+  30 % of the wrist torque. Each dead end now goes under a 2 mm rod to a slider with a captive M2 nut. An M2 screw
+  from outside the frame wall pulls the slider: 4.4–5.8 mm of take-up per corner.
+- **Crossing over bearings in the wrist frame:** a servo pulls two diagonal corners, but both its strands leave
+  on one side of the arm. So under each live stop the strand runs bare over two MR63ZZ: idler 1 is the stop
+  itself, so the loop maths is unchanged; then a straight track; idler 2 turns it down into its sheath. The
+  diagonal tracks run along the front and back walls. The back-right corner pulls its outer tackle leg so the two
+  +x tracks stay 4 mm apart.
+
+**Cost:**
+- The wrist comb moved 8 mm down (−76 → −84; frame bottom −88).
+- Efficiency fell 0.72 → 0.69 (2 × 0.98 for the bearings). Flex is 1.74 / 3.83 N·m straight and ≥ 1.33 / 2.94
+  everyday (target 1.3 / 2.5).
+- Bay 77.9 × 82.4 × 130 mm (was 77.9 × 77.2 × 117).
+- Forearm 280 mm from the wrist centre (was 259).
+
+**Fan:** the 4 wrist sheaths join the shared S-profile ribbon as fixed lanes. Their lane ↔ corner order was
+chosen so they never cross each other.
+
+**Assignment, re-searched for the 9 × 4 comb:**
+- The old one now crossed (gap 0), and the search function had a broadcasting bug (fixed).
+- Each column alone still reaches 1.84 mm. The best pairing of both columns' top candidates (300 or 2000, same
+  answer) gives **1.50 mm**: two ring/middle tubes press ~0.5 mm into each other at one height.
+- Accepted for now. If they bind on the print, use a 2.8 mm comb pitch or slimmer tubes in the fan.
+- `DMAX_REF` is 41.4 (was 38.6); the top arc is R ≈ 40 and the smallest bend 18.6 mm.
+
+**Checks:**
+- Wrist CAD: 19 poses clear, stops and sanity OK.
+- `test_wrist.py` 17 passed. New `test_crossings` checks the exits, the track spacing and the rails vs the
+  bundle up to the hard stops; a dead-end take-up test checks the adjusters.
+- New `test_forearm_layout.py`: 18 slots, 36 unique lanes, wrist lanes = wrist exits, fan gap and bends, column
+  split.
+- Bay parts all valid single solids.
+
+**Open:**
+- The dead-end sliders aren't modelled as parts.
+- The firmware envelope and the 55 % torque limit for 17/18.
+- Measure the fan tube pairs on a print.
+
 ## 2026-12-11: Wrist: cable drive (2 servos in the bay, 2:1 tackle), flat 9 × 4 bundle, slim joint
 
 **Goal (owner):** the wrist was messy and far too big (80 × 87 mm forearm top with gears, cranks and rods); make it

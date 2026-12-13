@@ -4,6 +4,21 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-13: Forearm top split into an open tray and a deck plate (assembly access)
+
+Owner asked how the wrist is actually assembled and knotted. Measured it: everything that has to be touched inside
+the forearm-top box (bearing pockets, tracks, knot pits) sat under the one-piece top deck, reachable only through
+the 13.5 mm front-cover opening; the back corners were 30–43 mm deep and 6–12 mm below its lip. Not buildable.
+The set-screw access check from earlier only covered the screws, not the hands-in steps.
+
+Fix (owner chose it over front + back covers): the deck is a separate plate (`forearm_deck`, PA-CF or PETG) that
+the dev lugs bolt to, held by 4 countersunk M3 × 8 into inserts in four corner posts; the frame is an open tray.
+The joint is in compression (the tendons pull the palm onto the cardan and the deck), so the screws only locate.
+The front cover now has 2 screws (one per front post, below the deck inserts). Checked: nothing of the tray lies
+above any knot pit or bearing pocket; all 19 poses clear. New assembly order in `hardware/cad/wrist/README.md`:
+top half held ~3 cm above the tray, knot first at the dead end, over the pulley, crossing, down the sheath; lower
+and screw the deck; tie at the ratchet spool and tension there.
+
 ## 2026-12-13: Wrist tensioned at the servos (ratchet spool), fixed dead ends
 
 Owner: no need to tension the tendons in the wrist; that can be done at the motors with the ratchet tensioner.

@@ -500,45 +500,62 @@ def dead_knot(c):
 
 
 def make_frame():
-    """Forearm top frame, one print (on its back face): comb plate as the bottom (interface to the bay), back and
-    side walls, the low front band, the four crossings and dead-end adjusters, the top deck (bundle opening, strand
-    slots, lug bolts)."""
+    """Forearm top frame (the tray), one print (on its back face): comb plate as the bottom (interface to the bay),
+    back and side walls, the low front band, four corner posts (deck + front-cover inserts), the four crossings and
+    dead-end anchors. Open at the top (2026-12-13, owner: the deck is a separate plate, so every bearing pocket,
+    track and knot pit can be reached from above while the wrist tendons go in)."""
     X, t = P.SHELL_HALF_X, P.SHELL_T
     yf, yb = P.SHELL_Y
     zb0, zb1 = P.FRAME_Z_BOTTOM, P.Z_COMB
     zt0, zt1 = P.TOP_DECK_Z
     parts = [
         box(-X, X, yf, yb, zb0, zb1),
-        box(-X, X, yf, yb, zt0, zt1),
-        box(-X, X, yb - t, yb, zb1 - 0.01, zt0 + 0.01),
+        box(-X, X, yb - t, yb, zb1 - 0.01, zt0),
         box(-X, X, yf, yf + t, zb1 - 0.01, P.FRONT_BAND_TOP),
     ]
     for s in (-1, 1):
-        parts.append(box(*sorted((s * (X - t), s * X)), yf, yb, zb1 - 0.01, zt0 + 0.01))
-        parts.append(box(*sorted((s * (X - t - COVER_POST[0]), s * (X - t + 0.01))), yf, yf + COVER_POST[1],
-                         P.FRONT_BAND_TOP - 0.01, zt0 + 0.01))  # fmt: skip  # front-cover post (2 M3 inserts)
+        parts.append(box(*sorted((s * (X - t), s * X)), yf, yb, zb1 - 0.01, zt0))
+        for y0, y1 in ((yf, yf + COVER_POST[1]), (yb - COVER_POST[1], yb)):  # corner posts: deck insert on top
+            parts.append(box(*sorted((s * (X - t - COVER_POST[0]), s * (X - t + 0.01))), y0, y1,
+                             P.FRONT_BAND_TOP - 0.01, zt0))  # fmt: skip
     cuts = []
-    for x, z in cover_bolts():
+    for x, z in cover_bolts():  # front cover: one M3 insert per front post, from the front
         cuts.append(cyl_y(yf - 0.1, yf + P.INSERT_M3[1], x, z, P.INSERT_M3[0] / 2))
+    for x, y in deck_bolts():  # deck: an M3 insert down into each post's top
+        cuts.append(cyl_z(zt0 - P.INSERT_M3[1], zt0 + 0.1, x, y, P.INSERT_M3[0] / 2))
     for c in K.CORNERS:
         rail, cs = crossing_rail(c)
         blk, cs2 = dead_adjuster(c)
         parts += [rail, blk]
         cuts += cs + cs2
     f = fuse(*parts)
-    f = f.cut(deck_bundle_opening())
-    for sl in deck_strand_slots():
-        f = f.cut(sl)
     for c in K.bundle_cells():
         f = f.cut(cyl_z(zb0 - 0.1, zb1 + 0.1, c[0], c[1], P.COMB_HOLE / 2))
     for cu in cuts:
         f = f.cut(cu)
-    for side in (-1, 1):
-        for x in (-LUG_BOLT_X, LUG_BOLT_X):
-            y = side * sum(P.FORE_LUG_Y) / 2
-            f = f.cut(cyl_z(zt0 - 0.1, zt1 + 0.1, x, y, P.M3_CLEAR / 2))
     for bx, by in P.INTERFACE_BOLTS:
         f = f.cut(cyl_z(zb0 - 0.1, zb0 + P.INSERT_M3[1], bx, by, P.INSERT_M3[0] / 2))
+    return f.clean()
+
+
+def make_deck():
+    """The top deck, a separate plate (printed flat): bundle opening, one slot per strand leg, the dev lugs' 4 M3
+    bolts (from below, into the lugs' inserts) and 4 countersunk M3 screws down into the corner posts. It rests on
+    the walls and posts; the strands press the cardan onto it, so the screws only hold it in place."""
+    X = P.SHELL_HALF_X
+    yf, yb = P.SHELL_Y
+    zt0, zt1 = P.TOP_DECK_Z
+    f = box(-X, X, yf, yb, zt0, zt1).cut(deck_bundle_opening())
+    for sl in deck_strand_slots():
+        f = f.cut(sl)
+    for side in (-1, 1):
+        for x in (-LUG_BOLT_X, LUG_BOLT_X):
+            f = f.cut(cyl_z(zt0 - 0.1, zt1 + 0.1, x, side * sum(P.FORE_LUG_Y) / 2, P.M3_CLEAR / 2))
+    hd = DECK_SCREW_HEAD
+    for x, y in deck_bolts():
+        f = f.cut(cyl_z(zt0 - 0.1, zt1 + 0.1, x, y, P.M3_CLEAR / 2))
+        f = f.cut(cq.Solid.makeCone(P.M3_CLEAR / 2, hd / 2 + 0.2, (hd - P.M3_CLEAR) / 2 + 0.2,
+                                    V(x, y, zt1 - (hd - P.M3_CLEAR) / 2 - 0.2 + 0.001), V(0, 0, 1)))  # fmt: skip
     return f.clean()
 
 
@@ -557,13 +574,23 @@ def deck_keepouts(palm_parts, step: float = 4.0, margin: float = 1.0):
     return out
 
 
-COVER_POST = (6.0, 6.0)  # front-cover posts inside the front corners (x, y), from the front band to the deck
+COVER_POST = (6.0, 7.0)  # corner posts inside the 4 corners (x, y from the outer face), from the front band's top to the deck
+DECK_SCREW_HEAD = 6.0  # M3 countersunk head (90 deg), sunk flush into the deck
 
 
 def cover_bolts():
-    """(x, z) of the front cover's 4 M3 screws: into heat-set inserts in the two corner posts."""
+    """(x, z) of the front cover's 2 M3 screws: into heat-set inserts in the two front corner posts, low enough to
+    pass under the deck screws' inserts."""
     xp = P.SHELL_HALF_X - P.SHELL_T - COVER_POST[0] / 2
-    return [(s * xp, z) for s in (-1, 1) for z in (P.FRONT_BAND_TOP + 3.0, P.TOP_DECK_Z[0] - 3.0)]
+    return [(s * xp, P.FRONT_BAND_TOP + 3.0) for s in (-1, 1)]
+
+
+def deck_bolts():
+    """(x, y) of the deck's 4 countersunk M3 screws, down into inserts in the corner posts' tops."""
+    xp = P.SHELL_HALF_X - P.SHELL_T - COVER_POST[0] / 2
+    yf, yb = P.SHELL_Y
+    yp = COVER_POST[1] / 2  # post centre: 1.5 mm of post round the 4 mm insert
+    return [(s * xp, y) for s in (-1, 1) for y in (yf + yp, yb - yp)]
 
 
 def make_front_cover():
@@ -631,12 +658,15 @@ class Builder:
                         self.lugs[sd] = self.lugs[sd].cut(g).cut(g.translate(V(0, 0, -0.5)))
         self.lugs = {sd: v.clean() for sd, v in self.lugs.items()}
         self.frame = make_frame()
+        self.deck = make_deck()
         swing = self.flange.intersect(
             box(-40, 40, -40, 40, -40, 6.0)
         )  # only the low part can reach the deck
         for k in deck_keepouts(swing):
             self.frame = self.frame.cut(k)
+            self.deck = self.deck.cut(k)
         self.frame = self.frame.clean()
+        self.deck = self.deck.clean()
         self.front = make_front_cover()
         self.stop_pins = ring_stop_pins()
         print(f"  parts built in {time.time() - t0:.0f} s")
@@ -652,6 +682,7 @@ class Builder:
         out["dev_lug_B"] = self.lugs[1]
         out["dev_lug_F"] = self.lugs[-1]
         out["forearm_frame"] = self.frame
+        out["forearm_deck"] = self.deck
         out["front_cover"] = self.front
         if K.in_envelope(flex, dev):
             out.update(strand_legs(flex, dev))
@@ -748,7 +779,7 @@ GROUPS = {  # rigid bodies; pairs inside one body are not checked
         "stop_pin_dev_B",
         "stop_pin_dev_F",
     ],
-    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "front_cover"],
+    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "forearm_deck", "front_cover"],
 }
 STRAND_TOL = 0.002  # mm3: a strand is 0.4 mm thick, so any real overlap counts
 
@@ -849,11 +880,11 @@ def check_bought(bld: Builder):
     and the frame. Axles and pins are pressed / thread-formed into the frame, so they count as the frame's body; each
     idler is its own body (it must clear its pocket and every other part)."""
     b = bld.bought(0.0, 0.0)
-    parts = {"forearm_frame": bld.frame, "front_cover": bld.front}
+    parts = {"forearm_frame": bld.frame, "forearm_deck": bld.deck, "front_cover": bld.front}
     for k, v in b.items():
         if k.startswith(("idler_", "dead_pin_", "dead_knot_")):
             parts[k] = v
-    groups = {k: "fore" for k in parts if k.startswith(("idler_axle_", "dead_pin_", "forearm_frame", "front_cover"))}
+    groups = {k: "fore" for k in parts if k.startswith(("idler_axle_", "dead_pin_", "forearm_", "front_cover"))}
     names = list(parts)
     hits = []
     for i in range(len(names)):
@@ -892,7 +923,8 @@ PRINTED = {
     ),
     "dev_lug_B": ("PA-CF (or PETG)", "lying on its outer y face: pin hole vertical"),
     "dev_lug_F": ("PA-CF (or PETG)", "as dev_lug_B"),
-    "forearm_frame": ("PETG", "on its back face (y+ down): all walls vertical"),
+    "forearm_frame": ("PETG", "on its back face (y+ down): all walls vertical; open at the top (the deck is separate)"),
+    "forearm_deck": ("PA-CF (or PETG)", "flat, top face up (the countersinks print on top)"),
     "front_cover": ("PETG", "flat"),
 }
 

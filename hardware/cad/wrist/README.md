@@ -40,6 +40,10 @@ Then (owner, same day) no tensioning in the wrist: the wrist servos carry the ha
 ends are fixed knots and the tension sliders, M2 screws and nuts are gone. That costs 30 % continuous torque (the
 spool is bigger) but no peak torque (the wrist servos' torque limit went up from 55 to 78 %, the same 92 N on the
 line), and the wrist is 43 % faster.
+Last (owner, same day): the forearm top box could not be assembled as one closed print, because the back
+corners' bearings and knot pits sat 30–43 mm deep under the top deck. So the **deck is now a separate plate**
+(`forearm_deck`, 4 countersunk M3 into inserts in four corner posts) and the frame is an open tray: every bearing
+pocket, track and knot pit is reached straight from above while the wrist tendons go in.
 
 ## How it works (for a learner)
 
@@ -103,8 +107,9 @@ the angle), which is why the corners are weaker than the middle.
 
 Printed (all in `out/`, PA-CF or PETG): `wrist_ring`, `palm_flange` (clamp pocket + bridges + both flex lugs with the
 anchor forks), `clamp_plate_1…4` + `clamp_lid` (laminated sheath clamp, pressed into the flange pocket),
-`dev_lug_B` / `dev_lug_F`, `forearm_frame` (deck, walls, four crossing rails, four dead-end adjusters, comb plate),
-`front_cover` (upper part; the frame has its own low front band).
+`dev_lug_B` / `dev_lug_F`, `forearm_frame` (the open tray: comb plate, walls, four corner posts, four crossing
+rails, four dead-end anchors), `forearm_deck` (the top plate the dev lugs bolt to), `front_cover` (upper part; the
+frame has its own low front band).
 
 Bought:
 
@@ -118,8 +123,9 @@ Bought:
 | 8 | 2 mm aluminium pin | 4 stop pins cut to 6 (pressed into the ring) + 4 dead-end turning pins cut to 5 |
 | 4 | PTFE tube 1 × 2 | wrist sheaths, stop → wrist servo in the bay |
 | 4 + 4 | M3 × 8 (palm), M3 × 10 (dev lugs) | |
-| 4 + 16 | M4 heat-set insert (short, 4 deep), M3 heat-set inserts | ring axles; palm flange, dev lugs, bay interface, front-cover posts |
-| 4 | M3 × 6 | front cover |
+| 4 + 18 | M4 heat-set insert (short, 4 deep), M3 heat-set inserts | ring axles; palm flange, dev lugs, bay interface, 4 deck + 2 front-cover in the corner posts |
+| 4 | M3 × 8 countersunk | deck onto the corner posts |
+| 2 | M3 × 6 | front cover |
 
 Use medium threadlocker on every set screw.
 
@@ -131,36 +137,49 @@ are printed at nominal − 0.1 (press, `PRESS`); slide fits + 0.25 (`CLEAR_SLIDE
 
 ## Assembly order
 
-1. Press the four cardan MR84s into the lugs from their inner faces, the 2 mm stop pins into the ring; heat-set the
-   inserts (M4 in the ring).
-2. Cardan: ring between the dev lugs, then the flange over the ring. Drive each M4 × 8 set screw from outside through
-   the lug's key hole and the bearing into the ring's insert, until it is flush inside the bearing. The ring's
-   printed spacers touch only the inner races. It must move freely and stop at ±52 / −32 / +22.
-3. Pulleys: drop the MR84 into each fork, the strand's loop over it, then screw the M4 × 8 set screw in from the
-   outer cheek until flush.
-4. Bolt the dev lugs onto the frame's deck from inside (M3 × 10 up into their inserts).
-5. Sheaths: thread the 32 tubes through the comb and the flange floor, lay each row into its clamp plate, close with
-   the lid and press the stack into the pocket. Cut each tube at its q = 0 length + 7 mm.
-6. Wrist strands (before the palm goes on; the frame's top and the front-cover opening are open). Per corner:
-   - Tie the strand in its ratchet spool's anchor tunnel, like a hand strand (`../forearm/README.md`); tensioner
-     backed off.
-   - Push it up its PTFE sheath and the bore under idler 2. Lay it along the open track, drop both MR63s into their
-     pockets over it, and fit each one's M3 × 6 set screw **from outside the frame** through the Ø3.4 access hole in
-     line with the axle (1.5 mm hex key) until it is flush inside the rail. No access hole crosses another part.
-   - Up over the pulley, back down into the dead-end slot (open at the top: lay it in, do not thread it). Push the
-     2 mm pin in across the slot (from outside the side wall; the back-right one from the box's middle).
-   - Push the end through the bridge's 0.9 hole into the knot pit, pull it up out of the pit, tie the stopper knot
-     close to the bridge and pull the strand back so the knot drops into the pit against the bridge.
-   Tension at q = 0 with the two wrist spools' ratchets (both strands of a servo come up together), until a strand
-   plucks with a low note and the wrist has no play by hand.
-   **Stopper knot** for 0.4 mm UHMWPE: a triple overhand (wrap the end round itself three times, pull tight:
-   about Ø1.8, too big for the 0.9 hole), tail cut to 2 mm and melted into a small ball with a lighter (UHMWPE
-   melts, it does not burn away). If a knot ever slips, put a 5 mm piece of the 2 mm aluminium pin across the
-   strand in the pit and knot over it (a toggle).
-7. Bolt the palm onto the lug tops (4 × M3 × 8, ball-end key from the open back); front cover on (4 × M3 into the
-   inserts in the two front corner posts).
-8. Calibrate: torque limit 78 % on servos 17/18, multi-turn mode; hold the wrist straight (flex 0 / dev 0) and store both servo
-   counts. Home the same way at every power-up.
+The wrist is built as two halves that meet at the deck: the **top half** (deck, dev lugs, cardan, palm flange) and
+the **tray** on the forearm. The wrist tendons go in while the top half is held about 3 cm above the tray, so
+everything inside the tray is open from above.
+
+1. **Prepare.** Press the four cardan MR84s into the lugs from their inner faces and the 2 mm stop pins into the
+   ring. Heat-set the inserts: M4 in the ring; M3 in the palm flange, the dev lugs, the tray's four corner posts
+   (top) and two front posts (front) and the tray bottom (bay interface).
+2. **Top half.** Bolt the dev lugs onto the deck (M3 × 10 from under the deck up into their inserts). Ring between
+   the lugs, flange over the ring; drive each M4 × 8 set screw from outside through the lug's key hole and the
+   bearing into the ring's insert until it is flush inside the bearing. It must move freely and stop at
+   ±52 / −32 / +22.
+3. **Tray onto the bay** (4 × M3 up from the transition's front window into the tray's bottom inserts). The four
+   wrist PTFE sheaths come up into their bores under idler 2; the 32 hand tubes stand up through the comb.
+4. **Top half above the tray.** Hold it ~3 cm above (two 30 mm blocks on the tray walls, or a helper), the 32 hand
+   tubes loosely through the deck opening and the flange floor (not clamped yet).
+5. **Each wrist tendon** (start with a long piece, ~50 cm):
+   1. **Knot first.** Tie the stopper knot (below) at one end. Put the other end down into the knot pit and push it
+      through the bridge's 0.9 hole, lay it along the slot, pull it until the knot sits against the bridge. Push
+      the 2 mm pin in across the slot (from outside the side wall; the back-right one from the tray's middle), so
+      the line runs under it, and lead the line up out of the dead-end hole.
+   2. **Over the pulley.** Up through its slot in the deck, over the pulley's place in the fork: drop the MR84 in on
+      top of the line and screw its M4 × 8 set screw in from the outer cheek until flush. Down through the other
+      slot.
+   3. **Crossing.** Lay the line in the bottom of idler 1's pocket and drop the MR63 in on top of it (the line
+      wraps under idler 1); along the open track; drop idler 2 into its pocket and lay the line over it, down into
+      the bore. Fit both M3 × 6 set screws **from outside the tray** through the Ø3.4 access holes (1.5 mm key).
+   4. **Down to the bay.** Push the end down the PTFE sheath (dip the tip in superglue, cut it at an angle) until it
+      comes out at the bay's stop shelf. Leave it loose for now.
+6. **Close.** Lower the top half onto the tray (the hand tubes slide up through the flange floor) and fit the four
+   countersunk M3 × 8 deck screws. Clamp the 32 tubes: lay each row into its clamp plate, lid on, press the stack
+   into the flange pocket, cut each tube at its q = 0 length + 7 mm.
+7. **Tie at the servo and tension.** Pull each wrist tendon taut by hand from the bay end, take it round its rod and
+   tie it in its ratchet spool's anchor tunnel, like a hand strand (`../forearm/README.md`). Then wind the two
+   wrist spools' ratchets at q = 0 until a strand plucks with a low note and the wrist has no play by hand.
+8. **Palm and cover.** Bolt the palm onto the lug tops (4 × M3 × 8, ball-end key from the open back); front cover
+   on (2 × M3 × 6 into the front posts).
+9. **Calibrate:** torque limit 78 % on servos 17/18, multi-turn mode; hold the wrist straight (flex 0 / dev 0) and
+   store both servo counts. Home the same way at every power-up.
+
+**Stopper knot** for 0.4 mm UHMWPE: a triple overhand (make a loop, pass the end through it three times, pull
+tight: about Ø1.8, twice the 0.9 hole). Cut the tail to 2 mm and melt it into a small ball with a lighter (UHMWPE
+melts, it does not burn away). If a knot ever slips, put a 5 mm piece of the 2 mm aluminium pin across the line in
+the pit and knot over it (a toggle).
 
 ## Checks (all in code)
 

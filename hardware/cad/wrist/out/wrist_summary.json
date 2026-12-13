@@ -72,6 +72,7 @@
   "dev_lug_B": true,
   "dev_lug_F": true,
   "forearm_frame": true,
+  "forearm_deck": true,
   "front_cover": true,
   "clamp_plate_1": true,
   "clamp_plate_2": true,
@@ -84,15 +85,16 @@
   "palm_flange": 14.6,
   "dev_lug_B": 3.2,
   "dev_lug_F": 3.2,
-  "forearm_frame": 55.8,
-  "front_cover": 3.0,
+  "forearm_frame": 49.6,
+  "forearm_deck": 6.5,
+  "front_cover": 3.1,
   "clamp_plate_1": 0.4,
   "clamp_plate_2": 0.2,
   "clamp_plate_3": 0.2,
   "clamp_plate_4": 0.3,
   "clamp_lid": 0.2
  },
- "mass_g_printed_total": 87.2,
+ "mass_g_printed_total": 87.6,
  "wrist_size_q0": {
   "x": 61.4,
   "y": 50.4,
@@ -194,7 +196,11 @@
   },
   "forearm_frame": {
    "material": "PETG",
-   "orientation": "on its back face (y+ down): all walls vertical"
+   "orientation": "on its back face (y+ down): all walls vertical; open at the top (the deck is separate)"
+  },
+  "forearm_deck": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "flat, top face up (the countersinks print on top)"
   },
   "front_cover": {
    "material": "PETG",
@@ -221,5 +227,5 @@
    "orientation": "flat on its back (grooves up)"
   }
  },
- "seconds": 288
+ "seconds": 268
 }

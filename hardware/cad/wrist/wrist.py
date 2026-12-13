@@ -666,7 +666,8 @@ class Builder:
             self.frame = self.frame.cut(k)
             self.deck = self.deck.cut(k)
         self.frame = self.frame.clean()
-        self.deck = self.deck.clean()
+        self.deck = max(self.deck.clean().Solids(), key=lambda x: x.Volume())  # drop hairline crumbs (< 0.1 mm3)
+        # the bundle opening and the palm keepouts leave between them
         self.front = make_front_cover()
         self.stop_pins = ring_stop_pins()
         print(f"  parts built in {time.time() - t0:.0f} s")

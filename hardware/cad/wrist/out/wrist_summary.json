@@ -73,6 +73,7 @@
   "dev_lug_F": true,
   "forearm_frame": true,
   "front_cover": true,
+  "dead_slider": true,
   "clamp_plate_1": true,
   "clamp_plate_2": true,
   "clamp_plate_3": true,
@@ -84,15 +85,16 @@
   "palm_flange": 14.5,
   "dev_lug_B": 3.2,
   "dev_lug_F": 3.1,
-  "forearm_frame": 61.3,
+  "forearm_frame": 62.4,
   "front_cover": 6.6,
+  "dead_slider": 0.5,
   "clamp_plate_1": 0.4,
   "clamp_plate_2": 0.2,
   "clamp_plate_3": 0.2,
   "clamp_plate_4": 0.3,
   "clamp_lid": 0.2
  },
- "mass_g_printed_total": 96.3,
+ "mass_g_printed_total": 97.9,
  "wrist_size_q0": {
   "x": 61.0,
   "y": 54.9,
@@ -199,6 +201,10 @@
    "material": "PETG",
    "orientation": "flat"
   },
+  "dead_slider": {
+   "material": "PETG",
+   "orientation": "x4 (one shape for every corner); on its side, the screw and strand holes vertical"
+  },
   "clamp_plate_1": {
    "material": "PETG",
    "orientation": "flat on its back (grooves up)"
@@ -220,5 +226,5 @@
    "orientation": "flat on its back (grooves up)"
   }
  },
- "seconds": 168
+ "seconds": 561
 }

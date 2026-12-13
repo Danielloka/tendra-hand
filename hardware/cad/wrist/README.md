@@ -47,8 +47,10 @@ the forearm bay and driving the joint with cables, like the fingers, leaves only
   diagonal tracks run along the front and back walls, outside the sheath bundle. With the tackle either leg of a
   corner can be the pulled one; the back-right corner pulls its outer leg so the two +x tracks stay 4 mm apart.
 - **Tension (no ratchet):** the wrist servos carry plain drums. Each dead leg goes down its hole, under a 2 mm steel
-  rod, and is knotted through a small printed slider with a captive M2 nut; an M2 screw from outside the back wall
-  (or the frame's low front band) pulls the slider: 4.4–5.8 mm of take-up per corner.
+  rod, through a printed slider (`dead_slider`, 5.2 × 4 × 6.7) and is knotted in a recess on its wall side. An
+  M2 × 10 from outside the back wall (or the frame's low front band) runs 3.5 mm above the strand through a hex nut
+  dropped into the slider's top slot, and pulls the slider toward the wall: 4.4–5.8 mm of take-up per corner. The
+  pocket stops the slider turning; the screw never reaches the rod.
 - **Working envelope:** like a human wrist, full flexion and full deviation are not combined: the firmware keeps the
   pose inside a rounded rectangle (superellipse, power 3; corners at ±41.3° flex with −25.4° / +17.5° dev). The hard
   stops stay rectangular, and the printed parts clear each other over the whole rectangle.
@@ -85,8 +87,7 @@ the angle), which is why the corners are weaker than the middle.
 Printed (all in `out/`, PA-CF or PETG): `wrist_ring`, `palm_flange` (clamp pocket + bridges + both flex lugs with the
 anchor forks), `clamp_plate_1…4` + `clamp_lid` (laminated sheath clamp, pressed into the flange pocket),
 `dev_lug_B` / `dev_lug_F`, `forearm_frame` (deck, walls, four crossing rails, four dead-end adjusters, comb plate),
-`front_cover` (upper part; the frame has its own low front band), 4 dead-end sliders (3.6 × 4 × 5, not modelled
-yet).
+`front_cover` (upper part; the frame has its own low front band), `dead_slider` (print 4: one shape for all corners).
 
 Bought:
 
@@ -103,7 +104,7 @@ Bought:
 | 8 | MR63ZZ bearing 3 × 6 × 2.5 | crossing idlers (2 per corner) |
 | 8 | steel pin 3 × 8 (dowel ISO 8734) | idler axles, pressed through the rails |
 | 4 | steel rod 2 × 6 | dead-end turning rods |
-| 4 | M2 × 16 + M2 hex nut | dead-end adjusters |
+| 4 | M2 × 10 pan head + M2 hex nut | dead-end adjusters (nut in the slider's top slot) |
 | 4 | PTFE tube 1 × 2 | wrist sheaths, stop → wrist servo in the bay |
 | 4 + 4 + 4 | M3 × 8 (palm), M3 × 10 (lugs), M3 heat-set inserts ×12 | |
 | 2 | M3 set screw / 2 × M2 × 4 self-tapping per sensor | |
@@ -125,7 +126,8 @@ are printed at nominal − 0.1 (press, `PRESS`); slide fits + 0.25 (`CLEAR_SLIDE
    the lid and press the stack into the pocket. Cut each tube at its q = 0 length + 7 mm.
 6. Wrist strands: knot each strand in its drum (servo at its centre position), up its sheath into the bore under
    idler 2, over idler 2 and along the track (laid in from above), round idler 1 and up to the dowel, back down the
-   dead-end hole, under the rod, knot through the slider. Drop the idlers in, press their pins. Tension at q = 0 with
+   dead-end hole, under the rod, through the slider's lower hole, knot it in the recess. Drop the nut into the
+   slider's slot, set the slider in its pocket and screw the M2 × 10 in from outside the wall. Drop the idlers in, press their pins. Tension at q = 0 with
    the four M2 adjusters (both strands of a servo equally).
 7. Magnets on the pin ends, sensor boards on their posts (chip toward the magnet, 1 mm gap).
 8. Bolt the palm onto the lug tops (4 × M3 × 8, ball-end key from the open back), front cover on.
@@ -164,4 +166,3 @@ are printed at nominal − 0.1 (press, `PRESS`); slide fits + 0.25 (`CLEAR_SLIDE
   the strands press the palm onto it with up to ~370 N. Rough estimate ~40 MPa bending in the ring arms: print in
   PA-CF and check with a load test (or an FEA) before trusting peak torque.
 - Unpowered, the wrist can fall into a rectangle corner; there the slack strands may touch the ring lightly (no load).
-- The dead-end sliders are not modelled as parts yet (only their pockets).

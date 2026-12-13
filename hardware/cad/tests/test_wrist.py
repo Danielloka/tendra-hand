@@ -180,3 +180,15 @@ def test_rotation_order():
 def test_dead_adjusters_have_travel():
     for c in K.CORNERS:
         assert K.dead_layout(c)["travel"] >= 4.0, c
+
+
+def test_dead_screw_reaches_the_nut_and_spares_the_rod():
+    # M2 x 10 from outside the wall: with the slider at the pocket start it still runs >= 1 mm into the nut;
+    # with the slider at the wall its tip stays short of the pocket start (the rod's side)
+    L = P.DEAD_SCREW[1]
+    for c in K.CORNERS:
+        g = K.dead_layout(c)
+        inside = L - P.SHELL_T
+        assert inside - g["travel"] >= 0.6 + 1.0, c
+        assert inside <= abs(g["yw"] - g["y0"]), c
+        assert g["zs"] - g["zc"] - P.M2_NUT[0] / 3**0.5 - 0.1 >= P.DEAD_STRAND_HOLE / 2 + 0.5  # nut slot over the strand

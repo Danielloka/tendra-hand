@@ -159,8 +159,8 @@ def crossing(c) -> dict:
 
 
 def dead_layout(c) -> dict:
-    """Corner c's dead-end adjuster (forearm frame): dead hole d (xy), rod centre y / z, strand run-off z, slider
-    pocket centre x, pocket start y0, inner wall face yw, slider travel (mm)."""
+    """Corner c's dead-end adjuster (forearm frame): dead hole d (xy), rod centre y / z, strand run-off z, screw axis
+    z, slider pocket centre x, pocket start y0, inner wall face yw, slider travel (mm)."""
     _, (_, d) = legs(c)
     sx, sy = c
     xw = P.SHELL_HALF_X - P.SHELL_T
@@ -174,6 +174,7 @@ def dead_layout(c) -> dict:
         "ry": ry,
         "rz": rz,
         "zc": rz - rd / 2 - P.WRIST_STRAND_D / 2,
+        "zs": rz - rd / 2 - P.WRIST_STRAND_D / 2 + P.DEAD_SCREW_DZ,
         "xc": sx * min(abs(d[0]), xw - 0.4 - sw / 2 - 0.15),
         "xw": xw,
         "y0": y0,

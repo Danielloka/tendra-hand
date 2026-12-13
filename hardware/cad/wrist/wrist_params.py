@@ -269,10 +269,18 @@ RAIL_END = 3.0  # and 3 mm past the stop and the exit
 RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -67.5: wall over the pin holes
 POCKET_CLEAR = (0.6, 1.2)  # idler pocket clearance (across the track: per side 0.3; along it: per end)
 #    Dead ends (owner: no ratchet on the wrist spools, set the tension here): the dead leg drops through its hole,
-#    turns 90 deg under a 2 mm steel rod (y-ward, away from the centre) and is knotted through a printed slider with a
-#    captive M2 nut; an M2 x 16 from outside the back wall / the frame's low front band pulls it (6 mm travel).
+#    turns 90 deg under a 2 mm steel rod (y-ward, away from the centre), runs through the printed slider (strand
+#    hole at the rod's run-off height zc) and is knotted in a recess on its wall side. An M2 x 10 from outside the
+#    back wall / the frame's low front band runs 3.5 mm above the strand through a hex nut dropped into a slot from
+#    the slider's top and pulls the slider toward the wall (4.4-5.8 mm travel). The pocket stops it turning.
 DEAD_ROD = (2.0, Z_IDLER1 - 3.0)  # rod diameter, centre z
-DEAD_SLIDER = (3.6, 4.0, 5.0)  # slider (x, y, z) size
+DEAD_SLIDER = (5.2, 4.0, 6.7)  # slider (x, y, z) size: 5.2 wide to hold the 4 mm hex nut with 0.5 walls
+DEAD_SLIDER_Z0 = -1.2  # slider bottom below the strand height zc
+DEAD_SCREW_DZ = 3.5  # screw axis above the strand
+DEAD_STRAND_HOLE = 0.9  # through the slider, along y
+DEAD_KNOT = (2.4, 0.5)  # knot recess on the wall side (width, depth)
+M2_NUT = (4.0, 1.6)  # across flats, thickness; slot + 0.2 each way, 0.6 in from the slider's wall face
+DEAD_SCREW = (2.0, 10.0, 3.8, 1.6)  # M2 x 10 pan head: d, length under the head, head d, head height
 DEAD_TRAVEL = 6.0
 FRONT_BAND_TOP = -64.0  # the frame's own front wall runs up to here; the front cover starts above it
 

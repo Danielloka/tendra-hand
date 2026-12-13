@@ -4,6 +4,24 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-13: Wrist dead-end slider modelled
+
+- **What:** the tension slider at each wrist dead end is now a real printed part (`dead_slider`, print 4, 0.5 g in all),
+  with its M2 screw and nut as bought parts in the assembly.
+- **How it works:** the dead leg comes down its hole, turns 90° under the 2 mm rod and runs through the slider's lower
+  hole (Ø0.9). It is knotted in a recess on the slider's wall side. An M2 × 10 from outside the wall runs 3.5 mm above
+  the strand through a hex nut dropped into a slot in the slider's top. Turning the screw pulls the slider (and the
+  strand) toward the wall: 4.4–5.8 mm of take-up. The pocket stops the slider turning.
+- **Changes:** the slider grew from 3.6 × 4 × 5 (a 4 mm hex nut could not fit) to 5.2 × 4 × 6.7. It now sits
+  1.3 mm above the stop block's top. The screw moved up 3.5 mm so the nut clears the strand. The strand may angle in
+  x from its hole to the slider centre (wider channel). The screw is M2 × 10, not M2 × 16: a 16 would hit the rod
+  when the slider is at the wall.
+- **Checks:** the slider fits its pocket at both ends of travel. All 19 poses are clear and the stops are OK. A new
+  test checks that the screw reaches ≥ 1 mm into the nut at full slack and never reaches the pocket start.
+  103 CAD tests pass.
+- **Open:** at the 5.8 mm corner (back-right), full slack leaves only ~1.2 mm of the nut engaged (3 threads). Start
+  with the slider part-way in.
+
 ## 2026-12-11: Wrist servos 17/18 in the bay; strands cross over bearings in the wrist frame
 
 **What:** finished the cable wrist's other end. The two wrist HLS3606M now sit in the hand-servo bay as slots

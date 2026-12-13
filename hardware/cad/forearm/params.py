@@ -246,9 +246,9 @@ WRIST_DRUM_R = 6.0  # flanges and the top section
 WRIST_ANCHOR_R = (4.0, 4.6)  # axial anchor holes: groove 1 down through the plate, groove 2 up to the top face
 WRIST_LANES = {  # (slot, lane) -> wrist strand (the corner it pulls); chosen so the fan has no crossing
     ("AW", "flex"): "wrist_BL",  # corner (-1, +1) -> exit (15, 20)
-    ("AW", "ext"): "wrist_FR",  # corner (+1, -1) -> exit (22, 5)
+    ("AW", "ext"): "wrist_FR",  # corner (+1, -1) -> exit (22, -0.5)
     ("BW", "flex"): "wrist_FL",  # corner (-1, -1) -> exit (15, -20)
-    ("BW", "ext"): "wrist_BR",  # corner (+1, +1) -> exit (26, -5)
+    ("BW", "ext"): "wrist_BR",  # corner (+1, +1) -> exit (26, 2.2)
 }
 WRIST_CORNER = {"wrist_BL": (-1, 1), "wrist_FR": (1, -1), "wrist_FL": (-1, -1), "wrist_BR": (1, 1)}
 

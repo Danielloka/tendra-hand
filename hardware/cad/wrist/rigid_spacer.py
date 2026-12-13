@@ -22,6 +22,7 @@ Writes out/rigid/{wrist_spacer,side_plug_R,side_plug_L}.step/.stl (V1 world fram
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import cadquery as cq
@@ -80,6 +81,41 @@ def make_spacer():
     return body.clean()
 
 
+# Palm v2 (the owner's Fusion "Palm v2" / palm_chassis, the 2026-12-04 palm): 4 x M3 at (+-19, -7.5 / +7) from the
+# wrist centre, a 16 x 16 window (r 2) for the sheaths, no clamp pocket. Same base face (z 15), same bay interface.
+PALM_V2_BOLTS = [(-19.0, -7.5), (-19.0, 7.0), (19.0, -7.5), (19.0, 7.0)]
+PALM_V2_WINDOW = (8.0, 8.0, 2.0)  # half x, half y, corner r
+COL_HALF_V2 = (22.5, 12.0)  # x: bolts 19 + insert r 2 + 1.5 wall
+
+
+def make_spacer_palm_v2():
+    """The spacer for Palm v2: the same comb plate and column, the top a solid plate (z 9.5..15) with Palm v2's
+    window and bolt inserts. The 9 x 4 sheaths converge from the comb into the 16 x 16 window over the column."""
+    X, (yf, yb) = P.SHELL_HALF_X, P.SHELL_Y
+    zb0, zb1 = P.FRAME_Z_BOTTOM, P.Z_COMB
+    zt = P.FLANGE_Z[1]
+    hx, hy = COL_HALF_V2
+    outer = prism("z", zb1 - 0.01, zt, rrect_pts(hx, hy, COL_R))
+    inner = prism("z", zb1 - 1, P.FLANGE_Z[0], rrect_pts(hx - COL_T, hy - COL_T, COL_R - 1.0))
+    bosses = [cyl_z(zb1 - 0.01, zb0 + P.INSERT_M3[1] + 1.2, bx, by, P.INSERT_M3[0] / 2 + 1.6) for bx, by in P.INTERFACE_BOLTS]
+    body = fuse(box(-X, X, yf, yb, zb0, zb1), outer.cut(inner), *bosses)
+    wx, wz0, wz1 = WINDOW
+    for sy in (-1, 1):
+        y0, y1 = sorted((sy * (hy - COL_T - 0.5), sy * (hy + 1)))
+        body = body.cut(box(-wx, wx, y0, y1, wz0 + wx, wz1 - wx))
+        for z in (wz0 + wx, wz1 - wx):
+            body = body.cut(cyl_y(y0, y1, 0.0, z, wx))
+    whx, why, wr = PALM_V2_WINDOW
+    body = body.cut(prism("z", P.FLANGE_Z[0] - 1, zt + 1, rrect_pts(whx, why, wr)))
+    for c in K.bundle_cells():
+        body = body.cut(cyl_z(zb0 - 0.1, zb1 + 0.1, c[0], c[1], P.COMB_HOLE / 2))
+    for bx, by in PALM_V2_BOLTS:  # palm: M3 inserts from the top
+        body = body.cut(cyl_z(zt - P.INSERT_M3[1], zt + 0.1, bx, by, P.INSERT_M3[0] / 2))
+    for bx, by in P.INTERFACE_BOLTS:  # bay transition: M3 inserts from below
+        body = body.cut(cyl_z(zb0 - 0.1, zb0 + P.INSERT_M3[1], bx, by, P.INSERT_M3[0] / 2))
+    return body.clean()
+
+
 def make_plug(s: int = 1):
     x0, x1, y0, y1, _, _ = P.MODULE_CUT
     g, t = PLUG_GAP, PLUG_T
@@ -119,11 +155,16 @@ def overlap(a, b) -> float:
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    parts = {
-        "wrist_spacer": make_spacer(),
-        "side_plug_R": make_plug(1),
-        "side_plug_L": make_plug(-1),
+    only = sys.argv[1:]  # e.g. `palm_v2`: build only that spacer (and keep the other outputs as they are)
+    makers = {
+        "wrist_spacer": make_spacer,
+        "wrist_spacer_palm_v2": make_spacer_palm_v2,
+        "side_plug_R": lambda: make_plug(1),
+        "side_plug_L": lambda: make_plug(-1),
     }
+    if only:
+        makers = {k: v for k, v in makers.items() if any(k.endswith(o) for o in only)}
+    parts = {k: f() for k, f in makers.items()}
     report = {}
     for k, s in parts.items():
         report[k] = {
@@ -146,7 +187,7 @@ def main():
         p = FORE / f"{f}.step"
         if p.exists():
             others[f] = load(p)
-    palm = Wr.load_palm()
+    palm = Wr.load_palm() if "wrist_spacer" in parts else None  # the repo palm; Palm v2 sits on z >= 15 (Fusion)
     if palm is not None:
         others["palm_chassis"] = palm
     others.update(Wr.make_clamp_plates())
@@ -154,17 +195,22 @@ def main():
     clashes = {}
     for k, s in parts.items():
         for n, o in others.items():
-            if k == "wrist_spacer" and n.startswith("clamp_"):
+            if k.startswith("wrist_spacer") and n.startswith("clamp_"):
                 continue  # the stack is pressed into the pocket along y (CLAMP_PRESS), exactly as in the palm flange
             v = overlap(s, o)
             if v != 0.0 and v > 0.05 or v < 0:
                 clashes[f"{k} x {n}"] = round(v, 3)
-    for a, b in (("wrist_spacer", "side_plug_R"), ("wrist_spacer", "side_plug_L")):
-        v = overlap(parts[a], parts[b])
-        if v > 0.05:
-            clashes[f"{a} x {b}"] = round(v, 3)
+    for a in ("wrist_spacer", "wrist_spacer_palm_v2"):
+        for b in ("side_plug_R", "side_plug_L"):
+            if a not in parts or b not in parts:
+                continue
+            v = overlap(parts[a], parts[b])
+            if v > 0.05:
+                clashes[f"{a} x {b}"] = round(v, 3)
     print("clashes (mm3 > 0.05):", clashes or "none")
-    report["clashes"] = clashes
+    old = json.loads((OUT / "summary.json").read_text()) if (OUT / "summary.json").exists() else {}
+    old_clashes = {c: v for c, v in old.get("clashes", {}).items() if not any(c.startswith(k + " ") for k in parts)}
+    report = {**old, **report, "clashes": {**old_clashes, **clashes}}
     w = cq.Vector(*P.W)
     for k, s in parts.items():
         sw = s.translate(w)

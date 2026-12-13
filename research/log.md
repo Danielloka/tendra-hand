@@ -22,7 +22,9 @@ pocket and the palm inserts on top (palm exactly where the wrist holds it at q =
 transition's module openings (held by the modules' foot screws). Same clamp plates. Checked: valid, no clash with the
 bay, palm, clamp stack (only its intended press fit) or the q = 0 sheaths. In Fusion: component "Forearm test (no
 wrist)", a copy of everything but the wrist, 200 mm to the side. Also removed the cable wrist's 4 leftover tendons and
-tubes from the original's sketches.
+tubes from the original's sketches. Later the owner put **Palm v2** (the 2026-12-04 palm: M3 at (±19, −7.5 / +7), 16 × 16 window) on the
+test copy, so the spacer's top was redone for it directly in Fusion (pocket filled, Palm v2's window and inserts cut;
+palm centred on the wrist axis): `wrist_spacer_palm_v2`, exported from Fusion.
 
 ## 2026-12-13: Wrist: lead-screw rod drive, slim like 1X (cable wrist saved as tag `wrist-tray-deck-v1`)
 

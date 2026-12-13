@@ -85,7 +85,7 @@ def make_spacer():
 # wrist centre, a 16 x 16 window (r 2) for the sheaths, no clamp pocket. Same base face (z 15), same bay interface.
 PALM_V2_BOLTS = [(-19.0, -7.5), (-19.0, 7.0), (19.0, -7.5), (19.0, 7.0)]
 PALM_V2_WINDOW = (8.0, 8.0, 2.0)  # half x, half y, corner r
-COL_HALF_V2 = (22.5, 12.0)  # x: bolts 19 + insert r 2 + 1.5 wall
+COL_HALF_V2 = COL_HALF  # as built in Fusion (2026-12-13): the same column, only the top changed
 
 
 def make_spacer_palm_v2():
@@ -98,7 +98,8 @@ def make_spacer_palm_v2():
     outer = prism("z", zb1 - 0.01, zt, rrect_pts(hx, hy, COL_R))
     inner = prism("z", zb1 - 1, P.FLANGE_Z[0], rrect_pts(hx - COL_T, hy - COL_T, COL_R - 1.0))
     bosses = [cyl_z(zb1 - 0.01, zb0 + P.INSERT_M3[1] + 1.2, bx, by, P.INSERT_M3[0] / 2 + 1.6) for bx, by in P.INTERFACE_BOLTS]
-    body = fuse(box(-X, X, yf, yb, zb0, zb1), outer.cut(inner), *bosses)
+    xi, xo, yi0, yi1, yo0, yo1, zf = Wr.pocket_box()  # the filled pocket block (as in Fusion), cut by the window
+    body = fuse(box(-X, X, yf, yb, zb0, zb1), outer.cut(inner), box(-xo, xo, yo0, yo1, zf, zt), *bosses)
     wx, wz0, wz1 = WINDOW
     for sy in (-1, 1):
         y0, y1 = sorted((sy * (hy - COL_T - 0.5), sy * (hy + 1)))
@@ -106,7 +107,7 @@ def make_spacer_palm_v2():
         for z in (wz0 + wx, wz1 - wx):
             body = body.cut(cyl_y(y0, y1, 0.0, z, wx))
     whx, why, wr = PALM_V2_WINDOW
-    body = body.cut(prism("z", P.FLANGE_Z[0] - 1, zt + 1, rrect_pts(whx, why, wr)))
+    body = body.cut(prism("z", zf - 1, zt + 1, rrect_pts(whx, why, wr)))
     for c in K.bundle_cells():
         body = body.cut(cyl_z(zb0 - 0.1, zb1 + 0.1, c[0], c[1], P.COMB_HOLE / 2))
     for bx, by in PALM_V2_BOLTS:  # palm: M3 inserts from the top

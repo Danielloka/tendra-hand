@@ -190,15 +190,16 @@ def ring_body(m: float = 0.0, axial: str = ""):
 def make_ring():
     body = ring_body()
     ox, oy = P.RING_OUT
-    d = (P.PIN_D + P.PRESS) / 2
     dp = (P.STOP_PIN_D + P.PRESS) / 2
-    for s in (-1, 1):
-        body = body.cut(
-            cyl_x(s * (ox + 0.1), s * (P.RING_IN[0] - 1.0), 0, 0, d)
-        )  # flex pins (press)
-        body = body.cut(
-            cyl_y(s * (oy + 0.1), s * (P.RING_IN[1] - 1.0), 0, 0, d)
-        )  # dev pins (press)
+    ri, di, rc = P.INSERT_M4[0] / 2, P.INSERT_M4[1], (P.PIN_D + 0.4) / 2
+    sp = P.LUG_GAP - 0.05
+    for s in (-1, 1):  # spacer on the lug bearing's inner race, M4 insert for the set-screw axle, clearance behind
+        body = body.fuse(cyl_x(s * (ox - 0.01), s * (ox + sp), 0, 0, P.BRG_RACE_R))
+        body = body.fuse(cyl_y(s * (oy - 0.01), s * (oy + sp), 0, 0, P.BRG_RACE_R))
+        body = body.cut(cyl_x(s * (ox + sp + 0.1), s * (ox - di), 0, 0, ri))
+        body = body.cut(cyl_x(s * (ox - di + 0.01), s * (P.RING_IN[0] - 1.0), 0, 0, rc))
+        body = body.cut(cyl_y(s * (oy + sp + 0.1), s * (oy - di), 0, 0, ri))
+        body = body.cut(cyl_y(s * (oy - di + 0.01), s * (P.RING_IN[1] - 1.0), 0, 0, rc))
         body = body.cut(
             cyl_x(s * (ox + 0.1), s * (ox - 3.5), 0, P.STOP_PIN_R, dp)
         )  # flex stop pin, +Z
@@ -282,13 +283,12 @@ def lug_profile(s: int):
 
 
 def fork_slot(s: int, sy: int):
-    """The cut that makes one anchor fork (palm frame): the slot for the washers and the strand (up over the
-    dowel), a fan below the dowel for the legs' front/back swing, and the sideways flare of the cheek faces. Kept
+    """The cut that makes one anchor fork (palm frame): the slot for the pulley and the strand (up over it), a fan below the dowel for the legs' front/back swing, and the sideways flare of the cheek faces. Kept
     out of the lug's bearing boss (r 8.5 round the pin)."""
     ya, za = sy * P.ANCHOR_Y, P.ANCHOR_Z
-    half = P.FORK_GAP / 2 + P.FORK_WASHER[1]
+    half = P.FORK_GAP / 2
     xa, xb = s * P.ANCHOR_X - half, s * P.ANCHOR_X + half
-    rw = P.FORK_WASHER[0] / 2 + 0.3
+    rw = P.BRG[1] / 2 + 0.4
     R = P.FORK_BOSS_R + 10.0
     fan = [(ya, za)] + [
         (ya + R * math.sin(math.radians(a)), za - R * math.cos(math.radians(a)))
@@ -296,9 +296,9 @@ def fork_slot(s: int, sy: int):
     ]
     slot = fuse(
         prism("x", xa, xb, fan),
-        box(xa, xb, ya - rw, ya + rw, za - 1.0, za + P.FORK_SLOT_TOP),  # washers + the wrap over the dowel
+        box(xa, xb, ya - rw, ya + rw, za - 1.0, za + P.FORK_SLOT_TOP),  # the pulley + the wrap over it
     )
-    z0 = za - P.ANCHOR_PIN_D / 2 - 0.3  # flare starts under the dowel
+    z0 = za - P.ANCHOR_PIN_D / 2 - 0.3  # flare starts under the pulley
     t = math.tan(math.radians(P.FORK_FLARE_DEG))
     h = 14.0
     flare = prism("y", ya - R, ya + R,
@@ -310,7 +310,8 @@ def fork_slot(s: int, sy: int):
 def make_flange():
     """Palm flange in the palm frame, one print: the clamp pocket (floor with 32 holes) in the ring opening, two
     bridges (|y| <= BRIDGE_HALF_Y, z 9.5..15, over the ring's flex bosses) to the flex lugs; each lug has the
-    684ZZ seat, the stop slot, two palm-bolt inserts on its top plate and two anchor forks."""
+    MR84ZZ seat (from the inner face, shoulder outside with the key hole), the stop slot, two palm-bolt inserts on its
+    top plate and two anchor forks (MR84ZZ pulley on an M4 set screw)."""
     xi, xo, yi0, yi1, yo0, yo1, zf = pocket_box()
     zt = P.FLANGE_Z[1]
     bh = P.BRIDGE_HALF_Y
@@ -329,71 +330,24 @@ def make_flange():
         f = f.cut(cyl_z(zf - 1, P.CLAMP_Z[0] + 0.1, c[0], c[1], P.COMB_HOLE / 2))
     for bx, by in P.FLANGE_BOLTS:  # M3 heat-set inserts from the lug tops
         f = f.cut(cyl_z(zt - P.INSERT_M3[1], zt + 0.1, bx, by, P.INSERT_M3[0] / 2))
-    b = P.BRG_684
     for s in (-1, 1):
         x0, x1 = P.PALM_LUG_X
-        f = f.cut(
-            cyl_x(s * (x1 + 0.1), s * (x1 - b[2]), 0, 0, (b[1] + P.PRESS) / 2)
-        )  # 684ZZ from outside
-        f = f.cut(cyl_x(s * (x0 - 0.1), s * (x1 + 0.1), 0, 0, (b[0] + 1.0) / 2))  # pin clearance
+        b = P.BRG  # MR84ZZ pressed in from the inner face onto a shoulder; the key reaches the set screw through it
+        f = f.cut(cyl_x(s * (x0 - 0.1), s * (x0 + b[2]), 0, 0, (b[1] + P.PRESS) / 2))
+        f = f.cut(cyl_x(s * (x0 - 0.1), s * (x1 + 0.1), 0, 0, (P.PIN_D + 0.4) / 2))
         sx0 = x0 if s > 0 else -x0 - P.STOP_SLOT_DEPTH
         slot = prism("x", sx0 - 0.01, sx0 + P.STOP_SLOT_DEPTH + 0.01,
                      arc_slot_pts(P.STOP_PIN_R, P.FLEX_STOP[0], P.FLEX_STOP[1], P.STOP_PIN_D / 2 + 0.15))  # fmt: skip
         f = f.cut(slot)
         for sy in (-1, 1):
             f = f.cut(fork_slot(s, sy))
-            f = f.cut(cyl_x(s * (P.PALM_LUG_X[0] - 0.1), s * (P.PALM_LUG_OUT_X + 0.1), sy * P.ANCHOR_Y, P.ANCHOR_Z,
-                            (P.ANCHOR_PIN_D + P.PRESS) / 2))  # fmt: skip
-    for p in sensor_posts("flex"):  # flex sensor on the +x lug
-        f = f.fuse(p)
+            ya, za, xa = sy * P.ANCHOR_Y, P.ANCHOR_Z, s * P.ANCHOR_X
+            for k in (-1, 1):  # spacers on the pulley's inner race
+                xc = xa + k * (P.FORK_GAP / 2 - P.FORK_SPACER / 2)
+                f = f.fuse(cyl_x(xc - P.FORK_SPACER / 2 - 0.01, xc + P.FORK_SPACER / 2 + 0.01, ya, za, P.BRG_RACE_R))
+            xo = s * P.PALM_LUG_OUT_X
+            f = f.cut(cyl_x(*sorted((xo + s * 0.1, xo - s * (P.ANCHOR_SCREW_L + 0.5))), ya, za, 3.4 / 2))  # set screw
     return f.clean()
-
-
-# =====================================================================================================
-# angle sensors (MT6701 board over a diametric magnet on a pin end): flex on the +x palm lug, dev on the back lug
-# =====================================================================================================
-def sensor_layout(kind: str):
-    """(axis index, outer face, magnet (a0, a1), chip (a0, a1), pcb (a0, a1)) along the pin axis (+x or +y)."""
-    face = P.PALM_LUG_X[1] if kind == "flex" else P.FORE_LUG_Y[1]
-    m0, m1 = face, face + P.MAGNET[1]
-    c0 = m1 + P.SENSOR_GAP
-    c1 = c0 + P.SENSOR_CHIP_T
-    return (0 if kind == "flex" else 1), face, (m0, m1), (c0, c1), (c1, c1 + P.SENSOR_PCB_T)
-
-
-def _along(kind, a0, a1, u, v, r=None, hu=None, hv=None):
-    """A solid along the pin axis of `kind` from a0 to a1: a cylinder (r) or a box (hu, hv) at (u, v) across."""
-    if kind == "flex":  # axis x; across = (y, z)
-        return cyl_x(a0, a1, u, v, r) if r else box(a0, a1, u - hu, u + hu, v - hv, v + hv)
-    return (
-        cyl_y(a0, a1, u, v, r) if r else box(u - hu, u + hu, a0, a1, v - hv, v + hv)
-    )  # axis y; across (x, z)
-
-
-def _post_uv(kind: str):
-    """Post positions across the axis: the flex board stands along z, the dev board lies along x (lug top z 6)."""
-    return [(0.0, sz * 5.5) for sz in (-1, 1)] if kind == "flex" else [(sx * 5.5, 0.0) for sx in (-1, 1)]
-
-
-def sensor_posts(kind: str):
-    _, face, _, _, (p0, _) = sensor_layout(kind)
-    return [_along(kind, face - 0.5, p0, u, v, r=1.6) for u, v in _post_uv(kind)]
-
-
-def make_sensor(kind: str):
-    _, _, _, (c0, c1), (p0, p1) = sensor_layout(kind)
-    w, h = P.SENSOR_PCB[1] / 2, P.SENSOR_PCB[0] / 2
-    hu, hv = (w, h) if kind == "flex" else (h, w)
-    board = _along(kind, p0, p1, 0.0, 0.0, hu=hu, hv=hv)
-    chip = _along(kind, c0, c1, 0.0, 0.0, hu=1.5, hv=1.5)
-    for u, v in _post_uv(kind):
-        board = board.cut(_along(kind, p0 - 0.1, p1 + 0.1, u, v, r=0.9))
-    return board.fuse(chip).clean()
-
-
-def make_magnet(kind: str):
-    _, _, (m0, m1), _, _ = sensor_layout(kind)
-    return _along(kind, m0, m1, 0.0, 0.0, r=P.MAGNET[0] / 2)
 
 
 # =====================================================================================================
@@ -405,7 +359,8 @@ LUG_BOLT_X = 10.5
 
 
 def make_lug(side: int):
-    """Dev lug on side `side` (+1 back, -1 front), forearm frame: 684ZZ seat from outside, stop slot on the inner
+    """Dev lug on side `side` (+1 back, -1 front), forearm frame: MR84ZZ seat from the inner face (shoulder outside
+    with the key hole), stop slot on the inner
     face, a widened foot with two M3 inserts from below (bolts come up through the deck)."""
     y0, y1 = P.FORE_LUG_Y
     ya, yb = sorted((side * y0, side * y1))
@@ -414,12 +369,9 @@ def make_lug(side: int):
     prof = [(-ft, zd), (ft, zd), (ft, zd + LUG_FOOT_T), (hx, zd + LUG_FOOT_T + 9.0), (hx, P.FORE_LUG_TOP),
             (-hx, P.FORE_LUG_TOP), (-hx, zd + LUG_FOOT_T + 9.0), (-ft, zd + LUG_FOOT_T)]  # fmt: skip
     lug = prism("y", ya, yb, prof)
-    if side > 0:
-        for p in sensor_posts("dev"):
-            lug = lug.fuse(p)
-    b = P.BRG_684
-    lug = lug.cut(cyl_y(side * (y1 + 0.1), side * (y1 - b[2]), 0, 0, (b[1] + P.PRESS) / 2))
-    lug = lug.cut(cyl_y(side * (y0 - 0.1), side * (y1 + 0.1), 0, 0, (b[0] + 1.0) / 2))
+    b = P.BRG  # MR84ZZ from the inner face onto a shoulder, key access hole through it
+    lug = lug.cut(cyl_y(side * (y0 - 0.1), side * (y0 + b[2]), 0, 0, (b[1] + P.PRESS) / 2))
+    lug = lug.cut(cyl_y(side * (y0 - 0.1), side * (y1 + 0.1), 0, 0, (P.PIN_D + 0.4) / 2))
     sy0 = y0 if side > 0 else -y0 - P.STOP_SLOT_DEPTH
     lo, hi = 180.0 + P.DEV_STOP[0], 180.0 + P.DEV_STOP[1]
     lug = lug.cut(
@@ -474,7 +426,7 @@ def obox(cxy, u, a0, a1, b, z0, z1):
 
 def crossing_rail(c):
     """Corner c's crossing (forearm frame): the rail (a bar along the track, RAIL_HALF across, comb top .. RAIL_TOP) and its
-    cuts: two idler pockets open at the top, their 3 mm pin holes across the rail, the track slot (open at the top,
+    cuts: two idler pockets open at the top, their M3 axle holes across the rail, the track slot (open at the top,
     the strand is laid in), the strand hole through the shoulder under idler 2 and the sheath bore from below."""
     x = K.crossing(c)
     u, n = x["u"], np.array([-x["u"][1], x["u"][0]])
@@ -487,7 +439,7 @@ def crossing_rail(c):
         p = x[key]
         cuts.append(obox(p, u, -D / 2 - ca, D / 2 + ca, B / 2 + cl, zc - D / 2 - P.POCKET_CLEAR[0], P.RAIL_TOP + 0.1))
         w = P.RAIL_HALF + 1.0
-        cuts.append(cyl((*(p - n * w), zc), (*(p + n * w), zc), P.IDLER[0] / 2 - 0.05))
+        cuts.append(cyl((*(p - n * w), zc), (*(p + n * w), zc), 2.5 / 2))  # M3 set screw, thread-formed
     cuts.append(obox(x["s"], u, 0.0, L, P.TRACK_SLOT[0] / 2, P.Z_TRACK - P.TRACK_SLOT[1] / 2, P.RAIL_TOP + 0.1))
     e = x["e"]
     zs = P.SHEATH_SHOULDER_Z
@@ -686,7 +638,6 @@ class Builder:
         self.front = make_front_cover()
         self.sliders = {c: make_slider(c) for c in K.CORNERS}
         self.stop_pins = ring_stop_pins()
-        self.sensor = {"flex": make_sensor("flex"), "dev": make_sensor("dev")}
         print(f"  parts built in {time.time() - t0:.0f} s")
 
     def pose(self, flex: float, dev: float, solids: str = "check"):
@@ -697,10 +648,8 @@ class Builder:
             out[k] = ring_pose(v, dev)
         out["palm_flange"] = palm_pose(self.flange, flex, dev)
         out["clamp_stack"] = palm_pose(fuse(*self.clamp.values()), flex, dev)
-        out["sensor_flex"] = palm_pose(self.sensor["flex"], flex, dev)
         out["dev_lug_B"] = self.lugs[1]
         out["dev_lug_F"] = self.lugs[-1]
-        out["sensor_dev"] = self.sensor["dev"]
         out["forearm_frame"] = self.frame
         out["front_cover"] = self.front
         for c in K.CORNERS:
@@ -712,39 +661,46 @@ class Builder:
         return out
 
     def bought(self, flex, dev):
+        """Bought parts, posed: MR84ZZ in the lugs on M4 set screws in the ring, the tackle pulleys (MR84ZZ on M4
+        set screws), the crossing idlers (MR63ZZ on M3 set screws), the 2 mm aluminium dead-end pins."""
         out = {}
-        r4, b = P.PIN_D / 2, P.BRG_684
+        b = P.BRG
+        r4 = P.PIN_D / 2
+
+        def race(axis, a0, a1, u, v, d, D):
+            mk = cyl_x if axis == "x" else cyl_y
+            return mk(a0, a1, u, v, D / 2).cut(mk(min(a0, a1) - 1, max(a0, a1) + 1, u, v, d / 2))
+
+        ox, oy = P.RING_OUT
         for s, n in ((1, "R"), (-1, "L")):
-            ox, oy = P.RING_OUT
-            out["pin_flex_" + n] = ring_pose(
-                cyl_x(*sorted((s * (ox - 4.5), s * P.PALM_LUG_X[1])), 0, 0, r4), dev
-            )
-            out["pin_dev_" + n] = ring_pose(
-                cyl_y(*sorted((s * (oy - 4.5), s * P.FORE_LUG_Y[1])), 0, 0, r4), dev
-            )
-            ring_b = cyl_x(
-                *sorted((s * (P.PALM_LUG_X[1] - b[2]), s * P.PALM_LUG_X[1])), 0, 0, b[1] / 2
-            )
-            out["bearing_flex_" + n] = palm_pose(
-                ring_b.cut(cyl_x(-40, 40, 0, 0, b[0] / 2)), flex, dev
-            )
-            ring_d = cyl_y(
-                *sorted((s * (P.FORE_LUG_Y[1] - b[2]), s * P.FORE_LUG_Y[1])), 0, 0, b[1] / 2
-            )
-            out["bearing_dev_" + n] = ring_d.cut(cyl_y(-40, 40, 0, 0, b[0] / 2))
+            x0, y0 = P.PALM_LUG_X[0], P.FORE_LUG_Y[0]
+            e = P.CARDAN_SCREW_L - P.LUG_GAP - b[2]  # set screw: this far into the ring, the rest across + in the bearing
+            out["axle_flex_" + n] = ring_pose(cyl_x(*sorted((s * (ox - e), s * (x0 + b[2]))), 0, 0, r4), dev)
+            out["bearing_flex_" + n] = palm_pose(race("x", *sorted((s * x0, s * (x0 + b[2]))), 0, 0, b[0], b[1]), flex, dev)
+            tag = "B" if s > 0 else "F"
+            out["axle_dev_" + tag] = ring_pose(cyl_y(*sorted((s * (oy - e), s * (y0 + b[2]))), 0, 0, r4), dev)
+            out["bearing_dev_" + tag] = race("y", *sorted((s * y0, s * (y0 + b[2]))), 0, 0, b[0], b[1])
             for sy in (-1, 1):
-                dw = cyl_x(*sorted((s * P.PALM_LUG_X[0], s * P.PALM_LUG_OUT_X)), sy * P.ANCHOR_Y, P.ANCHOR_Z,
-                           P.ANCHOR_PIN_D / 2)  # fmt: skip
-                out[f"dowel_{n}{'B' if sy > 0 else 'F'}"] = palm_pose(dw, flex, dev)
-                for k in (-1, 1):
-                    xw = s * P.ANCHOR_X + k * (P.FORK_GAP / 2 + P.FORK_WASHER[1] / 2)
-                    ws = cyl_x(xw - P.FORK_WASHER[1] / 2, xw + P.FORK_WASHER[1] / 2, sy * P.ANCHOR_Y, P.ANCHOR_Z,
-                               P.FORK_WASHER[0] / 2).cut(cyl_x(-40, 40, sy * P.ANCHOR_Y, P.ANCHOR_Z, 1.6))  # fmt: skip
-                    out[f"washer_{n}{'B' if sy > 0 else 'F'}{k:+d}"] = palm_pose(ws, flex, dev)
+                t = f"{n}{'B' if sy > 0 else 'F'}"
+                xa, ya, za = s * P.ANCHOR_X, sy * P.ANCHOR_Y, P.ANCHOR_Z
+                out["pulley_" + t] = palm_pose(race("x", xa - b[2] / 2, xa + b[2] / 2, ya, za, b[0], b[1]), flex, dev)
+                xo = s * P.PALM_LUG_OUT_X
+                out["pulley_axle_" + t] = palm_pose(cyl_x(*sorted((xo, xo - s * P.ANCHOR_SCREW_L)), ya, za, r4), flex, dev)
         for c in K.CORNERS:
-            out[f"dead_screw_{corner_tag(c)}"], out[f"dead_nut_{corner_tag(c)}"] = slider_screw(c)
-        out["magnet_flex"] = ring_pose(make_magnet("flex"), dev)
-        out["magnet_dev"] = ring_pose(make_magnet("dev"), dev)
+            t = corner_tag(c)
+            x = K.crossing(c)
+            u, nn = x["u"], np.array([-x["u"][1], x["u"][0]])
+            for key, zc in (("i1", P.Z_IDLER1), ("i2", P.Z_IDLER2)):
+                q = x[key]
+                hb = P.IDLER[2] / 2
+                ring_ = cyl((*(q - nn * hb), zc), (*(q + nn * hb), zc), P.IDLER[1] / 2).cut(
+                    cyl((*(q - nn * 2), zc), (*(q + nn * 2), zc), P.IDLER[0] / 2))
+                out[f"idler_{key}_{t}"] = ring_
+                hs = P.IDLER_SCREW_L / 2
+                out[f"idler_axle_{key}_{t}"] = cyl((*(q - nn * hs), zc), (*(q + nn * hs), zc), P.IDLER[0] / 2)
+            g = K.dead_layout(c)
+            out[f"dead_pin_{t}"] = cyl_x(*sorted((g["d"][0] - c[0] * 2.8, c[0] * g["xw"])), g["ry"], g["rz"], P.DEAD_ROD[0] / 2)
+            out[f"dead_screw_{t}"], out[f"dead_nut_{t}"] = slider_screw(c)
         return out
 
 
@@ -785,7 +741,7 @@ def overlap(a, b) -> float:
 
 
 GROUPS = {  # rigid bodies; pairs inside one body are not checked
-    "palm": ["palm_flange", "clamp_stack", "palm_chassis", "sensor_flex"],
+    "palm": ["palm_flange", "clamp_stack", "palm_chassis"],
     "ring": [
         "wrist_ring",
         "stop_pin_flex_R",
@@ -793,7 +749,7 @@ GROUPS = {  # rigid bodies; pairs inside one body are not checked
         "stop_pin_dev_B",
         "stop_pin_dev_F",
     ],
-    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "front_cover", "sensor_dev"],
+    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "front_cover"],
 }
 STRAND_TOL = 0.002  # mm3: a strand is 0.4 mm thick, so any real overlap counts
 

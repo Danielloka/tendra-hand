@@ -146,13 +146,13 @@ RIBBON_DROP = {"little": 0.0, "ring": 0.0, "middle": 0.0, "index": 0.0}  # strai
 BLOCK_MAP = {"little": "L", "ring": "R", "middle": "M", "index": "I"}
 
 # Heel keep-out (cable wrist, 2026-12-11): palm material near the wrist must stay out of the parts it swings past
-# at flex +-52 deg: the ring's dev bars and bosses and the forearm's dev lugs (with the back lug's angle sensor).
+# at flex +-52 deg: the ring's dev bars and bosses and the forearm's dev lugs.
 # Each zone: in |dx| < x_half and dz < z_top, remove what lies between r_in and r_out from the flex axis, except
 # a wedge of +-wedge_deg about +Z. Wrist coordinates (from the wrist centre). Numbers from ../wrist/wrist_params.py
-# (ring opening y 13.6, ring bars to r 18.7 with their top at z 2.5, forearm lugs y 18.6..23.6 up to z 6, back
-# sensor to y ~28.5).
+# (ring opening y 13.6, ring bars to r 18.7 with their top at z 2.5, forearm lugs y 18.6..23.6 up to z 6, so
+# r <= 24.4; 2026-12-13: the back lug's angle sensor was removed, r_out 29.5 -> 25.5).
 HEEL_ZONES = [
-    {"x_half": 9.5, "r_in": 13.1, "r_out": 29.5, "wedge_deg": 18.0, "z_top": 32.0},  # forearm dev lugs + dev bosses
+    {"x_half": 9.5, "r_in": 13.1, "r_out": 25.5, "wedge_deg": 18.0, "z_top": 32.0},  # forearm dev lugs + dev bosses
     {"x_half": 19.9, "r_in": 13.1, "r_out": 19.6, "wedge_deg": 25.0, "z_top": 22.0},  # the ring's dev bars
 ]
 

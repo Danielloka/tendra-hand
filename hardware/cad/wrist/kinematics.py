@@ -142,8 +142,8 @@ def jacobian(flex: float, dev: float, e: float = 0.25) -> np.ndarray:
 
 
 def sheath_eff() -> float:
-    """Sheath bends (capstan) x the tackle's friction round the dowel (the ideal 2:1 is already in J)."""
-    tackle = (1 + math.exp(-P.TACKLE_MU * math.pi)) / 2
+    """Sheath bends (capstan) x the tackle pulley's friction x the crossing idlers (the ideal 2:1 is already in J)."""
+    tackle = (1 + P.TACKLE_EFF) / 2
     return math.exp(-P.SHEATH_MU * P.SHEATH_WRAP_DEG * D) * tackle * P.IDLER_EFF**2
 
 

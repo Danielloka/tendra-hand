@@ -4,6 +4,46 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-13: Wrist: fewer kinds of parts, no sensors, 8 mm shorter
+
+- **Owner's request:** remove the angle sensors for now; use only bearings the hand already uses (MR84ZZ 4 × 8 × 3,
+  and the thumb's MR63ZZ; the forearm's MR128ZZ and the thumb's 6700ZZ were not needed); 2 mm aluminium pins for
+  small pins; screws, bolts and inserts are fine; as slim and short as possible.
+- **Bearings:**
+  - Cardan: 684ZZ → MR84ZZ, still in the lugs but pressed in from the inner face onto a 2 mm shoulder.
+  - Axles: M4 × 8 set screws in M4 inserts in the ring, driven in from outside through a key hole in each lug.
+    A 0.45 mm printed spacer on the ring touches only the inner race, so no shim washers.
+  - Why not bearings in the ring: the dev bosses are cut flat at z 4.5, which would leave a 0.45 mm wall over the
+    seat.
+- **Tackle pulley:** the polished 3 mm dowel and 8 washers became an MR84ZZ pulley on an M4 × 8 set screw.
+  - Friction: the tackle loss drops from ~13 % to 2 %. The wrist's efficiency rises from 0.69 to 0.78, and flex
+    torque rises 13 %: 1.96 N·m straight, ≥ 1.50 in the everyday range, 1.06 at the worst envelope corner.
+  - The line bends round D/d 20 instead of 7.5.
+  - The legs now leave 4.2 mm either side of the pulley centre (was 1.7). At first the strand passed the ring by
+    only 0.31 mm, so the pulley moved out from x 26 to 26.5 (gap 0.71 mm). The forearm ends were kept in place, with
+    STOP_IN (4.5, 1.5) and DEAD_IN (0.5, 8.5).
+  - The loop now only ever slackens (−1.13…0 mm).
+- **Small parts:**
+  - Stop pins and dead-end turning pins are 2 mm aluminium.
+  - The crossing idlers are MR63ZZ on M3 × 6 set screws.
+  - Every axle is a headless set screw, flush with its part, so nothing sticks out of the lugs, forks or rails.
+- **Width:** palm lugs x ±30.7 (was ±30.5).
+- **Sensors removed:** MT6701 boards, magnets and posts are gone, so the wrist must be homed straight at power-up.
+  The palm's heel keep-out shrank from r 29.5 to 25.5, since the bare back lug reaches r 24.4. That leaves more palm
+  material near the wrist.
+- **Shorter:** the stops (−70 → −62) and the comb (−84 → −76) moved up 8 mm.
+  - Wrist centre to forearm bottom: 280 → 272 mm.
+  - The tubes' tightest bend at the corners is now R 16.0 (limit 15, was 18.6).
+  - The strand tilt at the stop is 9.4° (limit 10).
+  - At 10 mm the bend would be R 15.4 with no margin, so 8 was chosen.
+- **Checks:** all parts valid; all 19 poses clear with the rebuilt palm; stops OK; 103 CAD tests pass.
+- **Open:**
+  - At peak torque the pulleys take ~185 N, near the MR84's static rating (~250 N, estimate). The crossing MR63s
+    take ~130 N, above their ~90 N rating. Fine for short peaks.
+  - Set screws run on their thread in the bearing bores: check for play.
+  - The forearm's collision check (`check_bay`) was not re-run: the bay geometry is unchanged in its own frame and
+    only moved 8 mm.
+
 ## 2026-12-13: Wrist dead-end slider modelled
 
 - **What:** the tension slider at each wrist dead end is now a real printed part (`dead_slider`, print 4, 0.5 g in all),

@@ -82,8 +82,8 @@ def test_strand_and_dowel_loads(cable):
     assert cable["strand_force_limit_N"] <= 95.0
     assert cable["dowel_force_limit_N"] == pytest.approx(2 * cable["strand_force_limit_N"])
     assert (
-        2 * cable["dowel_force_limit_N"] <= 2 * P.C0_684
-    )  # one corner's pull shared by two 684 at most
+        2 * cable["dowel_force_limit_N"] <= 2 * P.C0_BRG
+    )  # one corner's pull shared by two MR84 at most
 
 
 def test_loop_length_only_slackens(cable):

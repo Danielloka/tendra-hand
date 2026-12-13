@@ -76,6 +76,7 @@ CLEAR_SLIDE = 0.25  # radial/side clearance of a sliding fit
 CLEAR_MOVE = 1.0  # minimum gap between parts that move against each other
 PRESS = -0.1  # press fit (bore = nominal - 0.1)
 INSERT_M3 = (4.0, 5.7)  # heat-set insert hole M3 x 5.7 (bore, depth); e.g. Ruthex RX-M3x5.7
+INSERT_M4 = (5.6, 4.0)  # short M4 heat-set insert (bore, depth), e.g. M4 x 4 x 5.6
 INSERT_M2_5 = (3.6, 4.0)
 M3_CLEAR, M3_HEAD = 3.4, 6.0  # ISO 4762 M3 clearance hole, head counterbore
 M2_5_CLEAR = 2.9
@@ -125,18 +126,26 @@ if FA is not None:
     HLS_X0, HLS_X1, HLS_TAB_X, HLS_HOLE_X = FA.HLS_X0, FA.HLS_X1, FA.HLS_TAB_X, FA.HLS_HOLE_X
 
 # Ball bearings (deep groove, ZZ): d x D x B, static load C0 (SKF/NSK tables)
-BRG_684 = (4.0, 9.0, 4.0)  # C0 ~ 0.29 kN: the 4 cardan bearings (in the lugs)
-C0_684 = 290.0  # N
+# Owner (2026-12-13): use only bearings the hand already uses: MR84ZZ (4 x 8 x 3, the owner has them) for the
+# cardan and the tackle pulleys, MR63ZZ (the thumb's cmc_rot idler) for the crossings. Axles are M4 / M3 screws,
+# small pins 2 mm aluminium (the forearm's turning-rod stock); no dowels, no shims.
+BRG = (4.0, 8.0, 3.0)  # MR84ZZ d x D x B: 4 cardan bearings (in the ring) + 4 tackle pulleys
+C0_BRG = 250.0  # N, static load (estimate for MR84ZZ; check the seller's sheet)
+BRG_RACE_R = 2.6  # inner-race land radius: printed spacers touch the inner race only, inside this
+# Axles are headless set screws (ISO 4026, thread-formed or in inserts), flush with the outer faces: nothing sticks
+# out of the lugs, forks or rails (owner: as slim as possible). Lock them with medium threadlocker.
 
 # -----------------------------------------------------------------------------------------------------
-# 4. Cardan (hollow, crossing axes at W). Pins are pressed into the RING; the 684ZZ bearings sit in the LUGS
-#    (palm flex lugs, forearm dev lugs), so a magnet on a pin end turns with the ring next to a sensor on a lug.
+# 4. Cardan (hollow, crossing axes at W). The MR84ZZ bearings sit in the LUGS (palm flex lugs, forearm dev lugs),
+#    pressed in from the inner face onto a 2 mm shoulder. Each axle is an M4 x 8 set screw in a short M4 insert in
+#    the ring, driven in from outside through the lug's key hole and the bearing. A printed 0.45 mm spacer on the
+#    ring's outer face touches only the inner race (no shim washers) and locates the ring between the lugs.
 #    Sizes: the ring opening holds the free sheath bundle at every pose (kinematics.bundle_summary, +0.7) and, in y,
 #    the palm clamp pocket swinging about X (r <= 12.6, kinematics check). The ring is low (z -6..2.5): the palm
 #    passes over it at the flex stops.
 # -----------------------------------------------------------------------------------------------------
-PIN_D = 4.0  # ISO 8734 4 x 10, 4 pcs: 4.5 pressed into the ring wall, 0.5 gap, 5 in the lug's 684ZZ
-PIN_L = 10.0
+PIN_D = 4.0  # the M4 axle screws
+CARDAN_SCREW_L = 8.0  # 4.5 in the ring's insert + gap 0.5 + bearing 3
 RING_IN = (14.4, 13.6)  # inner half sizes x, y
 RING_IN_R = 2.0
 RING_WALL = 4.5
@@ -144,18 +153,18 @@ RING_OUT = (RING_IN[0] + RING_WALL, RING_IN[1] + RING_WALL)  # 18.9, 18.1
 RING_Z = (-4.5, 2.5)  # ring body (ring frame)
 RING_BOSS_R = 8.5  # round boss around each pin (holds the press fit and the 2 mm stop pin at r 6.5)
 DEV_BOSS_TOP = 4.5  # the dev bosses are cut flat here (the palm heel passes over them)
-LUG_GAP = 0.5  # axial gap ring <-> lug (a 4 x 8 x 0.5 shim washer fills it)
-LUG_T = 5.0  # 4 mm bearing seat from the outer face + 1 mm shoulder (5 mm clearance hole)
+LUG_GAP = 0.5  # axial gap ring <-> lug (bridged by the ring's printed spacer on the bearing's inner race)
+LUG_T = 5.0  # 3 mm bearing seat from the inner face + 2 mm shoulder (4.4 key hole)
 PALM_LUG_X = (RING_OUT[0] + LUG_GAP, RING_OUT[0] + LUG_GAP + LUG_T)  # 19.4 .. 24.4
 FORE_LUG_Y = (RING_OUT[1] + LUG_GAP, RING_OUT[1] + LUG_GAP + LUG_T)  # 18.6 .. 23.6
 FORE_LUG_HALF_X = 8.0
 FORE_LUG_TOP = 6.0  # flat top above the pin (1.5 mm over the bearing)
 LUG_R = 9.0  # palm lug: round end around the pin (bearing r 4.5 + stop slot r 6.5 +- 1.15 + 1.35)
 
-# Hard stops: a 2 mm steel dowel pressed into the ring's outer face runs in an arc slot in the lug's inner face;
+# Hard stops: a 2 mm aluminium pin pressed into the ring's outer face runs in an arc slot in the lug's inner face;
 # the slot ends are the stops (metal pin on a 2 mm deep printed shoulder, both sides share the load).
-STOP_PIN_D = 2.0  # ISO 8734 2 x 6 dowel: 3.5 in the ring, 0.5 gap, 2 in the slot
-STOP_PIN_R = 6.5  # pin radius from the joint axis (outside the 684 seat r 4.5)
+STOP_PIN_D = 2.0  # 2 mm aluminium pin cut to 6: 3.5 in the ring, 0.5 gap, 2 in the slot
+STOP_PIN_R = 6.5  # pin radius from the joint axis (outside the bearing seat r 4)
 STOP_SLOT_DEPTH = 2.0
 STOP_PIN_PROUD = LUG_GAP + STOP_SLOT_DEPTH - 0.3
 
@@ -182,34 +191,37 @@ GUIDE_BORE = 1.4
 
 # -----------------------------------------------------------------------------------------------------
 # 6. Cable drive (owner, 2026-12-11; 2:1 tackle chosen by the owner the same day). At each palm corner a polished
-#    steel dowel (ANCHOR_PIN_D, along X) sits in a fork on the palm flex lug. The strand comes up from the servo
+#    pulley (an MR84ZZ on an M4 screw, along X; owner 2026-12-13, was a polished 3 mm dowel) sits in a fork on the
+#    palm flex lug. The strand comes up from the servo
 #    (LIVE leg: PTFE sheath, then bare over two bearings to its stop in the forearm top, section 6c), wraps half
-#    round the dowel and goes back down to a DEAD END beside the stop (a screw adjuster under it). So the dowel feels twice the strand tension
-#    (2:1, minus the friction round the dowel) at half the speed. Both legs swing about the dowel with flexion and
-#    slide a little along it with deviation (a plain dowel, no flanges to ride on). Live-leg stop = the top of
+#    round the pulley and goes back down to a DEAD END beside the stop (a screw adjuster under it). So the pulley feels twice the strand tension
+#    (2:1, minus the bearing's friction) at half the speed. Both legs swing about the pulley with flexion and
+#    slide a little along its race with deviation (no flanges to ride on). Live-leg stop = the top of
 #    crossing idler 1 (section 6c).
 #    Loops: servo R = (+x,-y) & (-x,+y), servo L = (-x,-y) & (+x,+y) (first strand = the one that flexes the wrist
 #    when the servo pulls it).
 # -----------------------------------------------------------------------------------------------------
-FORK_GAP = 2.4  # strand space between the two washers
-FORK_WASHER = (7.0, 0.5)  # DIN 125 M3 washer (3.2 x 7 x 0.5) on the dowel against each cheek: with deviation the
-# strand leaves the dowel up to ~32 deg sideways (palm frame) and runs against a washer, not the printed cheek
-FORK_FAN_DEG = 62.0  # the slot opens in a fan below the dowel (legs swing up to +-48 deg front/back, palm frame)
+FORK_SPACER = 0.3  # printed spacer on each cheek face, on the pulley's inner race only
+FORK_GAP = BRG[2] + 2 * FORK_SPACER  # 3.6: pulley + spacers. With deviation the strand leaves the pulley up to
+# ~32 deg sideways (palm frame) and touches the cheek edge (as at the thumb's MR63 idlers)
+FORK_FAN_DEG = 62.0  # the slot opens in a fan below the pulley (legs swing up to +-48 deg front/back, palm frame)
 FORK_FLARE_DEG = 42.0  # and the cheek faces flare sideways below the washers
-ANCHOR_X = 26.0  # the fork's middle: far enough out that no strand crosses the ring inside the envelope
+ANCHOR_X = 26.5  # the fork's middle (26.5 since the MR84 pulley, 2026-12-13: legs 8.4 apart): far enough out that no strand crosses the ring inside the envelope
 # (kinematics.ring_clearance; found with STOP_IN / DEAD_IN / ENVELOPE_P by a search, 2026-12-11)
-FORK_CHEEK_OUT = 2.8
-PALM_LUG_OUT_X = ANCHOR_X + FORK_GAP / 2 + FORK_WASHER[1] + FORK_CHEEK_OUT  # 30.5: top plate and fork
+FORK_CHEEK_OUT = 2.4  # outer cheek: the headless M4 axle is flush with it
+PALM_LUG_OUT_X = ANCHOR_X + FORK_GAP / 2 + FORK_CHEEK_OUT  # 30.7: top plate and fork
 ANCHOR_Y = 15.0  # flex lever arm
 ANCHOR_Z = 0.0  # just above the wrist centre: the loop lengths change least (kinematics.cable_summary)
-ANCHOR_PIN_D = 3.0  # ISO 8734 3 x 8 dowel, polished, pressed into both cheeks (line bend D/d = 7.5)
-TACKLE_MU = 0.10  # UHMWPE line on polished steel (estimate): the dead leg carries exp(-mu pi) of the live leg
-FORK_BOSS_R = 4.0  # round end of the fork arm around the dowel (the arm comes down from the lug top plate)
-FORK_SLOT_TOP = 2.5  # the gap is cut up to here (the strand wraps over the dowel top, z 1.5)
-STOP_IN = (4.0, 4.0)  # the live-leg stops sit this much closer to the middle (x, y) than the anchors
-DEAD_IN = (0.0, 6.0)  # the same for the dead ends
-STOP_TOP_Z = -70.0  # stop height (forearm frame): idler 1's contact point and the dead-end blocks' top face
-LEG_DY = (ANCHOR_PIN_D + 0.4) / 2  # the two legs leave the dowel this far either side of its centre (y)
+ANCHOR_PIN_D = BRG[1]  # the pulley's outer diameter (the strand wraps it; line bend D/d = 20)
+ANCHOR_SCREW_L = 8.0  # M4 x 8 set screw, thread-formed into both cheeks (3.4 holes), flush with the outer cheek
+TACKLE_EFF = 0.96  # 180 deg over a ball bearing: the dead leg carries this share of the live leg's tension
+FORK_BOSS_R = 4.0  # round end of the fork arm around the pulley axle (the arm comes down from the lug top plate)
+FORK_SLOT_TOP = BRG[1] / 2 + 0.8  # 4.8: the gap is cut up to here (the strand wraps over the pulley top, z 4.2)
+STOP_IN = (4.5, 1.5)  # the live-leg stops sit this much closer to the middle (x, y) than the anchors
+DEAD_IN = (0.5, 8.5)  # the same for the dead ends
+STOP_TOP_Z = -62.0  # stop height (forearm frame): idler 1's contact point and the dead-end blocks' top face
+# (-62 since 2026-12-13, was -70: the whole forearm top 8 mm shorter, owner: as short as possible)
+LEG_DY = (ANCHOR_PIN_D + 0.4) / 2  # 4.2: the two legs leave the pulley this far either side of its centre (y)
 # live leg on the inner side (|y| = ANCHOR_Y - LEG_DY), dead end on the outer side (except LIVE_OUTER, 6c)
 STOP_HOLE = 1.2  # strand holes (dead ends; under idler 2 into the sheath)
 STOP_BELL = (3.0, 1.0)  # mouth countersink on the dead-end holes (dia, depth): the strand tilts up to ~6 deg there
@@ -229,15 +241,9 @@ TARGET_FLEX_CONT, TARGET_FLEX_PEAK = 1.3, 2.5
 TARGET_DEV_CONT, TARGET_DEV_PEAK = 1.0, 2.0
 FULL_RANGE_FLOOR = 0.6  # N m continuous, flex and dev, anywhere up to the hard stops
 
-# 6b. Angle at power-up (the HLS keeps only its single-turn angle at power-off, and a spool turns ~2 turns over the
-# range). Flexion: a diametric magnet dia 4 x 2 on the outer end of the +x flex pin (it turns with the ring) and
-# an MT6701 board on the palm lug's outer face. Deviation: the same on the back (+y) dev pin and the back forearm
-# lug. At boot the firmware reads both and sets each servo's multi-turn position (nothing has to move).
-MAGNET = (4.0, 2.0)  # dia x thickness, diametric N35, glued on the pin end (flush with the lug's outer face)
-SENSOR_GAP = 1.0  # magnet face -> chip face (MT6701: 0.5..3)
-SENSOR_CHIP_T = 0.9  # MT6701 QFN-16 3 x 3 x 0.9
-SENSOR_PCB_T = 1.0
-SENSOR_PCB = (14.0, 9.0)  # board (along z, along y) on the lug's outer face, 2 x M2 x 4 self-tapping
+# 6b. Angle at power-up: no wrist angle sensors for now (owner, 2026-12-13; the MT6701 + magnet pair was removed).
+# The HLS keeps only its single-turn angle at power-off and a spool turns ~2 turns over the range, so the firmware
+# must home the wrist: start with it straight (q = 0, as for the hand) and set both servos' multi-turn count there.
 
 # 6c. Crossing (owner, 2026-12-11). Each servo pulls two diagonally opposite corners, but both its strands leave
 #    the servo on one side of the arm, so every strand crosses to its servo's side below its stop, as bare line over
@@ -252,24 +258,25 @@ CROSS_EXIT = {  # corner -> (x, y) where its sheath leaves downward (servo R: fi
     (1, 1): (26.0, -5.0),  # back-right (outer leg) -> along x 26
     (-1, -1): (15.0, -20.0),  # front-left -> diagonal track along the front
 }
-IDLER = (3.0, 6.0, 2.5)  # MR63ZZ d x D x B, on a 3 mm steel pin pressed into the plinth
+IDLER = (3.0, 6.0, 2.5)  # MR63ZZ d x D x B, on an M3 x 6 set screw across the rail (flush both sides)
 IDLER_WRAP_R = IDLER[1] / 2 + WRIST_STRAND_D / 2  # 3.2
 #    Idler 1 IS the live stop: the strand meets it at (stop x, y, STOP_TOP_Z) on its far side, so the fixed point the
 #    loop maths uses stays put (a tilt in the track plane only rolls the contact, 2nd order in length). Its pocket is
-#    open at the top (drop the bearing in, press the pin through the rail) and 2.4 mm longer than the bearing each
+#    open at the top (drop the bearing in, screw the M3 axle in across the rail) and 2.4 mm longer than the bearing each
 #    way along the track, room for the strand's +-10 deg tilt.
 IDLER_EFF = 0.98  # per 90 deg wrap over a ball bearing
+IDLER_SCREW_L = 6.0  # M3 x 6 set screw, thread-formed into both rail walls (2.5 holes; the rail is 6.4 wide)
 Z_IDLER1 = STOP_TOP_Z  # -70
-Z_TRACK = Z_IDLER1 - IDLER_WRAP_R  # -73.2: the strand leaves idler 1 at its bottom
-Z_IDLER2 = Z_TRACK - IDLER_WRAP_R  # -76.4: and goes over idler 2's top, then down into its sheath
+Z_TRACK = Z_IDLER1 - IDLER_WRAP_R  # -65.2: the strand leaves idler 1 at its bottom
+Z_IDLER2 = Z_TRACK - IDLER_WRAP_R  # -68.4: and goes over idler 2's top, then down into its sheath
 SHEATH_SHOULDER_Z = Z_IDLER2 - IDLER[1] / 2 - 0.6  # -80: the sheath end sits under this shoulder
 TRACK_SLOT = (1.6, 2.4)  # strand channel (width, height)
 RAIL_HALF = 3.2  # rail: a straight bar +-3.2 across the track (pocket 1.55 + 1.65 wall)
 RAIL_END = 3.0  # and 3 mm past the stop and the exit
-RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -67.5: wall over the pin holes
+RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -59.5: wall over the pin holes
 POCKET_CLEAR = (0.6, 1.2)  # idler pocket clearance (across the track: per side 0.3; along it: per end)
 #    Dead ends (owner: no ratchet on the wrist spools, set the tension here): the dead leg drops through its hole,
-#    turns 90 deg under a 2 mm steel rod (y-ward, away from the centre), runs through the printed slider (strand
+#    turns 90 deg under a 2 mm aluminium pin (y-ward, away from the centre), runs through the printed slider (strand
 #    hole at the rod's run-off height zc) and is knotted in a recess on its wall side. An M2 x 10 from outside the
 #    back wall / the frame's low front band runs 3.5 mm above the strand through a hex nut dropped into a slot from
 #    the slider's top and pulls the slider toward the wall (4.4-5.8 mm travel). The pocket stops it turning.
@@ -282,12 +289,13 @@ DEAD_KNOT = (2.4, 0.5)  # knot recess on the wall side (width, depth)
 M2_NUT = (4.0, 1.6)  # across flats, thickness; slot + 0.2 each way, 0.6 in from the slider's wall face
 DEAD_SCREW = (2.0, 10.0, 3.8, 1.6)  # M2 x 10 pan head: d, length under the head, head d, head height
 DEAD_TRAVEL = 6.0
-FRONT_BAND_TOP = -64.0  # the frame's own front wall runs up to here; the front cover starts above it
+FRONT_BAND_TOP = STOP_TOP_Z + 6.0  # -56: the frame's own front wall runs up to here; the front cover starts above it
 
 # -----------------------------------------------------------------------------------------------------
 # 7. Sheath bundle across the wrist
 # -----------------------------------------------------------------------------------------------------
-Z_COMB = -84.0  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
+Z_COMB = -76.0  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
+# (-76 since 2026-12-13, was -84: the tubes' tightest bend at the corners is R 16.0 >= R_MIN_PTFE 15)
 COMB_T = 4.0
 COMB_HOLE = 2.3  # sliding fit for the 2.0 tubes (length changes go down into the lower forearm)
 TUBE_SLACK = 7.0  # cut each sheath at its q = 0 path + this (V2 rule)
@@ -312,6 +320,6 @@ INTERFACE_OPEN = (12.5, 6.5, 2.0)  # the bay transition's top opening under the 
 WRIST_SHEATHS = list(CROSS_EXIT.values())  # (x, y) where the 4 wrist sheaths leave the frame bottom (section 6c)
 INTERFACE_BOLTS = [(sx * 23.0, sy * 20.0) for sx in (-1, 1) for sy in (-1, 1)]  # 4 x M3 inserts from below
 # Sheath fan below the comb: kept free down to the bay (half width at z, linear between the points)
-FUNNEL = ((Z_COMB - COMB_T, 12.5), (-118.0, 16.0), (-138.0, 27.0))  # (z, half width)
+FUNNEL = ((Z_COMB - COMB_T, 12.5), (Z_COMB - 34.0, 16.0), (Z_COMB - 54.0, 27.0))  # (z, half width)
 FUNNEL_MARGIN = 1.0
 COVER_SCREW = "M3 x 8 ISO 7380 into M3 x 5.7 inserts"

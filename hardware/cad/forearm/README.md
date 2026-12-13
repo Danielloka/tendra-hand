@@ -29,7 +29,7 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 | Torque cap | **~75 % of stall** with 0.4 mm line | keeps the knotted line at safety factor 2 (`uv run python -m tendra.tendon`) |
 | Bay section | 77.9 × 82.4 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings, +5.2 for the wrist sheath row) | one case length + two spools wide; two columns deep |
 | Bay height | 130 mm (incl. both plates; 117 before the wrist servos) | 4 levels per side + the wrist pair, left and right interleaved every 12.5 mm |
-| Forearm length | wrist centre → bottom plate **280 mm** (+10 with the fan; 259 before the wrist servos and the 8 mm lower wrist comb) | human ~260; fan 62 + transition + bay 130 + wrist frame (to z −88) |
+| Forearm length | wrist centre → bottom plate **272 mm** (280 before the wrist got 8 mm shorter, 2026-12-13) | human ~260; fan 62 + transition + bay 130 + wrist frame (to z −80) |
 | Sheath fan | 62 mm tall (was 80): R 20 arc low, straight, R ≈ 40 arc high; ≤ 51.5° tilt; 36 sheaths (32 hand + 4 wrist) | same total wrap (friction) as the old 80 mm S; the gentle top stays inside the wrist's funnel |
 | Ratchet | 30 teeth × 3 staggered pawls = 4° steps = 0.35 mm of strand | fine re-tensioning |
 | Turning rods | 32 × 2 mm aluminium, 6 mm long, 90° wrap | owner, 2026-12-10: simpler than 32 bearings. ~27 % extra pull on the spool side (μ ≈ 0.15, estimate) |

@@ -18,9 +18,9 @@
    68.4
   ]
  ],
- "chassis_volume_cm3": 26.8,
- "chassis_mass_g_solid_petg": 34.0,
- "cover_volume_cm3": 4.5,
+ "chassis_volume_cm3": 27.0,
+ "chassis_mass_g_solid_petg": 34.3,
+ "cover_volume_cm3": 4.7,
  "chassis_valid": true,
  "cover_valid": true,
  "ptfe_min_bend_r": 15.0,

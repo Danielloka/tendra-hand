@@ -1,0 +1,75 @@
+{
+ "hub_f05": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 752.4,
+  "size_mm": [
+   16.0,
+   16.0,
+   12.7
+  ]
+ },
+ "hub_f15": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 749.3,
+  "size_mm": [
+   16.0,
+   16.0,
+   12.7
+  ]
+ },
+ "tensioner_pt08": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 460.4,
+  "size_mm": [
+   13.3,
+   12.9,
+   8.7
+  ]
+ },
+ "tensioner_pt10": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 465.1,
+  "size_mm": [
+   13.3,
+   12.9,
+   8.7
+  ]
+ },
+ "tensioner_pt12": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 469.2,
+  "size_mm": [
+   13.3,
+   12.9,
+   8.7
+  ]
+ },
+ "_design": {
+  "spool_r_mm": 5.0,
+  "flange_r_mm": 6.4,
+  "outer_d_mm": 16.0,
+  "height_mm_total": 13.5,
+  "ratchet_step_deg": 5.0,
+  "ratchet_step_strand_mm": 0.436,
+  "strand_mm_per_output_rev": 31.4,
+  "pull_vs_10mm_spool": 2.0,
+  "hub_tensioner_overlap_mm3": 0.0,
+  "pawl_preload_overlap_mm3": 0.661,
+  "groove_wall_hub_mm": 2.27,
+  "groove_wall_tensioner_mm": 2.6,
+  "bore_roof_mm": 1.5,
+  "anchor_bridge_mm": 0.9,
+  "anchor_wall_to_hub_bore_flat_mm": 1.58,
+  "anchor_wall_to_tensioner_bore_mm": 0.9,
+  "anchor_chord_deg": 86.4,
+  "screw_in_post_mm": 5.2,
+  "pilot_depth_mm": 7.1,
+  "hex_vs_flange_ok": true,
+  "screw": "M2 x 6 self-tapping (pan head) through the tensioner's hat into the post"
+ }
+}

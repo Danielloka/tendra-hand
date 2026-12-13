@@ -178,7 +178,7 @@ tested before the wrist is built (owner's request):
   the spacer and the plugs.
 
 - **`wrist_spacer_palm_v2`** (2026-12-13): the same spacer for the owner's **Palm v2** (Fusion "Palm v2" /
-  palm_chassis: 4 × M3 at (±19, −7.5 / +7), a 16 × 16 window, no clamp). Made directly in Fusion (top filled, Palm
+  palm_chassis: 4 × M3 at (±19, −7.5 / +7), a 16 × 16 window, widened to 19 × 16 in Palm v2 and 20 × 16 in the spacer, no clamp). Made directly in Fusion (top filled, Palm
   v2's window and inserts cut) and exported from there to `out/rigid/wrist_spacer_palm_v2.stl/.step`;
   `make_spacer_palm_v2()` builds the same shape (`python rigid_spacer.py palm_v2`). Checked in Fusion: the holes line
   up and the palm sits flat on it (no overlap).

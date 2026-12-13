@@ -84,7 +84,7 @@ def make_spacer():
 # Palm v2 (the owner's Fusion "Palm v2" / palm_chassis, the 2026-12-04 palm): 4 x M3 at (+-19, -7.5 / +7) from the
 # wrist centre, a 16 x 16 window (r 2) for the sheaths, no clamp pocket. Same base face (z 15), same bay interface.
 PALM_V2_BOLTS = [(-19.0, -7.5), (-19.0, 7.0), (19.0, -7.5), (19.0, 7.0)]
-PALM_V2_WINDOW = (8.0, 8.0, 2.0)  # half x, half y, corner r
+PALM_V2_WINDOW = (10.0, 8.0, 2.0)  # half x, half y, corner r (20 x 16: widened 2026-12-13; Palm v2 itself is 19 x 16)
 COL_HALF_V2 = COL_HALF  # as built in Fusion (2026-12-13): the same column, only the top changed
 
 

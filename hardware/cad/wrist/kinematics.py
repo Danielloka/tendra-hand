@@ -183,6 +183,20 @@ def dead_layout(c) -> dict:
     }
 
 
+def idler_access(c, key: str) -> tuple[np.ndarray, np.ndarray, float]:
+    """Idler `key` ('i1'/'i2') of corner c: centre (x, y, z), the access direction (xy unit, along the axle) and the
+    distance from the centre to the outside of the frame's outer box along it."""
+    x = crossing(c)
+    n = np.array([-x["u"][1], x["u"][0]]) * P.IDLER_ACCESS[tuple(c)]
+    p = x[key]
+    lim = []
+    for i, (lo, hi) in enumerate(((-P.SHELL_HALF_X, P.SHELL_HALF_X), P.SHELL_Y)):
+        if abs(n[i]) > 1e-9:
+            lim.append(((hi if n[i] > 0 else lo) - p[i]) / n[i])
+    z = P.Z_IDLER1 if key == "i1" else P.Z_IDLER2
+    return np.array([p[0], p[1], z]), n, float(min(lim))
+
+
 def capacity(flex: float, dev: float, tau_servo: float) -> dict:
     """Largest pure flexion / deviation torque (N m) at this pose with |servo torque| <= tau_servo."""
     j = jacobian(flex, dev)

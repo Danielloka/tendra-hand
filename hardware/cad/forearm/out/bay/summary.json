@@ -46,11 +46,11 @@
   "z_top": 101.8
  },
  "wrist_frame": {
-  "BAY_Z0": -243.8,
-  "forearm_bottom_z": -271.8,
-  "lane_plate_top_z": -142.0,
-  "interface_z": -80.0,
-  "comb_z": -76.0
+  "BAY_Z0": -231.8,
+  "forearm_bottom_z": -259.8,
+  "lane_plate_top_z": -130.0,
+  "interface_z": -68.0,
+  "comb_z": -64.0
  },
  "section_mm": [
   77.9,

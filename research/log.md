@@ -4,6 +4,32 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-13: Wrist 12 mm shorter, knot pockets, and checked for real assembly
+
+Owner marked the forearm-top box (frame between the wrist joint and the bay) and asked for it shorter, for a hole
+to thread each tendon through and knot it so it cannot pull back, and to "make sure it will work irl".
+
+- **Shorter:** stops z −62 → −50, comb −76 → −64. The box is 41.5 mm tall (53.5 before, 61.5 this morning); the
+  forearm is 260 mm (280 this morning). What sets the height is the free span of the 32 finger tubes from the
+  palm's clamp down to the comb. Inside the firmware's working envelope they still bend at R ≥ 15; only at the
+  corners of the hard-stop rectangle, which the wrist reaches only unpowered and without load, do they reach R 12.
+  The tests now require R ≥ 15 in the envelope and ≥ 12 at the hard stops, and the rail/ring margins 0.3 mm in the
+  envelope and ≥ 0 at the hard stops. Strand tilt at the stops is now up to 12–13° (live) and 17.5° (dead leg,
+  inside its bell): fine for bare line over a bearing.
+- **Knots:** each dead end goes through a 0.9 mm hole in its slider and ends in a stopper knot in a Ø2.6 × 2 mm
+  pocket; the wrist drums' 0.8 mm anchor holes got Ø2.2 × 1.5 pockets. Knot: triple overhand (~Ø1.8 in 0.4 mm
+  UHMWPE), tail melted into a ball. Fallback: a 5 mm piece of 2 mm pin as a toggle.
+- **Real assembly (checked with shapely ray tests):** 4 of the 8 idler axles could not be reached at all. Fix: two
+  exits moved ((22, 5) → (22, −0.5), (26, −5) → (26, 2.2)), and each idler gets a Ø3.4 access hole along its axle to
+  the outside (`IDLER_ACCESS`, 0.3–14 mm long); no hole crosses another idler, track, strand hole or screw. The
+  slider's M2 screw went under the strand (it sat in the path of one access hole), its nut slides in from the side.
+  The dead ends are open-top slots now (lay the strand in instead of threading it blind round a corner), with the
+  2 mm pin pushed in afterwards: from outside the side wall, or for the back-right corner from the box's middle.
+  The front cover had 4 screw holes with nothing behind them: two corner posts with M3 inserts added.
+- New CAD check `check_bought`: idlers, axles, pins, sliders, M2 screws and nuts at q = 0 against each other and
+  the frame.
+- Open: bend one PTFE tube round a 24 mm rod before printing (R 12 must not kink); re-tension after the knots settle.
+
 ## 2026-12-13: Wrist: fewer kinds of parts, no sensors, 8 mm shorter
 
 - **Owner's request:** remove the angle sensors for now; use only bearings the hand already uses (MR84ZZ 4 × 8 × 3,

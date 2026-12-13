@@ -47,7 +47,8 @@ CLAMP_TOP_DZ = PALM.CLAMP_TOP_DZ  # sheath clamp top face above W (13)
 CELL_PITCH = PALM.CELL_PITCH  # 2.6 mm, 6 x 6 grid
 TUBE_OD = PALM.TUBE_OD  # PTFE 1 x 2
 GUIDE_OD = PALM.GUIDE_OD  # 18G steel hypotube of the 6 thumb axial strands (ends in the clamp)
-R_MIN_PTFE = PALM.R_MIN_PTFE  # 15 mm
+R_MIN_PTFE = PALM.R_MIN_PTFE  # 15 mm: inside the working envelope (tendons loaded)
+R_MIN_PTFE_STOP = 12.0  # at the hard-stop corners (only unpowered, no tendon load; PTFE 1 x 2 kinks far tighter)
 HEEL_ZONES = PALM.HEEL_ZONES  # what the palm leaves free around the wrist
 PALM_FACE_DY = PALM.PALM_FACE_Y - PALM.WRIST_Y  # palm-side surface, from W (-13.75)
 PALM_BACK_DY = PALM.BACK_Y - PALM.WRIST_Y  # back of the hand, from W (+13.75)
@@ -219,8 +220,8 @@ FORK_BOSS_R = 4.0  # round end of the fork arm around the pulley axle (the arm c
 FORK_SLOT_TOP = BRG[1] / 2 + 0.8  # 4.8: the gap is cut up to here (the strand wraps over the pulley top, z 4.2)
 STOP_IN = (4.5, 1.5)  # the live-leg stops sit this much closer to the middle (x, y) than the anchors
 DEAD_IN = (0.5, 8.5)  # the same for the dead ends
-STOP_TOP_Z = -62.0  # stop height (forearm frame): idler 1's contact point and the dead-end blocks' top face
-# (-62 since 2026-12-13, was -70: the whole forearm top 8 mm shorter, owner: as short as possible)
+STOP_TOP_Z = -50.0  # stop height (forearm frame): idler 1's contact point and the dead-end blocks' top face
+# (2026-12-13, owner: as short as possible: -70 -> -62 -> -50; live legs tilt <= 12 deg, 8.6 across the track)
 LEG_DY = (ANCHOR_PIN_D + 0.4) / 2  # 4.2: the two legs leave the pulley this far either side of its centre (y)
 # live leg on the inner side (|y| = ANCHOR_Y - LEG_DY), dead end on the outer side (except LIVE_OUTER, 6c)
 STOP_HOLE = 1.2  # strand holes (dead ends; under idler 2 into the sheath)
@@ -254,8 +255,8 @@ FULL_RANGE_FLOOR = 0.6  # N m continuous, flex and dev, anywhere up to the hard 
 LIVE_OUTER = {(1, 1)}  # corners whose OUTER leg goes to the servo (the others: the inner leg)
 CROSS_EXIT = {  # corner -> (x, y) where its sheath leaves downward (servo R: first two, servo L: last two)
     (-1, 1): (15.0, 20.0),  # back-left -> diagonal track along the back
-    (1, -1): (22.0, 5.0),  # front-right -> along x 22
-    (1, 1): (26.0, -5.0),  # back-right (outer leg) -> along x 26
+    (1, -1): (22.0, -0.5),  # front-right -> along x 22 (short: the axles reach the +x wall past the x 26 track)
+    (1, 1): (26.0, 2.2),  # back-right (outer leg) -> along x 26 (2026-12-13: shortened, was to y -5)
     (-1, -1): (15.0, -20.0),  # front-left -> diagonal track along the front
 }
 IDLER = (3.0, 6.0, 2.5)  # MR63ZZ d x D x B, on an M3 x 6 set screw across the rail (flush both sides)
@@ -266,36 +267,51 @@ IDLER_WRAP_R = IDLER[1] / 2 + WRIST_STRAND_D / 2  # 3.2
 #    way along the track, room for the strand's +-10 deg tilt.
 IDLER_EFF = 0.98  # per 90 deg wrap over a ball bearing
 IDLER_SCREW_L = 6.0  # M3 x 6 set screw, thread-formed into both rail walls (2.5 holes; the rail is 6.4 wide)
+# Assembly access (2026-12-13): each idler's axle hole continues as a 3.4 mm access hole along the axle to the
+# outside of the frame, on the side given here (+1 = +n, n = track direction turned +90 deg): the set screw goes in
+# and is driven home through it with a 1.5 mm key. The paths miss every other idler, track, strand hole and screw
+# (checked with shapely: 0.3..11.2 mm to the wall).
+IDLER_ACCESS = {(1, -1): -1, (-1, 1): 1, (-1, -1): -1, (1, 1): 1}
+ACCESS_HOLE = 3.4
 Z_IDLER1 = STOP_TOP_Z  # -70
-Z_TRACK = Z_IDLER1 - IDLER_WRAP_R  # -65.2: the strand leaves idler 1 at its bottom
-Z_IDLER2 = Z_TRACK - IDLER_WRAP_R  # -68.4: and goes over idler 2's top, then down into its sheath
+Z_TRACK = Z_IDLER1 - IDLER_WRAP_R  # -53.2: the strand leaves idler 1 at its bottom
+Z_IDLER2 = Z_TRACK - IDLER_WRAP_R  # -56.4: and goes over idler 2's top, then down into its sheath
 SHEATH_SHOULDER_Z = Z_IDLER2 - IDLER[1] / 2 - 0.6  # -80: the sheath end sits under this shoulder
 TRACK_SLOT = (1.6, 2.4)  # strand channel (width, height)
 RAIL_HALF = 3.2  # rail: a straight bar +-3.2 across the track (pocket 1.55 + 1.65 wall)
 RAIL_END = 3.0  # and 3 mm past the stop and the exit
-RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -59.5: wall over the pin holes
+RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -47.5: wall over the pin holes
 POCKET_CLEAR = (0.6, 1.2)  # idler pocket clearance (across the track: per side 0.3; along it: per end)
-#    Dead ends (owner: no ratchet on the wrist spools, set the tension here): the dead leg drops through its hole,
-#    turns 90 deg under a 2 mm aluminium pin (y-ward, away from the centre), runs through the printed slider (strand
-#    hole at the rod's run-off height zc) and is knotted in a recess on its wall side. An M2 x 10 from outside the
+#    Dead ends (owner: no ratchet on the wrist spools, set the tension here): the dead leg drops into an open-top
+#    slot, turns 90 deg under a 2 mm aluminium pin (y-ward, away from the centre; pushed in across the slot after the
+#    strand is laid in, from outside the side wall, or for DEAD_PIN_INWARD corners from the box's open middle), runs
+#    through the printed slider (strand hole at the pin's run-off height zc) and is knotted in a pocket on its wall
+#    side (a stopper knot that cannot pull back through the 0.9 hole). An M2 x 10 from outside the
 #    back wall / the frame's low front band runs 3.5 mm above the strand through a hex nut dropped into a slot from
 #    the slider's top and pulls the slider toward the wall (4.4-5.8 mm travel). The pocket stops it turning.
 DEAD_ROD = (2.0, Z_IDLER1 - 3.0)  # rod diameter, centre z
-DEAD_SLIDER = (5.2, 4.0, 6.7)  # slider (x, y, z) size: 5.2 wide to hold the 4 mm hex nut with 0.5 walls
-DEAD_SLIDER_Z0 = -1.2  # slider bottom below the strand height zc
-DEAD_SCREW_DZ = 3.5  # screw axis above the strand
-DEAD_STRAND_HOLE = 0.9  # through the slider, along y
-DEAD_KNOT = (2.4, 0.5)  # knot recess on the wall side (width, depth)
+DEAD_SLIDER = (5.2, 4.0, 8.9)  # slider (x, y, z) size: 5.2 wide to hold the 4 mm hex nut with 0.5 walls; top 1.8
+# over the strand
+DEAD_SLIDER_Z0 = -7.1  # slider bottom below the strand height zc (screw at -4.1, nut corners 2.3 + 0.1 + 0.6 floor)
+DEAD_SCREW_DZ = -4.1  # screw axis BELOW the strand (2026-12-13: above it, the left sliders' screws sat in the path
+# of the stop idlers' axle access holes); the nut goes into a slot open on the slider's inner x side
+DEAD_STRAND_HOLE = 0.9  # through the slider, along y: thread the strand through from the rod side
+DEAD_KNOT = (2.6, 2.0)  # knot pocket on the wall side (dia, depth): a triple-overhand stopper knot (~1.8 mm in 0.4
+# line) sits in it, so it is never squeezed against the wall and cannot pull back through the 0.9 hole
 M2_NUT = (4.0, 1.6)  # across flats, thickness; slot + 0.2 each way, 0.6 in from the slider's wall face
 DEAD_SCREW = (2.0, 10.0, 3.8, 1.6)  # M2 x 10 pan head: d, length under the head, head d, head height
 DEAD_TRAVEL = 6.0
-FRONT_BAND_TOP = STOP_TOP_Z + 6.0  # -56: the frame's own front wall runs up to here; the front cover starts above it
+DEAD_PIN_INWARD = {(1, 1)}  # its pin would pass the x 26 track's idler 1 on the way to the side wall
+DEAD_SLOT_W = 1.2  # open-top strand slot from the drop point to the slider pocket
+DEAD_PIN_L = 5.0  # 2 mm aluminium turning pin, cut to 5
+FRONT_BAND_TOP = STOP_TOP_Z + 6.0  # -44: the frame's own front wall runs up to here; the front cover starts above it
 
 # -----------------------------------------------------------------------------------------------------
 # 7. Sheath bundle across the wrist
 # -----------------------------------------------------------------------------------------------------
-Z_COMB = -76.0  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
-# (-76 since 2026-12-13, was -84: the tubes' tightest bend at the corners is R 16.0 >= R_MIN_PTFE 15)
+Z_COMB = -64.0  # forearm comb top face (forearm frame): free span from the palm clamp (z 5) down to here
+# (2026-12-13: -84 -> -76 -> -64. Inside the working envelope the tubes bend >= R 19.5 (rule R_MIN_PTFE 15); only at
+# the rectangle's hard-stop corners, reached unpowered and without tendon load, R 12.1 (rule R_MIN_PTFE_STOP 12))
 COMB_T = 4.0
 COMB_HOLE = 2.3  # sliding fit for the 2.0 tubes (length changes go down into the lower forearm)
 TUBE_SLACK = 7.0  # cut each sheath at its q = 0 path + this (V2 rule)
@@ -314,7 +330,7 @@ SHELL_HALF_X = 29.5  # outer half width (the dead ends sit at x +-26)
 SHELL_Y = (-24.0, 24.0)  # frame front face (the front cover goes outside it) / back outer face
 SHELL_T = 2.4
 SHELL_TOP_Z = TOP_DECK_Z[1]
-FRAME_Z_BOTTOM = Z_COMB - COMB_T  # -80: the comb plate is the frame's bottom
+FRAME_Z_BOTTOM = Z_COMB - COMB_T  # -68: the comb plate is the frame's bottom
 INTERFACE_T = COMB_T
 INTERFACE_OPEN = (12.5, 6.5, 2.0)  # the bay transition's top opening under the comb holes (half x, half y, r)
 WRIST_SHEATHS = list(CROSS_EXIT.values())  # (x, y) where the 4 wrist sheaths leave the frame bottom (section 6c)

@@ -101,7 +101,8 @@ def test_servo_travel_and_speed(cable):
 
 
 def test_strands_enter_the_stops_straight(cable):
-    assert cable["strand_tilt_at_stop_deg"] <= 10.0  # idler 1's pocket (1.2 mm extra each way) takes this
+    assert cable["strand_tilt_at_stop_deg"] <= 13.0  # idler 1's pocket (1.2 mm extra each way along the track,
+    # 0.3 + 1.35 across it: 8.6 deg across over the 2.5 mm pocket depth = 0.4 mm) takes this
 
 
 def _seg_dist(a0, a1, b0, b1, n=60):
@@ -124,16 +125,17 @@ def test_crossings():
         for j in range(i + 1, 4):
             a, b = xs[ks[i]], xs[ks[j]]
             assert _seg_dist(a["s"], a["e"], b["s"], b["e"]) >= P.IDLER[2] + 1.0, (ks[i], ks[j])
-    # the rails (bars RAIL_HALF either side of the track) clear the bundle over the whole hard-stop rectangle
-    poses = K.grid(9, 5) + [(f, d) for f in P.FLEX_STOP for d in P.DEV_STOP]
-    for f, d in poses:
+    # the rails (bars RAIL_HALF either side of the track) clear the bundle by 0.3 inside the working envelope, and
+    # still clear it (no touch) at the hard-stop rectangle's corners (reached only unpowered)
+    rect = K.grid(9, 5) + [(f, d) for f in P.FLEX_STOP for d in P.DEV_STOP]
+    for f, d, need in [(f, d, 0.3) for f, d in K.envelope_grid(9, 7)] + [(f, d, 0.0) for f, d in rect]:
         t = K.bundle_tubes(f, d).reshape(-1, 3)
         t = t[(t[:, 2] < P.RAIL_TOP + 0.5) & (t[:, 2] > P.Z_COMB)][:, :2]
         for x in xs.values():
             e = P.RAIL_END / x["length"]
             pts = x["s"] + np.linspace(-e, 1 + e, 60)[:, None] * (x["e"] - x["s"])
             gap = np.linalg.norm(t[:, None] - pts[None], axis=2).min() - P.TUBE_OD / 2 - P.RAIL_HALF
-            assert gap >= 0.3, (f, d, gap)
+            assert gap >= need, (f, d, gap)
 
 
 def test_strands_clear_the_bundle_and_ring():
@@ -157,9 +159,11 @@ def test_strands_clear_the_ring():
 
 def test_bundle_bend_and_ring():
     b = K.bundle_summary()
-    assert b["min_bend_R"] >= P.R_MIN_PTFE
-    assert b["ring_envelope_half"][0] <= P.RING_IN[0] - 0.3
-    assert b["ring_envelope_half"][1] <= P.RING_IN[1] - 0.3
+    assert b["min_bend_R"] >= P.R_MIN_PTFE_STOP  # hard-stop corners: only unpowered, no tendon load
+    assert K.bundle_summary(K.envelope_grid(9, 7))["min_bend_R"] >= P.R_MIN_PTFE  # where the hand works
+    e = K.bundle_summary(K.envelope_grid(9, 7))
+    assert e["ring_envelope_half"][0] <= P.RING_IN[0] - 0.3 and e["ring_envelope_half"][1] <= P.RING_IN[1] - 0.3
+    assert b["ring_envelope_half"][0] <= P.RING_IN[0] and b["ring_envelope_half"][1] <= P.RING_IN[1]  # hard stops
 
 
 def test_clamp_pocket_swings_inside_the_ring():
@@ -191,4 +195,6 @@ def test_dead_screw_reaches_the_nut_and_spares_the_rod():
         inside = L - P.SHELL_T
         assert inside - g["travel"] >= 0.6 + 1.0, c
         assert inside <= abs(g["yw"] - g["y0"]), c
-        assert g["zs"] - g["zc"] - P.M2_NUT[0] / 3**0.5 - 0.1 >= P.DEAD_STRAND_HOLE / 2 + 0.5  # nut slot over the strand
+        assert (g["zc"] - P.DEAD_KNOT[0] / 2) - (g["zs"] + P.M2_NUT[0] / 3**0.5 + 0.1) >= 0.3  # nut slot under the knot
+        assert P.DEAD_KNOT[1] <= P.DEAD_SLIDER[1] - 1.5  # 1.5 mm of slider behind the knot
+        assert P.DEAD_KNOT[0] >= 2 * P.DEAD_STRAND_HOLE + 0.6  # the knot can't be pulled into the hole

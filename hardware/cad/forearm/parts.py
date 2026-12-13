@@ -242,9 +242,9 @@ def wrist_drum() -> cq.Workplane:
     a1, a2 = math.radians(180.0), math.radians(20.0)
     x1, y1, x2, y2 = r1 * math.cos(a1), r1 * math.sin(a1), r2 * math.cos(a2), r2 * math.sin(a2)
     out = out.cut(cyl(P.ANCHOR_HOLE_D / 2, z["hub0"] - 1, z["flex_groove"][0] + 0.5, x1, y1))
-    out = out.cut(cyl(0.8, z["hub0"] - 1, z["hub0"] + 1.0, x1, y1))
+    out = out.cut(cyl(P.KNOT_POCKET[0] / 2, z["hub0"] - 1, z["hub0"] + P.KNOT_POCKET[1], x1, y1))  # knot pocket
     out = out.cut(cyl(P.ANCHOR_HOLE_D / 2, z["ext_groove"][1] - 0.5, z["hex"][1] + 1, x2, y2))
-    out = out.cut(cyl(0.8, z["hex"][1] - 1.0, z["hex"][1] + 1, x2, y2))
+    out = out.cut(cyl(P.KNOT_POCKET[0] / 2, z["hex"][1] - P.KNOT_POCKET[1], z["hex"][1] + 1, x2, y2))  # knot pocket
     return out
 
 

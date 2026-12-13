@@ -31,8 +31,11 @@ slim and short as possible. So the wrist now has **two bearing types** (MR84ZZ 4
 tackle pulleys, MR63ZZ 3 × 6 × 2.5 for the crossings, as at the thumb), **no dowels, shims, washers, magnets or
 sensor boards**, and every axle is a headless set screw flush with its part (nothing sticks out). The tackle now
 turns round a ball-bearing pulley instead of a polished dowel: less friction (efficiency 0.69 → 0.78, flex torque
-+13 %) and a gentler bend for the line (D/d 20 instead of 7.5). The stops and the comb moved up 8 mm (z −62 / −76):
-the forearm top and the whole forearm are 8 mm shorter, the tubes' tightest bend is still R 16 ≥ 15 mm.
++13 %) and a gentler bend for the line (D/d 20 instead of 7.5). The stops and the comb moved up 8 mm (z −62 / −76),
+then 12 mm more (owner, same day: "make it shorter"; z −50 / −64): the forearm top box is 41.5 mm tall (was 53.5,
+first 61.5) and the whole forearm 20 mm shorter. Inside the working envelope the tubes bend at R ≥ 15; only at the
+corners of the hard-stop rectangle (unpowered, no load) do they reach R 12. Every axle can now be fitted from outside
+the frame, the dead ends have open slots and push-in pins, and each strand ends in a stopper knot in a pocket.
 
 ## How it works (for a learner)
 
@@ -53,14 +56,15 @@ the forearm top and the whole forearm are 8 mm shorter, the tubes' tightest bend
 - **Crossing under the stops:** each servo pulls two diagonally opposite corners, but both its strands leave the
   servo on the same side of the arm (both wrist servos sit on the bay's +x side). So under each live stop the strand
   runs as bare line over two small ball bearings (MR63ZZ) in a rail of the forearm frame: bearing 1 *is* the stop (the
-  strand meets it at z −62 and turns horizontal), a straight track, bearing 2 turns it down into its PTFE sheath. The
+  strand meets it at z −50 and turns horizontal), a straight track, bearing 2 turns it down into its PTFE sheath. The
   diagonal tracks run along the front and back walls, outside the sheath bundle. With the tackle either leg of a
   corner can be the pulled one; the back-right corner pulls its outer leg so the two +x tracks stay 4 mm apart.
-- **Tension (no ratchet):** the wrist servos carry plain drums. Each dead leg goes down its hole, under a 2 mm aluminium
-  pin, through a printed slider (`dead_slider`, 5.2 × 4 × 6.7) and is knotted in a recess on its wall side. An
-  M2 × 10 from outside the back wall (or the frame's low front band) runs 3.5 mm above the strand through a hex nut
-  dropped into the slider's top slot, and pulls the slider toward the wall: 4.4–5.8 mm of take-up per corner. The
-  pocket stops the slider turning; the screw never reaches the rod.
+- **Tension (no ratchet):** the wrist servos carry plain drums. Each dead leg drops into an open-top slot, turns
+  under a 2 mm aluminium pin (pushed in across the slot after the strand is laid in), runs through the 0.9 mm hole of a
+  printed slider (`dead_slider`, 5.2 × 4 × 8.9) and ends in a **stopper knot** in a Ø2.6 × 2 mm pocket on the
+  slider's wall side: the knot is bigger than the hole, so it cannot pull back through. An M2 × 10 from outside the
+  back wall (or the frame's low front band) runs 4.1 mm under the strand into a hex nut slid into the slider's side
+  slot, and pulls the slider toward the wall: 4.4–5.8 mm of take-up per corner. The pocket stops the slider turning.
 - **Working envelope:** like a human wrist, full flexion and full deviation are not combined: the firmware keeps the
   pose inside a rounded rectangle (superellipse, power 3; corners at ±41.3° flex with −25.4° / +17.5° dev). The hard
   stops stay rectangular, and the printed parts clear each other over the whole rectangle.
@@ -75,8 +79,8 @@ the forearm top and the whole forearm are 8 mm shorter, the tubes' tightest bend
 | Joint section (ring + lugs) | x 61.4 (palm lugs) / y 47.2 (dev lugs) mm, nothing outside; forearm top 59 × 50 mm (was 80 × 87) |
 | Ring | opening 28.8 × 27.2, wall 4.5, z −4.5…+2.5 (7 mm tall) |
 | Strand pulleys (centres) | x ±26.5, y ±15, z 0 (palm frame); legs leave them 4.2 either side |
-| Strand stops (forearm top) | live leg x ±22, y ±9.3 (back-right: x 26, y 10.7, its outer leg), z −62; dead ends beside them |
-| Sheath exits (frame bottom, z −80) | servo R: (15, 20), (22, 5); servo L: (26, −5), (15, −20) (`CROSS_EXIT`) |
+| Strand stops (forearm top) | live leg x ±22, y ±9.3 (back-right: x 26, y 10.7, its outer leg), z −50; dead ends beside them |
+| Sheath exits (frame bottom, z −68) | servo R: (15, 20), (22, −0.5); servo L: (26, 2.2), (15, −20) (`CROSS_EXIT`) |
 | Spool | plain drum r 3.5 mm on each wrist servo, 0.4 mm UHMWPE line |
 | Flex torque, straight wrist | 1.96 N·m continuous (HLS rated) / 4.32 N·m peak (torque limit 55 %) |
 | Flex torque, everyday range (±30° / −15…+10°) | ≥ 1.50 / 3.30 N·m (target 1.3 / 2.5) |
@@ -108,11 +112,12 @@ Bought:
 | 4 | M4 × 8 set screw | cardan axles, in M4 inserts in the ring |
 | 4 | M4 × 8 set screw | pulley axles, thread-formed into the fork cheeks |
 | 8 | M3 × 6 set screw | idler axles, thread-formed into the rails |
-| 8 | 2 mm aluminium pin, cut to 6 | 4 stop pins (pressed into the ring) + 4 dead-end turning pins |
+| 8 | 2 mm aluminium pin | 4 stop pins cut to 6 (pressed into the ring) + 4 dead-end turning pins cut to 5 |
 | 4 | M2 × 10 pan head + M2 hex nut | dead-end tension sliders |
 | 4 | PTFE tube 1 × 2 | wrist sheaths, stop → wrist servo in the bay |
 | 4 + 4 | M3 × 8 (palm), M3 × 10 (dev lugs) | |
-| 4 + 12 | M4 heat-set insert (short, 4 deep), M3 heat-set inserts | ring axles; palm flange, dev lugs, bay interface |
+| 4 + 16 | M4 heat-set insert (short, 4 deep), M3 heat-set inserts | ring axles; palm flange, dev lugs, bay interface, front-cover posts |
+| 4 | M3 × 6 | front cover |
 
 Use medium threadlocker on every set screw.
 
@@ -134,12 +139,25 @@ are printed at nominal − 0.1 (press, `PRESS`); slide fits + 0.25 (`CLEAR_SLIDE
 4. Bolt the dev lugs onto the frame's deck from inside (M3 × 10 up into their inserts).
 5. Sheaths: thread the 32 tubes through the comb and the flange floor, lay each row into its clamp plate, close with
    the lid and press the stack into the pocket. Cut each tube at its q = 0 length + 7 mm.
-6. Wrist strands: knot each strand in its drum (servo at its centre position), up its sheath into the bore under
-   idler 2, over idler 2 and along the track (laid in from above), round idler 1 and up over the pulley, back down the
-   dead-end hole, under the rod, through the slider's lower hole, knot it in the recess. Drop the nut into the
-   slider's slot, set the slider in its pocket and screw the M2 × 10 in from outside the wall. Drop the idlers in, screw their M3 × 6 set screws in across the rails. Tension at q = 0 with
-   the four M2 adjusters (both strands of a servo equally).
-7. Bolt the palm onto the lug tops (4 × M3 × 8, ball-end key from the open back), front cover on.
+6. Wrist strands (before the palm goes on; the frame's top and the front-cover opening are open). Per corner:
+   - Thread the strand through its drum's anchor hole and tie a stopper knot (below) in the drum's pocket; servo at
+     its centre position.
+   - Push it up its PTFE sheath and the bore under idler 2. Lay it along the open track, drop both MR63s into their
+     pockets over it, and fit each one's M3 × 6 set screw **from outside the frame** through the Ø3.4 access hole in
+     line with the axle (1.5 mm hex key) until it is flush inside the rail. No access hole crosses another part.
+   - Up over the pulley, back down into the dead-end slot (open at the top: lay it in, do not thread it). Push the
+     2 mm pin in across the slot (from outside the side wall; the back-right one from the box's middle).
+   - Slide the M2 nut into the slider's side slot, thread the strand through the slider's 0.9 hole from its inner
+     face, tie the stopper knot and pull it into the Ø2.6 pocket. Set the slider into its pocket, screw the M2 × 10
+     in from outside the wall.
+   Tension at q = 0 with the four M2 screws (both strands of a servo equally), until a strand plucks with a low note
+   and the wrist has no play by hand.
+   **Stopper knot** for 0.4 mm UHMWPE: a triple overhand (wrap the end round itself three times, pull tight:
+   about Ø1.8, too big for the 0.9 hole), tail cut to 2 mm and melted into a small ball with a lighter (UHMWPE
+   melts, it does not burn away). It must sit in the pocket, not on the slider's face. If a knot ever slips, put a
+   5 mm piece of the 2 mm aluminium pin across the strand in the pocket and knot over it (a toggle).
+7. Bolt the palm onto the lug tops (4 × M3 × 8, ball-end key from the open back); front cover on (4 × M3 into the
+   inserts in the two front corner posts).
 8. Calibrate: torque limit 55 %, multi-turn mode; hold the wrist straight (flex 0 / dev 0) and store both servo
    counts. Home the same way at every power-up.
 
@@ -148,20 +166,24 @@ are printed at nominal − 0.1 (press, `PRESS`); slide fits + 0.25 (`CLEAR_SLIDE
 - `pytest hardware/cad/tests/test_wrist.py` (numpy, seconds): interface numbers equal the palm's; servo numbers from
   `forearm/params.py`; torque targets in the everyday range and a 0.6 N·m floor up to the stops; no control
   singularity; strand and pulley loads; the loop stretches ≤ 0.1 mm and slackens ≤ 2 mm; spool travel and speed; strand tilt at
-  the stops ≤ 10°; the crossings (exits on the servos' side beside the funnel, tracks ≥ 3.5 mm apart, rails clear of the
-  bundle to the hard stops); dead-end take-up ≥ 4 mm; inside the envelope every strand ≥ 1 mm from the sheath
-  bundle and ≥ 0.5 mm from the ring (`ring_clearance`, 0.82); bend radius ≥ 15 mm and the bundle inside the ring; the clamp pocket swings inside the ring; rotation order.
+  the stops ≤ 13°; the crossings (exits on the servos' side beside the funnel, tracks ≥ 3.5 mm apart, rails clear of the
+  bundle to the hard stops: 0.3 mm inside the envelope, ≥ 0 at the hard stops); dead-end take-up ≥ 4 mm; knot pocket
+  bigger than the knot hole and clear of the nut slot; inside the envelope every strand ≥ 1 mm from the sheath
+  bundle and ≥ 0.5 mm from the ring (`ring_clearance`, 0.82); bend radius ≥ 15 mm in the envelope (≥ 12 at the hard stops) and the bundle inside the ring; the clamp pocket swings inside the ring; rotation order.
 - `wrist.py` (CAD): all parts valid; interference of every part against every other part and the palm chassis at the
   15-pose rectangle grid (to the hard stops) plus the four envelope corners; the eight strand legs as solids inside
   the envelope. Results: all clear at all 19 poses (15 grid + 4 envelope corners), strands included.
 - Hard stops: 2° inside each stop the stop pins touch nothing; 2° past it they hit the slot end.
+- Bought parts at q = 0: idlers, axles, turning pins, sliders, M2 screws and nuts against each other and the frame.
+- Assembly access (checked with shapely when designed, kept in `IDLER_ACCESS`): every idler's access hole runs to
+  the outside without crossing another idler, track, strand hole or screw.
 - Sanity: the check reports an overlap when the ring is pushed 3 mm into a lug, and nothing in place.
 
 ## Interface notes
 
 - Palm: 4 × M3 into inserts in the flange's lug tops at (±23.4, ±8) from W (`palm/params.py` `FLANGE_BOLTS`); the
   palm keeps out of the ring and dev lugs (`HEEL_ZONES`).
-- Bay (`../forearm/`): the frame bottom at z −80 (W frame; comb −76) is the
+- Bay (`../forearm/`): the frame bottom at z −68 (W frame; comb −64) is the
   interface: comb holes, `INTERFACE_OPEN`, 4 × M3 inserts at `INTERFACE_BOLTS`, and the four wrist sheaths entering
   at `WRIST_SHEATHS` (= `CROSS_EXIT`). Wrist servos 17/18 (bay slots AW / BW) use a plain drum r 3.5
   (`WRIST_SPOOL_R`).
@@ -178,4 +200,6 @@ are printed at nominal − 0.1 (press, `PRESS`); slide fits + 0.25 (`CLEAR_SLIDE
 - The ring's strength is not calculated yet: it is only 7 mm tall (the palm passes over it), and at the torque limit
   the strands press the palm onto it with up to ~370 N. Rough estimate ~40 MPa bending in the ring arms: print in
   PA-CF and check with a load test (or an FEA) before trusting peak torque.
-- Unpowered, the wrist can fall into a rectangle corner; there the slack strands may touch the ring lightly (no load).
+- Unpowered, the wrist can fall into a rectangle corner; there the slack strands may touch the ring lightly and the
+  tubes bend at R 12 (no load). Before printing, bend one PTFE tube round a 24 mm rod: it must not kink.
+- Knots in UHMWPE creep a little in the first days: re-tension the M2 screws after the first few hours of use.

@@ -24,12 +24,12 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 | | Value | Why |
 |---|---|---|
 | Servos | 16 × HLS3606M + 2 wrist HLS3606M (17/18, slots `AW` / `BW`: one more right slot per column, 12.5 mm under the lowest left servo) | owner, 2026-12-07 / 2026-12-11 (cable wrist); stall 0.588 N·m, rated 0.147 N·m |
-| Wrist drums | plain two-groove drum, r 3.5, no ratchet (`parts.wrist_drum`); grooves at the hand spool's heights, so the lanes line up | a ratchet needs r ≥ ~4.75; the wrist strands are tensioned at the wrist's dead-end screws |
+| Wrist drums | plain two-groove drum, r 3.5, no ratchet (`parts.wrist_drum`); grooves at the hand spool's heights, so the lanes line up | a ratchet needs r ≥ ~4.75; the wrist strands are tensioned at the wrist's dead-end screws. Each strand goes through a 0.8 mm anchor hole and ends in a stopper knot (triple overhand, tail melted) in a Ø2.2 × 1.5 pocket (`KNOT_POCKET`) |
 | Spool radius | **5 mm** (strand centre; 6.5 until 2026-12-10) | owner: the newest spool design, more pull; same ratio as V1's 5 mm spool in the router/sim. Strand force **118 N at stall, 29 N rated** |
 | Torque cap | **~75 % of stall** with 0.4 mm line | keeps the knotted line at safety factor 2 (`uv run python -m tendra.tendon`) |
 | Bay section | 77.9 × 82.4 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings, +5.2 for the wrist sheath row) | one case length + two spools wide; two columns deep |
 | Bay height | 130 mm (incl. both plates; 117 before the wrist servos) | 4 levels per side + the wrist pair, left and right interleaved every 12.5 mm |
-| Forearm length | wrist centre → bottom plate **272 mm** (280 before the wrist got 8 mm shorter, 2026-12-13) | human ~260; fan 62 + transition + bay 130 + wrist frame (to z −80) |
+| Forearm length | wrist centre → bottom plate **260 mm** (280 before the wrist got 20 mm shorter, 2026-12-13) | human ~260; fan 62 + transition + bay 130 + wrist frame (to z −68) |
 | Sheath fan | 62 mm tall (was 80): R 20 arc low, straight, R ≈ 40 arc high; ≤ 51.5° tilt; 36 sheaths (32 hand + 4 wrist) | same total wrap (friction) as the old 80 mm S; the gentle top stays inside the wrist's funnel |
 | Ratchet | 30 teeth × 3 staggered pawls = 4° steps = 0.35 mm of strand | fine re-tensioning |
 | Turning rods | 32 × 2 mm aluminium, 6 mm long, 90° wrap | owner, 2026-12-10: simpler than 32 bearings. ~27 % extra pull on the spool side (μ ≈ 0.15, estimate) |

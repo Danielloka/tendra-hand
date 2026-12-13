@@ -157,6 +157,7 @@ BOSS_D = 16.0  # boss around the bearing (2 mm wall)
 SHOULDER_HOLE_D = 10.2  # the cover's shoulder holds the outer race only; the hat top shows through
 SERVO_BEARING_Z = -2.0  # where the HLS output shaft's own bearing takes load (estimate: inside the case, verify)
 ANCHOR_HOLE_D = 0.8  # strand tunnel
+KNOT_POCKET = (2.2, 1.5)  # wrist drum: stopper-knot pocket at each anchor hole's mouth (dia, depth)
 ANCHOR_BRIDGE = 0.9  # material between the tunnel and the groove floor (newest spool: the old skin broke)
 HEAD = (4.0, 1.6)  # M2.3 pan head dia, height
 

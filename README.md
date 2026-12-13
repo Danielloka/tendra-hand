@@ -6,7 +6,12 @@
 
 Tendra Hand starts there: a hardware + software project to build a humanoid robotic hand with the same degrees of freedom as a human hand, then the senses and AI to use it for real tasks, and to share *everything* openly: CAD files, printable parts, firmware, control software, simulation, AI models and research notes.
 
-> **Status (November 2026)**  
+| The hand that is built | The hand being designed |
+|---|---|
+| ![The whole thumb and index prototype from above, from fingertips to the motor column and its cables.](media/photos/2026-09-29-v0-prototype-full-length.jpg) | ![The white five-finger Tendra Hand V1 in simulation, palm forward, fingers slightly curled and the thumb swung out.](media/screenshots/2026-10-19-v1-hand-render.png) |
+| **V0**, on the bench: thumb, index, tendons and the stepper column. | **V1** in simulation: five fingers, 20 joints, motors in the forearm. |
+
+> **Status (December 2026)**  
 > - **V0** (thumb + index, 8 stepper joints): prototype built; focus is smooth motion and digital twin.  
 > - **V1** (full 5-finger hand, 20 joints / 16 smart servos): **designed and simulated**. Physical build is in progress.  
 > - Full build guide, BOM, and ready-to-print package will be published after the first successful V1 assembly and basic characterisation.  
@@ -24,7 +29,7 @@ Tendra Hand starts there: a hardware + software project to build a humanoid robo
 ```
 
 - **Mechanics:** PLA/PETG printed skeleton (TPU fingertip pads planned). Each joint is pulled both ways by a tendon loop on its own motor.
-- **Actuators:** 28BYJ-48 steppers + ULN2003 drivers (V0) → Feetech **SCS0009** smart servos (serial bus, position feedback) for V1.
+- **Actuators:** 28BYJ-48 steppers + ULN2003 drivers (V0). The simulated V1 model uses Feetech **SCS0009** servos. The forearm now being printed uses Feetech **HLS3606M** servos (16 in the hand, 2 in the wrist), which add current sensing.
 - **Controller:** ESP32-S3, firmware built with PlatformIO.
 - **Simulation:** [MuJoCo](https://mujoco.org/), with a digital twin that mirrors and can drive the real hand.
 

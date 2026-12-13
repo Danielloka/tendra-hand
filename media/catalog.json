@@ -59,7 +59,8 @@
       "used_in": [
         "website/content/data/gallery.json",
         "website/content/pages/project.mdx",
-        "website/content/journey.json"
+        "website/content/journey.json",
+        "research/study/index.html"
       ]
     },
     {
@@ -80,7 +81,8 @@
       "width": 1125,
       "height": 2000,
       "used_in": [
-        "website/content/data/gallery.json"
+        "website/content/data/gallery.json",
+        "research/study/index.html"
       ]
     },
     {
@@ -141,7 +143,8 @@
       "width": 1125,
       "height": 2000,
       "used_in": [
-        "website/content/data/gallery.json"
+        "website/content/data/gallery.json",
+        "README.md"
       ]
     },
     {
@@ -231,7 +234,9 @@
       "width": 1600,
       "height": 1200,
       "used_in": [
-        "website/content/journey.json"
+        "website/content/journey.json",
+        "research/study/index.html",
+        "README.md"
       ]
     },
     {
@@ -253,7 +258,8 @@
       "width": 1600,
       "height": 1200,
       "used_in": [
-        "website/content/journey.json"
+        "website/content/journey.json",
+        "research/study/index.html"
       ]
     },
     {
@@ -319,6 +325,71 @@
       "width": 1080,
       "height": 1920,
       "used_in": []
+    },
+    {
+      "file": "diagrams/2026-12-13-control-stack.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Three-card diagram: a computer sends joint targets in radians, an ESP32-S3 keeps torque off until a command, and forearm servos pull tendons. Blue arrows labelled USB-C and servo bus.",
+      "alt": "A diagram of three stages: computer, ESP32-S3, and forearm tendons.",
+      "caption": "Joint angles on the computer become tendon pulls in the forearm.",
+      "tags": ["diagram", "architecture", "firmware", "tendon"],
+      "width": 880,
+      "height": 250,
+      "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-tendon-loop.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Side-view schematic of one joint: proximal and distal bones, a drum centred on the joint pin, two blue strands wound onto one spool, with notes that the cord must cross the axis.",
+      "alt": "A diagram of one joint driven both ways by two strands on a single spool.",
+      "caption": "One spool closes and opens the joint. The cord crosses the pin.",
+      "tags": ["diagram", "tendon", "joint"],
+      "width": 880,
+      "height": 400,
+      "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-dip-bar.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Schematic of a finger in three segments with a blue bar from the back of the middle joint to the palm side of the tip, labelled so the tip bends about 0.75 times the middle joint.",
+      "alt": "A diagram of a rigid bar coupling a fingertip joint to the middle joint.",
+      "caption": "The fingertip has no motor. A bar makes it follow the middle joint.",
+      "tags": ["diagram", "linkage", "dip", "finger"],
+      "width": 880,
+      "height": 340,
+      "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-force-gap.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Horizontal bar chart of stall fingertip force: human tip pinch about 80 N, 1X NEO 45 N, Sharpa Wave 20 N, Aero Hand Open about 12 N, Tendra HLS estimate about 13 N, Tendra SCS0009 design about 3.4 N. Caption states the Tendra bars are calculated, not measured.",
+      "alt": "A bar chart comparing fingertip force, with a human hand longest and the Tendra SCS0009 design shortest.",
+      "caption": "Calculated Tendra fingertip force against published figures for other hands.",
+      "tags": ["diagram", "force", "comparison"],
+      "width": 880,
+      "height": 420,
+      "used_in": ["docs/design/what-we-chose.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-wrist-cables.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Square wrist seen along the arm. Opposite corners share a letter: L on front-left and back-right, R on front-right and back-left. The centre is labelled finger tendons. Text explains same-direction winding nods the wrist and opposite winding swings it, and that each cord is a 2:1 tackle.",
+      "alt": "A diagram of a wrist whose two servos each pull a pair of opposite corners.",
+      "caption": "Two servos, four diagonal cords, finger tendons through the middle.",
+      "tags": ["diagram", "wrist", "tendon"],
+      "width": 880,
+      "height": 400,
+      "used_in": ["docs/design/how-the-hand-works.md"]
     }
   ]
 }

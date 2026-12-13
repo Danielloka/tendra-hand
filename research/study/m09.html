@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9. Sensors and signals</title>
+<meta name="claude:search" content="Module 9 of the Tendra Hand study hub: how a robot hand senses its joints, forces and touch, and how to clean up noisy signals. Covers potentiometers, magnetic encoders, current sensing, magnetic and vision tactile skins, sampling, aliasing and filters, with a filter simulator and an aliasing demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Sensors and signals</h1>
+    <p class="lede">A hand can only be as precise and gentle as what it can measure. This module covers what each sensor really reports, and how to turn a noisy reading into a number you can control with.</p>
+    <p class="meta">Module 9 of 12 · about 55 minutes · sensing</p>
+  </div>
+  <div class="hero" aria-label="Drawing of the sensors in one finger">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Where a tendon finger senses: spool angle, motor current, tendon force and fingertip touch</title>
+      <rect x="14" y="160" width="120" height="90" rx="14" fill="var(--rule)"/>
+      <rect x="28" y="172" width="64" height="44" rx="8" fill="var(--c2)"/>
+      <text x="60" y="198" text-anchor="middle" font-size="12" fill="#fff">servo</text>
+      <circle cx="106" cy="194" r="16" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <path d="M106 178 L230 120" stroke="var(--blue)" stroke-width="3"/>
+      <circle cx="242" cy="124" r="14" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <rect x="242" y="114" width="96" height="20" rx="10" transform="rotate(35 242 124)" fill="var(--c2)" opacity=".55"/>
+      <path d="M306 158 q24 12 14 34 q-12 10 -26 -2z" fill="var(--c3)" opacity=".85"/>
+      <circle cx="304" cy="182" r="3" fill="var(--c4)"/><circle cx="312" cy="176" r="3" fill="var(--c4)"/>
+      <g font-size="12">
+        <circle cx="106" cy="194" r="22" fill="none" stroke="var(--c5)" stroke-dasharray="3 3"/>
+        <text x="20" y="150">1 angle (pot / magnet)</text>
+        <text x="20" y="270">2 current or "load"</text>
+        <path d="M60 218 L60 258" stroke="var(--ink2)"/>
+        <rect x="160" y="140" width="22" height="12" rx="3" fill="var(--c5)" transform="rotate(-25 171 146)"/>
+        <text x="132" y="182">3 tendon force</text>
+        <text x="250" y="232">4 touch: magnets</text>
+        <text x="250" y="248">over MLX90393</text>
+        <text x="262" y="96">5 joint angle</text>
+        <path d="M262 100 L248 114" stroke="var(--ink2)"/>
+      </g>
+      <text x="20" y="36" font-size="15" font-weight="700">The servo sees the spool,</text>
+      <text x="20" y="56" font-size="15" font-weight="700">not the finger.</text>
+      <text x="20" y="78" font-size="12" fill="var(--ink2)">Stretch and friction live between sensor 1 and the joint.</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Say what a potentiometer, a magnetic encoder, a current sensor and the SCS "load" register really measure.</li>
+    <li>Compare tactile technologies (magnetic, barometric, vision-based, FSR) and explain why Tendra chose magnets under silicone.</li>
+    <li>Explain sampling, the Nyquist limit and aliasing, and pick a sample rate.</li>
+    <li>Choose a filter knowing that every filter trades noise for lag, and explain a 1D Kalman filter in plain words.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>Your servos measure the <em>spool</em>, not the finger. The SCS0009 reports position from a carbon potentiometer and a "load" that is PWM duty, not current. The HLS3606M brings a 12-bit magnetic sensor and real current feedback. Your fingertip design puts MLX90393 chips under N52 magnets in silicone. Knowing what each number means, and how noisy it is, decides what control you can build on it in Modules 8, 10 and 11.</div>
+
+<h2>Proprioception: sensing your own body</h2>
+<p><b>Proprioception</b> is the robot's sense of its own joints: angles, speeds and forces. Touch is the sense of the outside world. A hand needs both.</p>
+<h3>Potentiometer</h3>
+<p>A <b>potentiometer</b> is a resistive strip with a sliding contact (the wiper). The voltage on the wiper is proportional to the angle, and an ADC turns it into a number. It is cheap and absolute (it knows the angle at power-on), but the wiper wears and the signal is noisy. The SCS0009 uses a <b>carbon-film potentiometer, 10-bit over 300°, rated for 100 000 cycles</b> (datasheet).</p>
+<h3>Magnetic encoder</h3>
+<p>A small magnet on the output shaft spins over a Hall-effect chip that measures the field direction. No contact, no wear. The HLS3606M has a <b>12-bit magnetic sensor over 360°</b>, multi-turn up to ±7 turns (but the turn count is lost at power-off).</p>
+<h3>Resolution and quantisation</h3>
+<p>An n-bit sensor splits its range into 2ⁿ steps. Anything between two steps is rounded: that rounding is <b>quantisation error</b>, at most half a step.</p>
+<div class="formula">step = range / 2ⁿ     SCS0009: 300° / 1024 = 0.29°     HLS3606M: 360° / 4096 = 0.088°<small>The 0.29° step is exactly the "one tick" the Tendra V1 firmware ramps by. Resolution is not accuracy: a 12-bit sensor can still be off by a degree if it is mounted crooked (Module 10).</small></div>
+<h3>Current sensing: torque for free</h3>
+<p>In a DC motor <code>τ = k_t · I</code>. Put a tiny resistor (a <b>shunt</b>) in the motor's path, measure the voltage across it (<code>V = I·R</code>), and you know current and so roughly torque. The HLS3606M does this inside: goal current is register 44 at 6.5 mA per unit, and there is a constant-current ("constant force") mode. Gearbox friction sits between the motor and the output, so current-based torque is approximate, more so at high gear ratios.</p>
+<div class="warn"><b>The SCS "load" is not force.</b> The SCS0009 has no current sensor. Its "load" register is the motor's PWM duty: how hard the servo's own loop is <em>trying</em>. It rises with force, but also with the P gain, the position error and the supply voltage. Use it as a contact detector, not as a newton meter.</div>
+<h3>Tendon force and joint angle</h3>
+<p>Measuring force <em>in the tendon</em> (strain gauge on a pulley, as the Shadow hand's Smart Motor units do) skips the gearbox friction. Measuring the <em>joint</em> angle directly (a small magnet in the joint over a Hall chip) skips tendon stretch. Both are on Tendra's staged sensing plan; neither is built yet.</p>
+</div>
+
+<div class="col">
+<h2>Touch: tactile sensors</h2>
+<p>A <b>taxel</b> is a tactile pixel. What matters is whether it senses only pressing (<b>normal force</b>) or also sideways force (<b>shear</b>), because shear is the key signal for slip.</p>
+<figure class="ill">
+<svg viewBox="0 0 640 220" role="img"><title>Four tactile sensor types side by side</title>
+<g font-size="13">
+<rect x="10" y="10" width="146" height="200" rx="12" fill="var(--bg)"/>
+<text x="83" y="34" text-anchor="middle" font-weight="600">Magnetic</text>
+<path d="M30 120 q53 -40 106 0 v30 h-106z" fill="var(--c3)" opacity=".6"/>
+<rect x="60" y="104" width="12" height="7" fill="var(--c4)"/><rect x="94" y="104" width="12" height="7" fill="var(--c4)"/>
+<rect x="56" y="156" width="20" height="8" fill="var(--ink)"/><rect x="90" y="156" width="20" height="8" fill="var(--ink)"/>
+<text x="83" y="190" text-anchor="middle" font-size="11" fill="var(--ink2)">magnet moves,</text>
+<text x="83" y="204" text-anchor="middle" font-size="11" fill="var(--ink2)">3-axis chip feels it</text>
+<rect x="170" y="10" width="146" height="200" rx="12" fill="var(--bg)"/>
+<text x="243" y="34" text-anchor="middle" font-weight="600">Barometric</text>
+<path d="M190 120 q53 -40 106 0 v30 h-106z" fill="var(--c2)" opacity=".5"/>
+<rect x="231" y="140" width="24" height="12" rx="2" fill="var(--ink)"/>
+<text x="243" y="190" text-anchor="middle" font-size="11" fill="var(--ink2)">pressure chip</text>
+<text x="243" y="204" text-anchor="middle" font-size="11" fill="var(--ink2)">potted in rubber</text>
+<rect x="330" y="10" width="146" height="200" rx="12" fill="var(--bg)"/>
+<text x="403" y="34" text-anchor="middle" font-weight="600">Vision (gel)</text>
+<path d="M350 70 h106 v10 h-106z" fill="var(--c3)" opacity=".6"/>
+<path d="M395 150 l-24 -60 h64 l-24 60z" fill="var(--c5)" opacity=".3"/>
+<rect x="389" y="150" width="28" height="18" rx="3" fill="var(--ink)"/>
+<text x="403" y="190" text-anchor="middle" font-size="11" fill="var(--ink2)">camera films</text>
+<text x="403" y="204" text-anchor="middle" font-size="11" fill="var(--ink2)">the gel's underside</text>
+<rect x="490" y="10" width="140" height="200" rx="12" fill="var(--bg)"/>
+<text x="560" y="34" text-anchor="middle" font-weight="600">FSR</text>
+<rect x="510" y="120" width="100" height="10" rx="3" fill="var(--c2)"/>
+<rect x="510" y="132" width="100" height="4" fill="var(--blue)"/>
+<text x="560" y="190" text-anchor="middle" font-size="11" fill="var(--ink2)">resistance drops</text>
+<text x="560" y="204" text-anchor="middle" font-size="11" fill="var(--ink2)">with pressure</text>
+</g></svg>
+<figcaption>Four ways to feel. Magnetic and vision sensors see shear; barometric and FSR mostly see pressing.</figcaption>
+</figure>
+<div class="scroll"><table>
+<thead><tr><th>Type</th><th>Senses</th><th>Size and wiring</th><th>Used by</th></tr></thead>
+<tbody>
+<tr><td>Magnetic skin</td><td>Normal + shear, 3 axes per chip</td><td>Thin, I²C</td><td>ReSkin, AnySkin (5 × MLX90393 under a 20 × 20 mm skin), Xela uSkin, eFlesh, <b>Tendra's tip design</b></td></tr>
+<tr><td>Barometric</td><td>Normal, very sensitive, good for vibration</td><td>2 × 2 mm chips, I²C/SPI</td><td>TakkTile, PSYONIC</td></tr>
+<tr><td>Vision-based</td><td>Contact shape, shear via markers, very high resolution</td><td>Bulky, USB camera per tip</td><td>GelSight, DIGIT, Digit 360, Sharpa Wave, Shadow DEX-EE</td></tr>
+<tr><td>FSR / piezoresistive</td><td>Normal only, drifts</td><td>Thin, one ADC pin per cell</td><td>Inspire RH56, ORCA fingertips</td></tr>
+</tbody></table></div>
+<p>Tendra's fingertip (designed, not built) uses <b>5 taxels per finger</b> (a 2 × 2 pad plus the tip top), MLX90393 chips under N52 magnets in a two-layer silicone cap. The research flags the traps: steel objects bend the field, silicone mixes axes (so calibrate nonlinearly), and the skin drifts, so <b>re-zero whenever the hand knows the tip is free</b>.</p>
+
+<h2>Signals: sampling and aliasing</h2>
+<p>A microcontroller does not see a continuous signal. It takes <b>samples</b> at a fixed rate f_s. The <b>Nyquist limit</b> says you can only represent frequencies below f_s / 2. Anything faster does not vanish: it folds down and shows up as a slower, fake signal. That is <b>aliasing</b>, the reason wagon wheels in films seem to spin backwards.</p>
+<div class="formula">f_alias = | f − f_s · round(f / f_s) |<small>A 90 Hz vibration sampled at 100 Hz looks like a 10 Hz wobble. A filter must remove high frequencies <em>before</em> sampling (an anti-aliasing filter), not after.</small></div>
+</div>
+
+<section class="sim" id="alias">
+  <h3>Simulator: aliasing</h3>
+  <p class="sub">Grey: the real signal. Red dots: the samples. Blue: what the controller believes it saw.</p>
+  <div class="simgrid">
+    <div><div class="fig"><canvas></canvas></div><div class="legend" id="alleg"></div></div>
+    <div class="ctl">
+      <label>Signal frequency <b data-o="f" data-u=" Hz"></b><input type="range" data-k="f" min="1" max="200" step="1" value="90"></label>
+      <label>Sample rate <b data-o="fs" data-u=" Hz"></b><input type="range" data-k="fs" min="10" max="400" step="5" value="100"></label>
+      <div class="readout"><div>Nyquist limit<b data-r="ny">–</b></div><div>Apparent frequency<b data-r="fa">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> keep the signal at 90 Hz and raise the sample rate past 180 Hz: the blue line suddenly follows. Rule of thumb: sample 5–10 × faster than the fastest thing you care about. Slip vibration needs fast sampling; that is why the research aims for 200–400 Hz per fingertip.</p>
+</section>
+
+<div class="col">
+<h2>Noise and filters</h2>
+<p>Every sensor adds <b>noise</b>: small random errors. Averaging removes noise, but an average of the past is always <em>late</em>. This is the deepest rule in signal processing for control: <b>less noise costs more lag</b>, and lag inside a feedback loop causes overshoot and oscillation (Module 6).</p>
+<ul>
+<li><b>Moving average</b> of the last N samples: simple; lag is about N/2 samples.</li>
+<li><b>Exponential moving average (EMA)</b>: <code>y = y + α·(x − y)</code>, with 0 &lt; α ≤ 1. One line of code, one variable of memory. Small α: smooth and slow. It is a first-order low-pass filter.</li>
+<li><b>Second-order low-pass</b> (e.g. a Butterworth or two EMAs in a row): cuts high-frequency noise more steeply for the same lag.</li>
+<li><b>Kalman filter</b>: combines a <em>prediction</em> from a model ("the finger was moving at 50 °/s, so it should be 0.5° further") with the <em>measurement</em>, weighted by how much you trust each. Because the model predicts motion, it lags much less than a plain average.</li>
+</ul>
+<div class="box"><h4>The Kalman filter in one picture</h4>
+<p>Each step: <b>predict</b> where the state is and grow your uncertainty a little (the process noise Q). Then <b>measure</b>, and blend: <code>estimate = prediction + K · (measurement − prediction)</code>. The <b>Kalman gain K</b> is near 1 when the sensor is trusted more than the prediction, near 0 when the model is trusted more. It is an EMA whose α is set automatically and which knows about velocity.</p>
+</div>
+<h3>Velocity from a noisy position</h3>
+<p>Controllers need speed (the D term, damping). Differentiating position, <code>v = (x_k − x_{k−1}) / Δt</code>, <em>amplifies</em> noise: a 0.29° quantisation jump in 10 ms reads as 29 °/s of fake speed. Filter first, or use a Kalman filter that estimates velocity as part of its state.</p>
+</div>
+
+<section class="sim" id="filt">
+  <h3>Simulator: filtering a noisy joint angle</h3>
+  <p class="sub">A finger moves through a smooth closing motion. The sensor adds noise and 10-bit quantisation. Compare three filters: the lag and the leftover noise are shown below.</p>
+  <div class="simgrid">
+    <div><div class="fig tall"><canvas></canvas></div><div class="legend" id="filleg"></div>
+      <div class="readout" style="margin-top:10px">
+        <div>EMA error (RMS)<b data-r="e1">–</b></div><div>Moving avg error<b data-r="e2">–</b></div><div>Kalman error<b data-r="e3">–</b></div><div>Raw error<b data-r="e0">–</b></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>Sensor noise <b data-o="n" data-u="°"></b><input type="range" data-k="n" min="0" max="3" step="0.1" value="1"></label>
+      <label>EMA α <b data-o="a" data-f="2"></b><input type="range" data-k="a" min="0.02" max="1" step="0.02" value="0.15"></label>
+      <label>Moving average length N <b data-o="N"></b><input type="range" data-k="N" min="1" max="40" step="1" value="10"></label>
+      <label>Kalman trust in model (Q, log) <b data-o="q"></b><input type="range" data-k="q" min="-2" max="4" step="0.5" value="1"></label>
+      <label>Motion speed <b data-o="sp" data-u=" ×"></b><input type="range" data-k="sp" min="0.5" max="4" step="0.5" value="1"></label>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> lower α toward 0.05: the blue line goes smooth but trails behind the true motion, and its error rises during the move. Raise the motion speed: averaging filters fall further behind, the Kalman filter (which models velocity) keeps up. There is no free lunch, only better models.</p>
+</section>
+
+<div class="col">
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>ReSkin and AnySkin</h4><p>Magnetised elastomer over 5 × MLX90393. ReSkin streams at about 400 Hz; AnySkin detects slip on unseen objects with 92 % accuracy and swaps a skin in seconds.</p><span class="tag"><a href="https://arxiv.org/abs/2111.00071">ReSkin</a> · <a href="https://arxiv.org/abs/2409.08276">AnySkin</a></span></div>
+  <div class="card"><h4>GelSight and DIGIT</h4><p>A camera films a soft gel. Very high resolution contact shape and shear, but bulky: DIGIT is about 20 × 27 mm plus depth, too big for Tendra's distal phalanx.</p><span class="tag"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5751610">GelSight review</a> · <a href="https://arxiv.org/abs/2005.14679">DIGIT</a></span></div>
+  <div class="card"><h4>1X NEO</h4><p>Tactile skin with normal force, location and shear, plus force estimated from motor current through a low-ratio, backdrivable drive. Every joint is a force sensor.</p><span class="tag"><a href="https://www.1x.tech/discover/neos-hands">1x.tech</a></span></div>
+  <div class="card"><h4>Tendra fingertip</h4><p>5 taxels per finger, MLX90393 under N52 magnets in a two-layer silicone cap, flex PCB, bench firmware <code>tactile_bench</code>, PC side <code>tendra.tactile</code>. Designed 2026-12-06.</p><span class="tag">hardware/CLAUDE.md · magnetic-fingertip.md</span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>The SCS0009 reports 0.29° steps. On a 6 mm spool, how much tendon travel is one step?</summary><p>0.29° = 0.00506 rad. Travel = r·θ = 6 mm × 0.00506 = <b>0.030 mm</b>. Fine enough; the real precision limit is stretch and friction, not resolution.</p></details>
+<details class="ex"><summary>You sample a fingertip sensor at 100 Hz. A slip vibration is at 130 Hz. What do you see?</summary><p>Nyquist is 50 Hz. 130 − 100 = <b>30 Hz</b>: a fake 30 Hz wobble. Sample faster, or filter in hardware first.</p></details>
+<details class="ex"><summary>An EMA runs at 100 Hz with α = 0.1. Roughly how long is its lag?</summary><p>The time constant is about Δt / α = 10 ms / 0.1 = <b>100 ms</b>. For a finger that closes in 150 ms that is far too slow to control with. α = 0.5 gives about 20 ms.</p></details>
+<details class="ex"><summary>The SCS "load" reads 30 % while the finger is moving freely and 45 % against an object. Why is this a weak force sensor?</summary><p>Load is PWM duty: it includes the effort to overcome friction, acceleration and the position error, and it changes with supply voltage and P gain. You can detect contact (a jump above the free-motion level), but you cannot read newtons. Use a threshold relative to the free-motion value measured on the same move.</p></details>
+<details class="ex"><summary>Why must the magnetic fingertip be re-zeroed often?</summary><p>Silicone creeps and has hysteresis, and magnet strength changes with temperature. Re-zeroing (taring) whenever the tip is known to be free removes this slow drift at almost no cost.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="1"><div class="q">What does the SCS0009 "load" register measure?</div><div class="opts">
+<button>Motor current in milliamps</button><button>The PWM duty the servo applies to its motor</button><button>Tendon force in newtons</button></div>
+<p class="fb">The SCS0009 has no current sensor. Load is how hard its own loop drives the motor.</p></div>
+<div class="quiz" data-a="2"><div class="q">You lower an EMA's α from 0.5 to 0.05. What happens?</div><div class="opts">
+<button>Less noise and less lag</button><button>More noise and less lag</button><button>Less noise and more lag</button></div>
+<p class="fb">Every average trades noise for delay. Only a better model (like a Kalman filter's motion model) cuts both.</p></div>
+<div class="quiz" data-a="0"><div class="q">Which tactile type senses shear and still fits a 15–20 mm fingertip with I²C wiring?</div><div class="opts">
+<button>Magnetic (magnets over 3-axis chips)</button><button>FSR film</button><button>Vision-based gel with a camera</button></div>
+<p class="fb">FSRs only see pressing; gel cameras see shear but are bulky and need a USB cable per tip.</p></div>
+
+<div class="lab">
+<h3>Bench lab: characterise one sensor (30 min)</h3>
+<ol>
+<li>Hold one servo still (torque off) and log its position at 100 Hz for 10 s. Compute the mean and standard deviation: that is the sensor noise floor. Compare an SCS0009 (pot) with the HLS3606M (magnetic) if you have both.</li>
+<li>Move the joint slowly by hand and plot the raw position. Count the quantisation steps.</li>
+<li>Apply an EMA in Python (<code>y += a*(x-y)</code>) for α = 0.5, 0.2, 0.05 and plot the three against the raw data. Measure the lag at the start of a fast move.</li>
+<li>Log the "load" (SCS) or current (HLS) while closing on nothing, then on a foam block. Find a threshold that detects contact without false alarms.</li>
+<li>Record the numbers in <code>research/log.md</code>.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">2–3 h</span><span><a href="https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python">Roger Labbe: Kalman and Bayesian Filters in Python</a><span class="k">The friendliest Kalman book there is, as runnable notebooks. Read chapters 1–8 over several sittings.</span></span></li>
+<li><span class="t">40 min</span><span><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5751610">Yuan, Dong, Adelson (2017): GelSight review</a><span class="k">The best overview of vision-based touch.</span></span></li>
+<li><span class="t">30 min</span><span><a href="https://arxiv.org/abs/2111.00071">ReSkin</a> and <a href="https://arxiv.org/abs/2409.08276">AnySkin</a><span class="k">The magnetic skins closest to Tendra's fingertip. Read the abstracts, figures and the slip result.</span></span></li>
+<li><span class="t">30 min</span><span>Tendra: <code>research/references/hands/sensing.md</code> and <code>magnetic-fingertip.md</code><span class="k">The staged sensing plan and the risks of the magnetic tip, with sources.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>The servo senses the spool. Stretch and friction hide between that and the joint.</li>
+<li>Resolution is not accuracy. SCS0009: 0.29° steps from a wearing pot; HLS3606M: 0.088° from a magnet.</li>
+<li>Current ≈ torque. SCS "load" is PWM duty: good for contact detection, not for newtons.</li>
+<li>Sample well above twice the fastest signal, or it aliases into fake slow motion.</li>
+<li>Filters trade noise for lag. A model (Kalman) is how you get both down.</li>
+<li>Magnetic tips sense normal and shear in a small space; re-zero them often.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  const root = document.getElementById("alias");
+  T.legend(document.getElementById("alleg"), [{ c: "--c2", t: "real signal" }, { c: "--c4", t: "samples" }, { c: "--c1", t: "what the controller sees" }]);
+  T.sim(root, (v) => {
+    const Tw = 0.2, real = [], seen = [], pts = [];
+    for (let t = 0; t <= Tw; t += Tw / 1500) real.push([t * 1000, Math.sin(2 * Math.PI * v.f * t)]);
+    for (let t = 0; t <= Tw + 1e-9; t += 1 / v.fs) {
+      const y = Math.sin(2 * Math.PI * v.f * t);
+      pts.push({ x: t * 1000, y, c: "--c4", r: 3.5 });
+      seen.push([t * 1000, y]);
+    }
+    const fa = Math.abs(v.f - v.fs * Math.round(v.f / v.fs));
+    T.out(root, "ny", (v.fs / 2).toFixed(0) + " Hz");
+    T.out(root, "fa", fa.toFixed(0) + " Hz" + (v.f > v.fs / 2 ? " ⚠" : ""));
+    T.plot(root.querySelector("canvas"), { series: [{ d: real, c: "--c2", w: 1 }, { d: seen, c: "--c1", w: 2.5 }], pts, x: [0, Tw * 1000], y: [-1.3, 1.3], xl: "time (ms)", yl: "signal" });
+  });
+}
+{
+  const root = document.getElementById("filt");
+  T.legend(document.getElementById("filleg"), [{ c: "--c2", t: "raw sensor" }, { c: "--ink", t: "true angle" }, { c: "--c1", t: "EMA" }, { c: "--c5", t: "moving average" }, { c: "--c3", t: "Kalman" }]);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) * 1.41; };
+  T.sim(root, (v) => {
+    seed = 7;
+    const dt = 0.01, n = 300, q = 300 / 1024;
+    const truth = [], raw = [], ema = [], ma = [], kf = [];
+    let y = 0, buf = [];
+    let x = 0, xv = 0, P = [[1, 0], [0, 1]];
+    const Q = 10 ** v.q, R = Math.max(v.n, 0.05) ** 2;
+    const err = [0, 0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const t = i * dt;
+      const ph = T.clamp((t - 0.4) * v.sp / 1.0, 0, 1);
+      const tr = 80 * (10 * ph ** 3 - 15 * ph ** 4 + 6 * ph ** 5) - 40 * T.clamp((t - 2.2) * v.sp, 0, 1) ** 2 * (3 - 2 * T.clamp((t - 2.2) * v.sp, 0, 1));
+      const m = Math.round((tr + gauss() * v.n) / q) * q;
+      y = i ? y + v.a * (m - y) : m;
+      buf.push(m); if (buf.length > v.N) buf.shift();
+      const avg = buf.reduce((a, b) => a + b, 0) / buf.length;
+      /* constant-velocity Kalman filter */
+      x = x + xv * dt;
+      const P00 = P[0][0] + dt * (P[1][0] + P[0][1]) + dt * dt * P[1][1] + Q * dt ** 3 / 3;
+      const P01 = P[0][1] + dt * P[1][1] + Q * dt * dt / 2;
+      const P11 = P[1][1] + Q * dt;
+      const K0 = P00 / (P00 + R), K1 = P01 / (P00 + R);
+      const innov = m - x;
+      x += K0 * innov; xv += K1 * innov;
+      P = [[(1 - K0) * P00, (1 - K0) * P01], [P01 - K1 * P00, P11 - K1 * P01]];
+      if (!i) x = m;
+      truth.push([t, tr]); raw.push([t, m]); ema.push([t, y]); ma.push([t, avg]); kf.push([t, x]);
+      err[0] += (m - tr) ** 2; err[1] += (y - tr) ** 2; err[2] += (avg - tr) ** 2; err[3] += (x - tr) ** 2;
+    }
+    const r = (e) => Math.sqrt(e / n).toFixed(2) + "°";
+    T.out(root, "e0", r(err[0])); T.out(root, "e1", r(err[1])); T.out(root, "e2", r(err[2])); T.out(root, "e3", r(err[3]));
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: raw, c: "--c2", w: 1 }, { d: truth, c: "--ink", w: 1.5, dash: [4, 3] }, { d: ma, c: "--c5", w: 2 }, { d: ema, c: "--c1", w: 2 }, { d: kf, c: "--c3", w: 2 }],
+      xl: "time (s)", yl: "joint angle (°)",
+    });
+  });
+}
+</script>
+</body>
+</html>

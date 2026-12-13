@@ -4,6 +4,13 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## YYYY-MM-DD: Short title
+**Goal:** what I wanted to find out / do
+**Setup:** hardware, software versions, settings
+**Result:** what happened (numbers, photos, plots)
+**Conclusion / next:** what I learned and what to try next
+```
+
 ## 2026-12-13: Wrist: lead-screw rod drive, slim like 1X (cable wrist saved as tag `wrist-tray-deck-v1`)
 
 Owner: "almost every other hand's wrist doesn't seem visible; 1X's is super slim. The fingers have max 12 N, so the
@@ -350,12 +357,71 @@ ESP32 on HLS temperature readback). Measure: rod friction (weights over a 2 mm r
 grip with covers on, the M2.3 thread depth in the HLS shaft. If braid wears grooves into the aluminium, switch to
 2 mm silver steel (same holes). Print the v2 spool test set and pick the pawl.
 
-## YYYY-MM-DD: Short title
-**Goal:** what I wanted to find out / do
-**Setup:** hardware, software versions, settings
-**Result:** what happened (numbers, photos, plots)
-**Conclusion / next:** what I learned and what to try next
-```
+## 2026-12-10: Small ratchet spool for the 28BYJ-48 test motor
+
+**Goal:** the forearm's ratchet tensioner spool on the test motor (shaft Ø 5, flats 3 mm, 4 mm deep, owner), smaller
+overall, with a lower ratio (smaller spool radius = more pull per motor torque).
+
+**Setup:** `hardware/cad/spool_ratchet_v0.py` → `hardware/print/v0/ratchet_spool/`. Same idea as the forearm spool
+(hub with flexor groove + internal-tooth cup + post; tensioner with 3 staggered flexure pawls + extensor groove + hex),
+but the hub has a double-D bore 4 mm deep and the tensioner is held by an M2 self-tapping screw + M3 washer on the post.
+
+**Result:** spool r **4 mm** (forearm 6.5, old V0 10), Ø 14 × 12.1 mm (was Ø 21 × ~15), 8 mm hex, 24 teeth → 5° =
+0.35 mm per click. All parts valid single solids; no hub/tensioner clash (only the intended pawl preload on the
+tooth slopes, 0.77 mm³); walls: hub groove → bore 1.25 mm, tensioner groove → bore 1.6, roof over the shaft 0.5; the
+hub anchor tunnel is turned to face a bore flat (~1 mm wall; it was ~0.2 mm facing the round side). Test plate: two
+bore fits (+0.10 / +0.20) and three pawl arms (0.8 / 1.0 / 1.2).
+
+**Conclusion / next:** owner prints and tests fit + clicks; feed the chosen fit and pawl into the script. With the
+4 mm spool the joint moves 2.5× less per step than on the 10 mm spool: re-calibrate `K`.
+
+**Iteration 2 (same day, owner):** spool r **5 mm** and the whole part 2 mm wider (Ø 16; teeth/cup +1 mm radius);
+tendon tunnels deeper (middle 0.9 mm under the groove floor, chord 86°: the skin over the old tunnel would break;
+walls to the bores 1.6 hub / 0.9 tensioner); motor hole a little tighter (fits +0.05 / +0.15, were +0.10 / +0.20);
+the post's bottom 1 mm solid (1.5 mm of material over the shaft); screw pilot 1.6 → 1.8; a printed **cap** over the
+top 1 mm of the post (Ø 7.4, fits inside the 8 mm hex socket, Ø 2.2 screw hole, rim 0.1 above the hex) replaces the
+washer; the arrow moved onto the cap. Checks: all 6 parts valid single solids, no clash between hub, tensioner and
+cap (pawl preload 0.66 mm³ only); M2 × 8 goes 6.8 mm into a 7.5 mm pilot.
+
+**Iteration 3 (owner):** no separate cap: the **tensioner has a hat** on top of the hex (Ø 7.4, inside the 8 mm
+socket) that goes over the top 1 mm of the post; its 1.2 mm roof rests on the post top and has the **same Ø 1.8
+hole** as the post's pilot, so one M2 × 8 screws the tensioner to the hub (snug = locked, a little loose =
+ratchet). Arrow on the hat. Total height 14.2. Valid, no clash. Watch: a self-tapping thread in both parts may
+bind; then open the hat hole to 2 mm.
+
+**Iteration 4 (owner):** hat 1.5 mm tall above the hex (was 2.2): 0.8 roof + 0.7 over the post, arrow 0.25 deep.
+Screw now **M2 × 6** (5.2 mm into a 7.1 mm pilot; × 8 would bottom out). Total height 13.5. Valid, no clash.
+
+## 2026-12-10: Tendon calculator: 0.15 vs 0.40 mm Dyneema on the HLS3606M
+
+**Goal:** put numbers on the 2026-12-09 hand-pull findings (line strength, stretch, slack switching sides).
+
+**Setup:** new `tendra.tendon` (`uv run python -m tendra.tendon`, tests `software/tests/test_tendon.py`). Index
+`mcp_flex` (drum 7 mm), HLS3606M on the 6.5 mm spool, strand 0.40 m, 120° of PTFE bends at μ 0.1 (estimate),
+finger 15 g at 45 mm. Line: EA estimated from break force / 4 % strain, knots keep 50 % (typical values, not measured).
+
+**Result:**
+
+| | 0.15 mm | 0.40 mm |
+|---|---|---|
+| knotted break / strand at stall (90 N) | 40 N → **SF 0.44** | 178 N → SF 1.97 |
+| torque limit for SF 2 | 22 % of stall | 98 % |
+| stretch at rated force (23 N) | 4.5 mm = 37° of joint | 1.0 mm = 8° |
+| joint stiffness, both strands taut | 0.49 N·m/rad | 2.2 N·m/rad |
+| gravity sag (taut) / drop when gravity flips, 1 click of slack | 0.8° / 6.8° | 0.17° / 4.4° |
+| pretension per ratchet click (0.45 mm) | 1.1 N | 5.0 N |
+
+Gravity needs only ≈ 0.5 N of pretension to keep both strands taut; 2 N gives a 4× margin.
+
+**Conclusion / next:**
+- Confirms the log's warning: **0.15 mm can snap at HLS stall**. On 0.15 mm, cap the servo torque at ~20 % of stall.
+- The fall when gravity flips side is mostly **slack**, not stretch: even 0.45 mm of play gives a 4–7° drop. Any
+  pretension above ~0.5 N removes it. Stretch under real grip loads is the bigger issue on thin line (37° at rated force).
+- With 0.4 mm, one ratchet click adds ~5 N, i.e. **one click already reaches the 3–5 N target** (fine steps are
+  softer in reality: sheath compression and bedding-in stretch are not modelled).
+- Fingertip force at 90 mm: 1.4 N rated / 5.7 N stall per MCP. The force gap to the state of the art (45–80 N) comes
+  from the spool/drum ratio and the servo, not the line.
+- Measure the real line (hanging weights: stretch vs load over 0.4 m; a knot to failure) and replace the typical values.
 
 ## 2026-12-07: Forearm with 16 HLS3606M servos and ratchet spools; wrist on 2 × HLS
 
@@ -1151,3 +1217,34 @@ now has an engraved arrow on its hex for the tightening direction (+theta, antic
 **Conclusion / next:** the owner prints in PLA as a fit and click test. Feed the chosen pawl thickness and the fits
 (hub on the boss/pins, tensioner on the post) back into `params.py`, then print 16 sets in PETG. Measure a real
 HLS3606M horn when the servos arrive.
+
+## 2026-12-09: Hand-pull test of the tendon finger (owner)
+
+**Setup:** tendons pulled by hand. PTFE tubes from the forearm to the finger base; aluminium rods at every sharp edge
+and joint, so the line bends over metal, never print. Line: Dyneema 0.15 mm (0.4 mm planned).
+
+**Observations (owner):** the joints swing freely with the tendon unhooked, so the joints and routing are not the problem.
+Pulling feels hard because the moment arm (drum r ≈ 6 mm) is small next to the finger (~90 mm): it's leverage, not
+friction. Fine control is hardest when gravity works against the finger.
+
+**Analysis:**
+- Gravity torque on a ~15 g finger at ~45 mm is ≈ 0.007 N·m, i.e. only ≈ 1.1 N in a 6 mm-drum tendon. An HLS3606M on
+  the 6.5 mm spool gives ≈ 90 N stall / 23 N rated (`forearm/params.py`), i.e. ~20× margin at its rated torque, so the
+  servo handles gravity easily. By hand it feels hard because 1° of joint = only 0.1 mm of tendon: fingers can't make
+  such small pulls on a thin line.
+- The fine-control problem against gravity is most likely **slack switching sides** in the antagonistic loop: when the
+  load changes direction, the loaded strand swaps, and any slack/stretch shows up as a drop. Thin line makes it worse
+  (0.4 mm has ~7× the cross-section of 0.15 mm, so ~7× less stretch).
+- ⚠ 0.15 mm Dyneema (~15–20 lb, ≈ 70–90 N break) is at or below the HLS stall strand force (90 N). Swap to 0.4 mm
+  (~50–80 lb) before driving it with HLS servos, or cap the torque limit.
+
+**Next:** swap to 0.4 mm line; pretension the loop with the ratchet spool (3–5 N); measure tendon force with a luggage
+scale or hanging weights; with servos, add gravity feed-forward and a current-limited grasp.
+
+## 2026-12-11: Research: Hyperhands F1 and its teleop gear
+
+**What:** looked into the Hyperhands F1, a tendon-driven hand launched at GITEX Dubai on 2026-12-09, and the gloves used with it. Full notes: `research/references/hands/hyperhands-f1.md`.
+
+**Findings (manufacturer claims):** 37 DOF, 19 of them active. Forearm actuators pull the finger tendons, and the MCP joints and wrist are driven directly by motors. The joints are rolling and pin-free. 35 N fingertip force (40 N thumb, 60 N pinch). The hand weighs < 300 g (1.3 kg with the forearm). One tendon can be swapped in about 3 min. Joint angles are estimated from tendon length plus a correction model. **No public source names a glove**: the L1 demo used webcam hand tracking, and their data-collection hardware probably comes from partner Lumos Robotics.
+
+**Takeaways:** a direct-drive MCP is a possible V2 answer to our MCP torque gap. 30–40 N is the 2026 flagship fingertip level. Keep pin joints until someone tests rolling joints independently. Quick tendon swap is worth designing for. Webcam tracking is enough for our first teleop data.

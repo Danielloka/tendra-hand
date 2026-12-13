@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. Force, impedance and admittance</title>
+<meta name="claude:search" content="Module 8 of the Tendra Hand study hub: controlling force instead of only position in a robot hand. Covers stiffness, impedance and admittance control, hybrid force and position control, current-based position control, force from motor current, contact detection and grasping, with a fingertip-hits-a-wall simulator and an admittance stability simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Force, impedance and admittance</h1>
+    <p class="lede">A position-controlled finger that meets an egg either misses it or crushes it. To hold things, a hand must control how hard it pushes and how it gives way when pushed. That is the art of controlling the relation between motion and force.</p>
+    <p class="meta">Module 8 of 12 · about 60 minutes · force control</p>
+  </div>
+  <div class="hero" aria-label="A fingertip held by a virtual spring and damper pressing on an object">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Impedance control: a virtual spring and damper between the goal and the fingertip</title>
+      <rect x="300" y="60" width="70" height="200" rx="8" fill="var(--bg3)" stroke="var(--rule)"/>
+      <path d="M300 70 l-10 10 M300 100 l-10 10 M300 130 l-10 10 M300 160 l-10 10 M300 190 l-10 10 M300 220 l-10 10" stroke="var(--ink2)"/>
+      <text x="335" y="280" text-anchor="middle" font-size="12" fill="var(--ink2)">object</text>
+      <circle cx="270" cy="150" r="28" fill="var(--c2)"/>
+      <text x="270" y="155" text-anchor="middle" font-size="12" fill="#fff" font-weight="600">tip</text>
+      <circle cx="60" cy="110" r="8" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="3 3"/>
+      <text x="60" y="88" text-anchor="middle" font-size="12" fill="var(--blue)">goal x_d</text>
+      <path d="M68 110 h20 l8 -14 l14 28 l14 -28 l14 28 l14 -28 l14 28 l8 -14 h68" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      <text x="150" y="80" text-anchor="middle" font-size="13" fill="var(--blue)" font-weight="600">spring K</text>
+      <path d="M60 190 h70" stroke="var(--c3)" stroke-width="3"/>
+      <rect x="130" y="176" width="50" height="28" fill="none" stroke="var(--c3)" stroke-width="3"/>
+      <path d="M150 190 h92" stroke="var(--c3)" stroke-width="3"/>
+      <path d="M150 180 v20" stroke="var(--c3)" stroke-width="3"/>
+      <text x="155" y="226" text-anchor="middle" font-size="13" fill="var(--c3)" font-weight="600">damper D</text>
+      <path d="M60 118 v72" stroke="var(--ink2)" stroke-dasharray="3 3"/>
+      <path d="M300 150 h-2" stroke="var(--c4)"/>
+      <text x="20" y="36" font-size="15" font-weight="700">F = K(x_d − x) − D·ẋ</text>
+      <text x="20" y="56" font-size="12" fill="var(--ink2)">The controller pretends to be a spring and a damper.</text>
+      <text x="270" y="110" text-anchor="middle" font-size="13" fill="var(--c4)" font-weight="600">F contact</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Tell stiffness, impedance, admittance and hybrid force/position control apart, and pick the right one for an actuator.</li>
+    <li>Use current-based position control on a servo such as the HLS3606M, and know its registers.</li>
+    <li>Estimate force from motor current or servo load, and list what corrupts the estimate.</li>
+    <li>Build a "close until contact, then squeeze" grasp and an admittance loop, and keep them stable.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>The SCS0009 has <b>no current sensor</b>; its "load" register is the motor PWM duty. The HLS3606M you are moving to has <b>current feedback and a constant-current mode</b>. Knowing what each can do decides your whole grasping strategy, and whether your hand is safe to touch.</div>
+
+<h2>Position control is not enough</h2>
+<p>A stiff position servo has one goal: make the error zero. When the finger touches a rigid object before the goal, the error cannot become zero, so the servo pushes harder and harder, up to its torque limit. The contact force is then set by things you did not choose: the gain, the overshoot, the object's stiffness. Small position errors become huge force errors:</p>
+<div class="formula">F = k_total · Δx    k_total ≈ series combination of servo, tendon and object<small>With a stiff servo and a stiff object, 1 mm of goal error can mean tens of newtons. You need to control force, or control the relation between force and motion.</small></div>
+
+<h2>The four families</h2>
+<div class="scroll"><table>
+<thead><tr><th>Approach</th><th>What it does</th><th>Needs</th><th>For Tendra</th></tr></thead>
+<tbody>
+<tr><td><b>Stiffness control</b></td><td>Make the joint behave like a spring of chosen K around a goal</td><td>Torque output, or a soft P gain</td><td>Lower the servo P gain (register 21): a soft finger, cheap, coarse</td></tr>
+<tr><td><b>Impedance control</b> (Hogan 1985)</td><td>Command <em>force</em> from motion error: F = K(x_d − x) + D(ẋ_d − ẋ). The robot acts like a spring-damper</td><td>An actuator that makes a commanded torque: BLDC, current-controlled servo</td><td>HLS3606M in current mode, or a BLDC joint later</td></tr>
+<tr><td><b>Admittance control</b></td><td>Measure <em>force</em>, command <em>motion</em>: the goal moves when the measured force differs from the desired force</td><td>A stiff position actuator plus a force signal</td><td>SCS0009 with its load register, today</td></tr>
+<tr><td><b>Hybrid force/position</b> (Raibert and Craig)</td><td>Control force in some directions and position in others, e.g. press down with 2 N while sliding sideways</td><td>Task-space model, often a force sensor</td><td>Later: wiping, writing, sliding a card off a table</td></tr>
+</tbody></table></div>
+<p>The rule of thumb: <b>impedance</b> needs an actuator that is a good force source (low friction, backdrivable, current sensing). <b>Admittance</b> needs an actuator that is a good position source (stiff, geared). They are the same idea viewed from the two sides. Impedance shines against stiff objects; admittance shines in free space and against soft objects, and can go unstable against stiff ones.</p>
+</div>
+
+<section class="sim" id="wall">
+  <h3>Simulator: a fingertip meets a wall</h3>
+  <p class="sub">The goal moves toward a wall at 10 mm and stops 5 mm inside it. The controller is a virtual spring K and damper D on a 20 g fingertip. Try a soft impedance and then the "stiff position servo" preset.</p>
+  <div class="btns" style="margin-bottom:10px">
+    <button data-pre="300,4">Soft impedance</button><button data-pre="300,0.2">Soft, underdamped</button><button data-pre="20000,8">Stiff position servo</button>
+  </div>
+  <div class="simgrid">
+    <div>
+      <div class="fig" style="min-height:190px"><canvas id="wallX"></canvas></div>
+      <div class="fig" style="min-height:190px;margin-top:10px"><canvas id="wallF"></canvas></div>
+      <div class="legend" id="wallleg"></div>
+    </div>
+    <div class="ctl">
+      <label>Virtual stiffness K <b data-o="K" data-u=" N/m"></b><input type="range" data-k="K" min="50" max="20000" step="50" value="300"></label>
+      <label>Virtual damping D <b data-o="D" data-f="1" data-u=" N·s/m"></b><input type="range" data-k="D" min="0" max="10" step="0.1" value="4"></label>
+      <label>Wall stiffness <b data-o="kw" data-u=" N/mm"></b><input type="range" data-k="kw" min="1" max="100" step="1" value="20"></label>
+      <label>Approach speed <b data-o="va" data-u=" mm/s"></b><input type="range" data-k="va" min="20" max="400" step="10" value="150"></label>
+      <div class="readout">
+        <div>Peak force<b data-r="pk">–</b></div>
+        <div>Final force<b data-r="ff">–</b></div>
+        <div>Bounces<b data-r="bo">–</b></div>
+        <div>Damping ratio ζ<b data-r="ze">–</b></div>
+      </div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> the final force is about K × 5 mm (less if the wall is soft): with K = 300 N/m that is 1.5 N, gentle. The stiff servo preset gives tens of newtons: a crushed egg. With little damping the tip bounces off the wall. Faster approaches raise the peak force: slow down near contact, as people do.</p>
+</section>
+
+<div class="col">
+<h2>Current is torque: force sensing without a force sensor</h2>
+<p>From Module 3: in a DC motor, torque = k_t × current. If a servo measures its current, it can limit it, and a current limit <em>is</em> a force limit. ROBOTIS calls this <b>current-based position control</b>: go to a position, but never push harder than a set current. LEAP Hand and ORCA hand use exactly this to make cheap servo hands safe and soft.</p>
+<p>The <b>HLS3606M</b> has three modes: 0 = position, 1 = constant speed, 2 = <b>constant current</b> ("constant force"). The goal current is register 44 at 6.5 mA per unit, and the protection current is register 28 (from the ORCA hand's Feetech code). Its torque constant is 4.5 kg·cm/A, about 0.44 N·m per amp at the output.</p>
+<div class="formula">τ_joint ≈ k_t · I · (r_drum / r_spool) · η   →   F_tip = τ_joint / L<small>With k_t = 0.44 N·m/A, I = 0.3 A, spool 5 mm, drum 7.5 mm, η = 0.9 and L = 60 mm: τ ≈ 0.18 N·m, F_tip ≈ 3 N. A grip force you set with one number.</small></div>
+<h3>Why the estimate lies a little</h3>
+<ul>
+<li><b>Friction</b> in the gearbox and tendon sheaths takes torque before it reaches the tip, and it depends on the direction of motion. With a 1:205 gearbox, a good part of the motor torque goes into the gears.</li>
+<li><b>Gear ratio hides the outside world.</b> A push on the fingertip is divided by the ratio before the motor feels it. Through 1:416 (SCS0009) almost nothing gets back; through 5–15:1 (1X NEO) the motor feels everything. That is what <b>backdrivable</b> and <b>torque transparency</b> mean.</li>
+<li><b>Acceleration</b> uses current too (inertia), so estimate force only when the joint moves slowly or is still.</li>
+<li><b>The SCS0009's load is PWM duty, not current.</b> When still, duty ≈ current × R / V, so it is roughly torque. While moving, the back-EMF term (speed) adds to it, and it changes with supply voltage.</li>
+</ul>
+<p><b>Friction compensation</b> helps: measure the current needed to move the free finger slowly in each direction (a Coulomb level plus a speed term) and subtract that model. Whatever is left is the outside force. It works well for detecting contact, and poorly for exact newtons.</p>
+
+<figure class="ill">
+<svg viewBox="0 0 640 200" role="img"><title>Gear ratio and torque transparency</title>
+<g font-size="13">
+<circle cx="90" cy="100" r="40" fill="var(--c2)"/><text x="90" y="105" text-anchor="middle" fill="#fff" font-weight="600">motor</text>
+<rect x="160" y="70" width="120" height="60" rx="10" fill="var(--bg3)" stroke="var(--rule)"/><text x="220" y="98" text-anchor="middle" font-weight="600">1 : 416</text><text x="220" y="116" text-anchor="middle" fill="var(--ink2)">SCS0009</text>
+<path d="M130 100h30M280 100h40" stroke="var(--ink)" stroke-width="3"/>
+<text x="340" y="105" font-weight="600">finger pushed</text>
+<path d="M300 140 C250 170 160 170 120 140" fill="none" stroke="var(--c4)" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="210" y="186" text-anchor="middle" fill="var(--c4)">the push barely reaches the motor</text>
+<circle cx="540" cy="70" r="40" fill="var(--c2)"/><text x="540" y="75" text-anchor="middle" fill="#fff" font-weight="600">motor</text>
+<text x="540" y="140" text-anchor="middle" font-weight="600">5–15 : 1 (1X NEO)</text>
+<text x="540" y="160" text-anchor="middle" fill="var(--c3)">every joint is a force sensor</text>
+</g></svg>
+<figcaption>High ratios give torque from tiny motors but hide outside forces behind friction. Low ratios ("quasi-direct drive") let the motor feel the world.</figcaption>
+</figure>
+
+<h2>Grasping with a threshold</h2>
+<p>The simplest robust grasp, used by prosthetic hands and many research hands, needs only a load signal:</p>
+<pre><code>close slowly toward the goal
+loop every 10 ms:
+    if load &gt; contact_threshold for 3 samples in a row:   # contact
+        goal = present_position + squeeze_delta            # grip force ≈ K_servo · delta
+        stop closing
+    if |load| &gt; safety_limit for &gt; 200 ms:                 # watchdog
+        back off a few ticks</code></pre>
+<p>Contact detection needs <b>debouncing</b> (several samples in a row) because load is noisy, and the threshold must sit above the free-motion load (friction, acceleration) of that joint, calibrated per joint. On the HLS3606M you can replace "squeeze delta" with constant-current mode: the grip force is then set directly by the goal current.</p>
+
+<h2>Admittance on a position servo</h2>
+<p>Admittance control turns force into motion: every loop, move the goal by an amount proportional to the force error.</p>
+<div class="formula">x_goal ← x_goal + T · (F_desired − F_measured) / B<small>T is the loop period and B a virtual damping (N·s/m). Small B = fast, eager response. With a virtual mass M you get M·ẍ + B·ẋ = F_error, which filters noise.</small></div>
+<p>When a person pushes the finger, the measured force rises and the goal yields: the finger feels soft. When grasping, the goal moves until the force equals the desired force. The danger is <b>stiff contact plus delay</b>: against a hard object, a tiny goal change makes a big force change. If the loop reacts late (servo lag, bus delay, filtering) it overcorrects, and the finger chatters. The loop gain is roughly k_object / B, so a harder object needs a larger B, a slower loop.</p>
+</div>
+
+<section class="sim" id="adm">
+  <h3>Simulator: admittance loop on a position servo</h3>
+  <p class="sub">The finger presses on an object of chosen stiffness. The ESP32 reads force (delayed), moves the goal, and the servo follows the goal with a 15 ms lag. Target force 2 N. Find the edge of stability.</p>
+  <div class="simgrid">
+    <div>
+      <div class="fig tall"><canvas></canvas></div>
+      <div class="legend" id="admleg"></div>
+    </div>
+    <div class="ctl">
+      <label>Admittance gain 1/B <b data-o="g" data-u=" mm/s per N"></b><input type="range" data-k="g" min="1" max="200" step="1" value="10"></label>
+      <label>Object stiffness <b data-o="ke" data-f="1" data-u=" N/mm"></b><input type="range" data-k="ke" min="0.2" max="20" step="0.2" value="2"></label>
+      <label>Sensing delay <b data-o="dly" data-u=" ms"></b><input type="range" data-k="dly" min="0" max="60" step="2" value="10"></label>
+      <label>Loop period <b data-o="P" data-u=" ms"></b><input type="range" data-k="P" min="2" max="40" step="1" value="10"></label>
+      <label><input type="checkbox" data-k="noise" checked> Noisy load signal</label>
+      <div class="readout">
+        <div>Overshoot<b data-r="os">–</b></div>
+        <div>Settled?<b data-r="st">–</b></div>
+        <div>Loop gain k·g<b data-r="lg">–</b></div>
+      </div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> with a soft object (2 N/mm) the force rises smoothly to 2 N. Now make the object hard (15 N/mm) without changing anything: it overshoots and oscillates. Lower the gain until it settles again, or cut the delay. That is why hard objects need a slower admittance loop, and why the HLS3606M's internal current loop (fast, no bus delay) is so valuable.</p>
+</section>
+
+<div class="col">
+<h2>Making force control physically easy</h2>
+<p>Control can only do so much with a numb actuator. Two hardware ideas make force control easier, and both appear in the best hands:</p>
+<ul>
+<li><b>Series elastic actuators (SEA)</b>, Pratt and Williamson (1995): put a known spring between the motor and the load. Measuring the spring's stretch gives the force, and the spring absorbs impacts. The cost is lower bandwidth. A braided tendon is a stiff, unmeasured spring; measuring tendon tension (strain gauges, as on the Shadow Hand's motor units) turns it into a force sensor.</li>
+<li><b>Proprioceptive actuators</b> (Seok, Wensing et al., MIT Cheetah, 2017): a large-diameter motor with a low gear ratio, so current tells you force accurately and the leg is backdrivable. 1X NEO's 5–15:1 tendon drive brings the same philosophy to a hand.</li>
+</ul>
+
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>1X NEO hand</h4><p>All 25 DOF force-controlled and backdrivable, 5–15:1 tendon drive, motor current at every joint plus a tactile skin. "Every joint is a force sensor."</p><span class="tag"><a href="https://www.1x.tech/discover/neos-hands">1x.tech: NEO's hands</a></span></div>
+  <div class="card"><h4>ORCA hand (Feetech variant)</h4><p>HLS3915/HLS3930 servos with a current limit set through register 44 and protection current through register 28. A good code reference for your HLS driver.</p><span class="tag"><a href="https://github.com/orcahand/orca_core/pull/101">orca_core pull 101</a></span></div>
+  <div class="card"><h4>MIT Cheetah actuator</h4><p>Proprioceptive actuator design: large motors, low gear ratio, current as force. The idea behind most modern legged robots.</p><span class="tag"><a href="https://dspace.mit.edu/handle/1721.1/119863">MIT DSpace</a></span></div>
+  <div class="card"><h4>Shadow Dexterous Hand</h4><p>Forearm motor units with tendon-force (strain-gauge) sensing, giving torque control through a high-ratio gearbox.</p><span class="tag"><a href="https://shadowrobot.com/wp-content/uploads/2025/09/shadow_dexterous_hand_e_technical_specification.pdf">technical specification (PDF)</a></span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>An impedance controller has K = 400 N/m on a 20 g fingertip. What damping D gives ζ = 1 (critical damping)?</summary><p>D = 2√(K·m) = 2√(400 × 0.02) = 2√8 = <b>5.7 N·s/m</b>.</p></details>
+<details class="ex"><summary>You want a 4 N fingertip grip with K = 400 N/m against a rigid object. How far inside the object do you put the goal?</summary><p>Δx = F / K = 4 / 400 = 0.01 m = <b>10 mm</b>. A soft K makes the force insensitive to small position errors: 1 mm off means only 0.4 N off.</p></details>
+<details class="ex"><summary>HLS3606M, goal current register 44 at 6.5 mA per unit. Which value gives 0.4 A, and what joint torque is that with spool 5 mm, drum 7.5 mm, η = 0.9?</summary><p>0.4 / 0.0065 = <b>62 units</b>. Torque at the servo ≈ 0.44 × 0.4 = 0.176 N·m; at the joint × 1.5 × 0.9 = <b>0.24 N·m</b>, about 4 N at a 60 mm lever. (k_t from the datasheet's 4.5 kg·cm/A; check it on your bench.)</p></details>
+<details class="ex"><summary>Your admittance loop is stable on a sponge but chatters on a wooden block 10 times stiffer. What do you change, and by how much at first?</summary><p>The loop gain is about k_object × g, so it went up 10 times. Reduce g (raise B) about <b>10 times</b> for hard contact, or schedule the gain: high in free space, low once contact is detected. Cutting the delay (faster reads, less filtering) also buys margin.</p></details>
+<details class="ex"><summary>Why must the contact threshold be calibrated per joint and per direction?</summary><p>Free-motion load differs per joint (tendon length, number of bends, pretension) and per direction (friction always opposes motion, gravity helps one way). A threshold below the free-motion load gives false contacts; one far above it makes grasps hit hard before they notice.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="1"><div class="q">You have SCS0009 servos (stiff position control, load = PWM duty). Which scheme fits?</div><div class="opts">
+<button>Impedance control with commanded torque</button><button>Admittance control: measure load, move the goal</button><button>Neither: they cannot interact with force at all</button></div>
+<p class="fb">A stiff position servo is a good position source, which is what admittance needs. Impedance needs a torque source.</p></div>
+<div class="quiz" data-a="2"><div class="q">Why does a 1:416 gearbox make force sensing from current poor?</div><div class="opts">
+<button>The motor gets too hot</button><button>The current is too small to measure</button><button>Gear friction is large compared with the outside torque that reaches the motor</button></div>
+<p class="fb">An outside torque is divided by 416 before the motor sees it, and gear friction is comparable or larger. Low ratios make the actuator transparent.</p></div>
+<div class="quiz" data-a="0"><div class="q">An admittance-controlled finger chatters against a hard object. The most likely cause?</div><div class="opts">
+<button>Too much loop gain for that stiffness, combined with delay</button><button>The target force is too low</button><button>The servo is too slow to move at all</button></div>
+<p class="fb">Gain × stiffness sets how hard the loop reacts; delay makes it react late. Together they make it overshoot and oscillate.</p></div>
+
+<div class="lab">
+<h3>Bench lab: load to force, and a threshold grasp (50 min)</h3>
+<ol>
+<li>Tie a string to the index fingertip and hang known weights (for example 50, 100, 200, 300 g) while the joint holds still. Log the servo's load register (60) for each, at a known supply voltage.</li>
+<li>Fit a straight line: load ‰ against fingertip force in newtons. Note the noise (standard deviation) and whether loading and unloading give the same line (hysteresis).</li>
+<li>Close the free finger slowly and log the free-motion load in both directions. Set the contact threshold a safe margin above it.</li>
+<li>Implement "close until contact, then squeeze Δ" on the PC side first (no firmware change), and grasp a sponge and a plastic cup. Measure the grip force with your Module 1 kitchen-scale setup for several Δ.</li>
+<li>Log the calibration line, noise and Δ-to-force table in <code>research/log.md</code>. On the HLS3606M, repeat with goal current instead of Δ.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">60 min</span><span><a href="https://manipulation.mit.edu/force.html">Tedrake, Robotic Manipulation: Manipulator Control</a><span class="k">Direct and indirect force control, stiffness control and hybrid control, with runnable examples.</span></span></li>
+<li><span class="t">60 min</span><span><a href="https://hades.mech.northwestern.edu/images/2/25/MR-v2.pdf">Modern Robotics</a>, chapter 11.5–11.7: force, hybrid motion-force and impedance control<span class="k">The clean textbook version; the matching <a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics_Videos">videos</a> are short.</span></span></li>
+<li><span class="t">60 min</span><span>Hogan (1985), "Impedance Control: An Approach to Manipulation", Part I. <a href="https://doi.org/10.1115/1.3140702">doi:10.1115/1.3140702</a><span class="k">The founding paper. Read the introduction and the argument for controlling the relation between force and motion.</span></span></li>
+<li><span class="t">45 min</span><span>Pratt &amp; Williamson, "Series Elastic Actuators". <a href="https://dspace.mit.edu/handle/1721.1/6776">MIT tech report</a><span class="k">Why a spring makes force control easier.</span></span></li>
+<li><span class="t">60 min</span><span>Seok, Wensing et al. (2017), "Proprioceptive Actuator Design in the MIT Cheetah". <a href="https://dspace.mit.edu/handle/1721.1/119863">Open copy</a>, <a href="https://doi.org/10.1109/TRO.2016.2640183">doi</a><span class="k">The design logic behind low-ratio, current-sensing actuators like 1X's.</span></span></li>
+<li><span class="t">15 min</span><span>Tendra: <code>research/references/hands/actuators-and-control.md</code> §3<span class="k">Your own options for soft control on SCS0009 and HLS3606M, with register numbers.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>Pure position control turns small position errors into large forces in contact.</li>
+<li>Impedance: command force from motion error (needs a torque source). Admittance: command motion from force error (needs a position source).</li>
+<li>Current is torque. A current limit is a force limit; HLS3606M mode 2 gives it to you.</li>
+<li>Friction and high gear ratios corrupt force estimates; low ratios make actuators transparent.</li>
+<li>Admittance against stiff objects with delay goes unstable: lower the gain on contact, cut the delay.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  /* impedance fingertip vs wall */
+  const root = document.getElementById("wall");
+  root.querySelectorAll("[data-pre]").forEach((b) => b.addEventListener("click", () => {
+    const [K, D] = b.dataset.pre.split(",");
+    root.querySelector('[data-k="K"]').value = K;
+    root.querySelector('[data-k="D"]').value = D;
+    root.run();
+  }));
+  T.legend(document.getElementById("wallleg"), [{ c: "--c2", t: "goal" }, { c: "--c1", t: "fingertip" }, { c: "--c4", t: "contact force" }]);
+  T.sim(root, (v) => {
+    const m = 0.02, K = v.K, D = v.D, kw = v.kw * 1000, xw = 0.01, va = v.va / 1000, xf = xw + 0.005;
+    const dt = 2e-5, Tend = xf / va + 0.4;
+    let x = 0, xd = 0, peak = 0, bounces = 0, inC = false, F = 0;
+    const px = [], pg = [], pf = [];
+    for (let t = 0, i = 0; t <= Tend; t += dt, i++) {
+      const g = Math.min(xf, va * t), gd = va * t < xf ? va : 0;
+      const pen = x - xw;
+      F = pen > 0 ? Math.max(0, kw * pen + 0.5 * xd) : 0;
+      if (F > 0 && !inC) inC = true;
+      if (F === 0 && inC) { inC = false; bounces++; }
+      const a = (K * (g - x) + D * (gd - xd) - F) / m;
+      xd += a * dt; x += xd * dt;
+      peak = Math.max(peak, F);
+      if (i % 100 === 0) { px.push([t, x * 1000]); pg.push([t, g * 1000]); pf.push([t, F]); }
+    }
+    T.out(root, "pk", peak.toFixed(1) + " N");
+    T.out(root, "ff", F.toFixed(2) + " N");
+    T.out(root, "bo", String(bounces));
+    T.out(root, "ze", (D / (2 * Math.sqrt(K * m))).toFixed(2));
+    T.plot(document.getElementById("wallX"), { series: [{ d: pg, c: "--c2", dash: [5, 4] }, { d: px, c: "--c1", w: 2.5 }], hl: [{ y: 10, c: "--c4", label: "wall" }], x: [0, Tend], y: [0, 16], xl: "time (s)", yl: "position (mm)" });
+    T.plot(document.getElementById("wallF"), { series: [{ d: pf, c: "--c4", w: 2.2 }], x: [0, Tend], y: [0, Math.max(2, peak * 1.1)], xl: "time (s)", yl: "force (N)" });
+  });
+}
+{
+  /* admittance loop with delay */
+  const root = document.getElementById("adm");
+  T.legend(document.getElementById("admleg"), [{ c: "--c2", t: "target 2 N" }, { c: "--c1", t: "contact force" }, { c: "--c3", t: "goal push-in (mm)" }]);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
+  T.sim(root, (v) => {
+    seed = 7;
+    const dt = 1e-4, Tend = 1.2, tau = 0.015, Fd = 2, ke = v.ke * 1000, g = v.g / 1000, P = v.P / 1000, dly = v.dly / 1000;
+    let x = 0, goal = 0, nextLoop = 0, peak = 0, F = 0;
+    const hist = [], pf = [], pg = [];
+    const tail = [];
+    for (let t = 0, i = 0; t <= Tend; t += dt, i++) {
+      F = Math.max(0, ke * x);
+      hist.push(F);
+      if (t >= nextLoop - 1e-12) {
+        nextLoop += P;
+        const k = Math.max(0, hist.length - 1 - Math.round(dly / dt));
+        const Fm = hist[k] + (v.noise ? rnd() * 0.3 : 0);
+        goal += P * g * (Fd - Fm);
+        goal = T.clamp(goal, -0.005, 0.02);
+      }
+      x += ((goal - x) / tau) * dt;
+      peak = Math.max(peak, F);
+      if (t > Tend - 0.3) tail.push(F);
+      if (i % 20 === 0) { pf.push([t, F]); pg.push([t, goal * 1000]); }
+    }
+    const tmax = Math.max(...tail), tmin = Math.min(...tail);
+    const settled = tmax - tmin < 0.5 && Math.abs((tmax + tmin) / 2 - Fd) < 0.3;
+    T.out(root, "os", Math.max(0, ((peak - Fd) / Fd) * 100).toFixed(0) + " %");
+    T.out(root, "st", settled ? "yes" : "no, oscillating");
+    T.out(root, "lg", ((ke * g)).toFixed(0) + " 1/s");
+    T.plot(root.querySelector("canvas"), { series: [{ d: [[0, Fd], [Tend, Fd]], c: "--c2", dash: [5, 4] }, { d: pg, c: "--c3", w: 1.5 }, { d: pf, c: "--c1", w: 2.5 }], x: [0, Tend], y: [-1, Math.min(10, Math.max(4, peak * 1.1))], xl: "time (s)", yl: "force (N) · goal (mm)" });
+  });
+}
+</script>
+</body>
+</html>

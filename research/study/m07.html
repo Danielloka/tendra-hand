@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. Smooth motion</title>
+<meta name="claude:search" content="Module 7 of the Tendra Hand study hub: how to make a robot finger move smoothly. Covers the staircase problem of streamed servo goals, trapezoid, S-curve and minimum-jerk trajectories, setpoint interpolation, feedforward, online trajectory generation and input shaping, with three live simulators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Smooth motion</h1>
+    <p class="lede">A finger looks alive when its motion has no corners: no sudden jumps in position, speed or acceleration. Smoothness is not a property of the motor. It is designed into the commands you send it.</p>
+    <p class="meta">Module 7 of 12 · about 60 minutes · trajectories</p>
+  </div>
+  <div class="hero" aria-label="A staircase of goals compared with a smooth S-shaped trajectory">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Staircase goals versus a smooth trajectory</title>
+      <line x1="40" y1="260" x2="380" y2="260" stroke="var(--ink2)"/>
+      <line x1="40" y1="30" x2="40" y2="260" stroke="var(--ink2)"/>
+      <path d="M40 250 h34 v-14 h34 v-22 h34 v-30 h34 v-34 h34 v-34 h34 v-30 h34 v-22 h34 v-14 h34" fill="none" stroke="var(--c4)" stroke-width="2.5"/>
+      <path d="M40 250 C120 250 150 190 210 140 S300 40 380 40" fill="none" stroke="var(--blue)" stroke-width="4"/>
+      <g fill="var(--c4)"><circle cx="74" cy="250" r="3"/><circle cx="108" cy="236" r="3"/><circle cx="142" cy="214" r="3"/><circle cx="176" cy="184" r="3"/><circle cx="210" cy="150" r="3"/><circle cx="244" cy="116" r="3"/><circle cx="278" cy="86" r="3"/><circle cx="312" cy="64" r="3"/><circle cx="346" cy="50" r="3"/></g>
+      <text x="230" y="200" font-size="13" fill="var(--c4)" font-weight="600">goal every 20 ms:</text>
+      <text x="230" y="216" font-size="13" fill="var(--c4)">move, stop, wait</text>
+      <text x="56" y="70" font-size="13" fill="var(--blue)" font-weight="600">jerk-limited path:</text>
+      <text x="56" y="86" font-size="13" fill="var(--blue)">no corners anywhere</text>
+      <text x="380" y="280" font-size="12" text-anchor="end" fill="var(--ink2)">time</text>
+      <text x="34" y="22" font-size="12" fill="var(--ink2)">joint angle</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Explain the "staircase" in Tendra's current servo firmware and the three cheap fixes.</li>
+    <li>Compare step, trapezoid, S-curve, cubic and minimum-jerk trajectories by their position, velocity, acceleration and jerk.</li>
+    <li>Design a streaming scheme: update rate, buffering, interpolation and velocity feedforward.</li>
+    <li>Use an input shaper to stop an elastic tendon from ringing, and say how robust it is.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>The hand research found that <b>your jerkiness risk is mostly in the firmware, not in the servo</b>. The ESP32 ramps each goal one servo tick (0.29°) at a time but only sends it every 20 ms, and the servo moves to each small goal at a fixed speed and then stops. Every fix in this module costs nothing in hardware.</div>
+
+<h2>Smooth means continuous derivatives</h2>
+<p>Take a joint angle q(t). Its derivatives are velocity q̇, acceleration q̈ and <b>jerk</b> (the rate of change of acceleration). Each jump in one derivative is an infinite spike in the next:</p>
+<ul>
+<li>A jump in <b>position</b> (a step command) asks for infinite speed. The servo saturates and slams.</li>
+<li>A jump in <b>velocity</b> (constant-speed ramps) asks for infinite acceleration: a hit on the gears and the tendon.</li>
+<li>A jump in <b>acceleration</b> (trapezoid profile corners) means infinite jerk. Force changes instantly, so the elastic tendon gets a sudden kick and rings at its natural frequency (Module 1).</li>
+</ul>
+<p>Since force = mass × acceleration, a jump in acceleration is a jump in force. A tendon is a spring, and a spring hit by a force step rings. That is why good motion control limits jerk, not only speed and acceleration.</p>
+
+<h2>The staircase in your firmware</h2>
+<p>This is exactly what <code>firmware/</code> does today for the V1 servos (<code>config_v1.h</code>, <code>motion_profile.h</code>, <code>main.cpp</code>):</p>
+<ol>
+<li>A trapezoidal <code>MotionProfile</code> ramps the goal one tick at a time, up to <code>kServoMaxTicksPerS = 400</code> ticks/s (about 117 °/s).</li>
+<li>Every <code>kGoalPeriodMs = 20</code> ms, one SYNC WRITE sends the latest goal with <code>goal time = 0</code> and a fixed <code>goal speed = 600</code>.</li>
+<li>The servo runs to that goal at its own fixed speed, gets there early, and <b>stops</b>, waiting for the next goal.</li>
+</ol>
+<p>At 400 ticks/s and 50 Hz, each new goal is 8 ticks (2.3°) ahead. The servo covers it quickly, then sits still for the rest of the 20 ms. The finger moves in pulses: you hear it as buzzing and see it as shaking. At slow speeds the servo's deadband adds stick-slip (Module 1) on top.</p>
+<figure class="ill">
+<svg viewBox="0 0 640 210" role="img"><title>Data flow from PC to servo</title>
+<g font-size="13">
+<rect x="10" y="70" width="110" height="64" rx="12" fill="var(--bg3)" stroke="var(--rule)"/><text x="65" y="98" text-anchor="middle" font-weight="600">PC</text><text x="65" y="116" text-anchor="middle" fill="var(--ink2)">target q</text>
+<rect x="180" y="70" width="150" height="64" rx="12" fill="var(--bg3)" stroke="var(--rule)"/><text x="255" y="98" text-anchor="middle" font-weight="600">ESP32 ramp</text><text x="255" y="116" text-anchor="middle" fill="var(--ink2)">1 tick at a time</text>
+<rect x="400" y="70" width="110" height="64" rx="12" fill="var(--bg3)" stroke="var(--rule)"/><text x="455" y="98" text-anchor="middle" font-weight="600">bus</text><text x="455" y="116" text-anchor="middle" fill="var(--ink2)">every 20 ms</text>
+<rect x="560" y="60" width="74" height="84" rx="12" fill="var(--c2)"/><text x="597" y="106" text-anchor="middle" fill="#fff" font-weight="600">servo</text>
+<path d="M120 102H174M330 102H394M510 102H554" stroke="var(--blue)" stroke-width="2.5"/>
+<text x="255" y="40" text-anchor="middle" fill="var(--c4)">fix 2: S-curve or interpolation</text>
+<text x="455" y="170" text-anchor="middle" fill="var(--c4)">fix 1: 100 Hz</text>
+<text x="597" y="170" text-anchor="middle" fill="var(--c4)">fix 1: speed = ramp</text>
+<text x="597" y="188" text-anchor="middle" fill="var(--c4)">or goal time</text>
+</g></svg>
+<figcaption>Where each fix lives. The servo's own fast position loop is already there; the job is to feed it goals that never ask it to stop between updates.</figcaption>
+</figure>
+<p><b>The three fixes</b> from <code>research/references/hands/actuators-and-control.md</code>:</p>
+<ol>
+<li><b>Stream at 100 Hz</b> (<code>kGoalPeriodMs = 10</code>). One sync write to 16 servos is about 120 bytes, about 1.2 ms at 1 Mbps, so 100 Hz uses about 12 % of the bus.</li>
+<li><b>Make the servo's goal speed follow the ramp's current speed</b>, so it arrives just as the next goal comes. Or use <b>goal time</b> (register 44) of about 1.5 × the period, so the servo spreads each step over the interval itself.</li>
+<li><b>Use a jerk-limited profile</b> (S-curve) or interpolate between timestamped setpoints from the PC.</li>
+</ol>
+</div>
+
+<section class="sim" id="stair">
+  <h3>Simulator: streaming goals to a servo</h3>
+  <p class="sub">The ideal path is a constant-speed ramp (dashed). The ESP32 samples it every period and sends a goal. The servo model runs to each goal at its goal speed, then stops. Compare the three modes.</p>
+  <div class="btns" role="group" aria-label="Servo mode" style="margin-bottom:10px">
+    <button data-mode="0" class="on">Fixed goal speed (today)</button>
+    <button data-mode="1">Speed follows ramp</button>
+    <button data-mode="2">Goal time 1.5 × period</button>
+  </div>
+  <input type="hidden" data-k="mode" value="0">
+  <div class="simgrid">
+    <div>
+      <div class="fig" style="min-height:200px"><canvas id="stairPos"></canvas></div>
+      <div class="fig" style="min-height:180px;margin-top:10px"><canvas id="stairVel"></canvas></div>
+      <div class="legend" id="stairleg"></div>
+    </div>
+    <div class="ctl">
+      <label>Goal update period <b data-o="P" data-u=" ms"></b><input type="range" data-k="P" min="5" max="50" step="1" value="20"></label>
+      <label>Ramp speed <b data-o="vr" data-u=" °/s"></b><input type="range" data-k="vr" min="10" max="200" step="5" value="117"></label>
+      <label>Fixed servo goal speed <b data-o="vs" data-u=" °/s"></b><input type="range" data-k="vs" min="100" max="700" step="10" value="500"></label>
+      <div class="readout">
+        <div>Speed ripple<b data-r="rip">–</b></div>
+        <div>Time standing still<b data-r="still">–</b></div>
+        <div>Average lag<b data-r="lag">–</b></div>
+      </div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> with "fixed goal speed", the velocity is a train of pulses and the finger stands still much of the time. Shorten the period to 10 ms: better, not cured. Switch to "speed follows ramp": the pulses merge into a steady speed. "Goal time" does almost the same with no speed maths. The fixed servo speed here is a model in °/s, not the firmware's raw value 600.</p>
+</section>
+
+<div class="col">
+<h2>The trajectory family</h2>
+<p>A <b>trajectory</b> is a planned q(t) from start to goal. These are the five you need to know, from crude to fine:</p>
+<div class="scroll"><table>
+<thead><tr><th>Profile</th><th>Formula or rule</th><th>Continuous up to</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td>Step</td><td>q = goal at once</td><td>nothing</td><td>never, on a real finger</td></tr>
+<tr><td>Trapezoid</td><td>accelerate at a_max, cruise at v_max, brake at a_max</td><td>velocity</td><td>Tendra's ramp today; simple, time-optimal under v and a limits</td></tr>
+<tr><td>Cubic</td><td>q = D(3s² − 2s³), s = t/T</td><td>velocity</td><td>fitting a smooth curve through via points (splines)</td></tr>
+<tr><td>S-curve (7-segment)</td><td>also limits jerk j_max; acceleration ramps up and down</td><td>acceleration</td><td>industrial axes, 3D printers, Ruckig</td></tr>
+<tr><td>Minimum jerk (quintic)</td><td>q = D(10s³ − 15s⁴ + 6s⁵)</td><td>acceleration (zero at both ends)</td><td>human-like point-to-point reaches</td></tr>
+</tbody></table></div>
+<p>The <b>minimum-jerk</b> curve comes from human motor control. Flash and Hogan (1985) showed that human arm reaches follow the path that minimises the integral of jerk squared, and the answer is that fifth-order polynomial: a bell-shaped speed curve, zero speed and zero acceleration at both ends. If you want a robot hand to <em>look</em> human, this is the shape.</p>
+</div>
+
+<section class="sim" id="prof">
+  <h3>Simulator: the same 90° move, five ways</h3>
+  <p class="sub">All profiles move the joint 90°. Trapezoid uses your speed and acceleration limits; the S-curve adds the jerk limit; cubic and minimum-jerk take the S-curve's duration so the comparison is fair. Pick which derivative to see.</p>
+  <div class="btns" role="group" aria-label="Quantity" style="margin-bottom:10px">
+    <button data-d="0" class="on">Position</button><button data-d="1">Velocity</button><button data-d="2">Acceleration</button><button data-d="3">Jerk</button>
+  </div>
+  <input type="hidden" data-k="d" value="0">
+  <div class="simgrid">
+    <div>
+      <div class="fig tall"><canvas></canvas></div>
+      <div class="legend" id="profleg"></div>
+    </div>
+    <div class="ctl">
+      <label>Max speed <b data-o="vm" data-u=" °/s"></b><input type="range" data-k="vm" min="100" max="600" step="10" value="300"></label>
+      <label>Max acceleration <b data-o="am" data-u=" °/s²"></b><input type="range" data-k="am" min="500" max="8000" step="100" value="2000"></label>
+      <label>Jerk limit <b data-o="jm" data-u=" k°/s³"></b><input type="range" data-k="jm" min="5" max="200" step="5" value="30"></label>
+      <div class="readout">
+        <div>Trapezoid time<b data-r="tt">–</b></div>
+        <div>S-curve time<b data-r="ts">–</b></div>
+        <div>Peak speed, min-jerk<b data-r="pv">–</b></div>
+      </div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> look at acceleration. The trapezoid's corners are vertical cliffs (infinite jerk), cubic starts with a sudden acceleration, the S-curve and minimum-jerk start from zero. Then raise the jerk limit: the S-curve turns back into a trapezoid. The price of smoothness is a little time.</p>
+</section>
+
+<div class="col">
+<div class="box"><h4>How the S-curve here is made</h4>
+<p>A neat trick: take the trapezoid's velocity and run it through a moving average of length T_j = a_max / j_max. Averaging cannot create jumps, so the acceleration becomes a ramp, and because the filter's weights sum to one, the distance is unchanged. Real libraries solve the 7-segment profile exactly, but this <b>FIR smoothing</b> is a legitimate, cheap way to get jerk limiting on an ESP32: about 10 lines per joint.</p>
+</div>
+
+<h2>Streaming, interpolation and feedforward</h2>
+<p>When a learned policy or a teleop glove drives the hand, there is no single "goal": a new target arrives every 20–33 ms, and each one moves. The standard answer (ROS <code>joint_trajectory_controller</code> and most humanoid stacks) is:</p>
+<ol>
+<li>The PC sends <b>timestamped setpoints</b> at 30–50 Hz.</li>
+<li>The ESP32 <b>buffers</b> one period, so it always knows the next point.</li>
+<li>It <b>interpolates</b> between points at 100 Hz or faster: linear (continuous position) or cubic Hermite (continuous velocity, using the slope at each point).</li>
+<li>It sends the servo both the position and the <b>velocity feedforward</b> (the slope of the interpolated curve) as goal speed. Feedforward tells the servo how fast to go <em>before</em> an error builds up, so the feedback loop only corrects small mistakes.</li>
+</ol>
+<p>The one-period buffer adds 20–33 ms of delay. That is the trade: a little latency for a lot of smoothness. Humans have about 100 ms of visual reaction time, so this is cheap.</p>
+<p><b>Online trajectory generation</b> goes one step further: if the target changes mid-move, re-plan from the <em>current</em> position, velocity and acceleration, so even the re-planning has no jump. The open-source <b>Ruckig</b> library (MIT licence) computes jerk-limited, time-optimal profiles like this in microseconds for many joints. On an ESP32 with 20 joints at 100 Hz it may be heavy; a hand-written per-joint S-curve or the FIR trick above is the light option.</p>
+
+<h2>Input shaping: moving an elastic finger without ringing</h2>
+<p>A tendon loop is a spring, so a finger driven through it behaves like a mass-spring-damper with natural frequency ω_n and damping ratio ζ. A fast move excites that mode and the fingertip wobbles after it stops. <b>Input shaping</b> (Singer and Seering, 1990) cancels the wobble by splitting each command into two smaller copies, timed half a vibration period apart. The second copy's oscillation is exactly out of phase with the first's, so they cancel.</p>
+<div class="formula">K = exp(−ζπ / √(1 − ζ²))   A₁ = 1 / (1 + K)   A₂ = K / (1 + K)   t₂ = π / ω_d<small>The ZV (zero vibration) shaper. ω_d = ω_n√(1 − ζ²) is the damped frequency. ZVD adds a third impulse (1, 2K, K² over (1 + K)²) and tolerates a wrong frequency much better, at the cost of half a period more delay.</small></div>
+<p>3D printers use the same idea to print fast without ghosting. The catch: you must know ω_n. Measure it (Module 10's step test), and prefer ZVD if the frequency changes with load or tendon tension.</p>
+</div>
+
+<section class="sim" id="shape">
+  <h3>Simulator: input shaping on a springy finger</h3>
+  <p class="sub">A finger with tendon elasticity gets a fast command. Compare no shaping with ZV and ZVD shapers. The frequency error slider makes the shaper's model of the finger wrong, as in real life.</p>
+  <div class="simgrid">
+    <div>
+      <div class="fig tall"><canvas></canvas></div>
+      <div class="legend" id="shapeleg"></div>
+    </div>
+    <div class="ctl">
+      <label>Natural frequency <b data-o="fn" data-u=" Hz"></b><input type="range" data-k="fn" min="2" max="30" step="0.5" value="8"></label>
+      <label>Damping ratio ζ <b data-o="z" data-f="2"></b><input type="range" data-k="z" min="0.01" max="0.5" step="0.01" value="0.05"></label>
+      <label>Shaper frequency error <b data-o="er" data-u=" %"></b><input type="range" data-k="er" min="-40" max="40" step="1" value="0"></label>
+      <div class="readout">
+        <div>Ringing, none<b data-r="r0">–</b></div>
+        <div>Ringing, ZV<b data-r="r1">–</b></div>
+        <div>Ringing, ZVD<b data-r="r2">–</b></div>
+        <div>ZV delay<b data-r="dl">–</b></div>
+      </div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> at 0 % error both shapers kill the ringing. Set the error to +20 %: ZV lets some back in, ZVD barely changes. Raise the natural frequency (a stiffer tendon): the shaper delay shrinks. Stiff tendons make everything easier.</p>
+</section>
+
+<div class="col">
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>Figure Helix 02</h4><p>A learned "System 0" runs at 1 kHz under slower vision-language layers. Fast low-level loops and slow planners are the industry pattern.</p><span class="tag"><a href="https://www.figure.ai/news/helix-02">figure.ai: Helix 02</a></span></div>
+  <div class="card"><h4>LeRobot Feetech arms</h4><p>The community's main fix for jerky STS3215 arms was lowering the servo P gain and using its acceleration setting. Same servo family as yours.</p><span class="tag"><a href="https://github.com/huggingface/lerobot/issues/673">lerobot issue 673</a></span></div>
+  <div class="card"><h4>Ruckig</h4><p>Open-source, jerk-limited, time-optimal online trajectory generation for many joints, from any current state.</p><span class="tag"><a href="https://github.com/pantor/ruckig">github.com/pantor/ruckig</a></span></div>
+  <div class="card"><h4>Tendra V1 firmware</h4><p>Trapezoid ramp, 50 Hz goals, fixed goal speed 600, goal time 0. Your first smoothness experiment is changing three constants in <code>config_v1.h</code>.</p><span class="tag">firmware/include/config_v1.h</span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>The ramp runs at 400 ticks/s and goals go out every 20 ms. How many ticks, and how many degrees, is each step? (1 tick = 300° / 1024)</summary><p>400 × 0.02 = <b>8 ticks</b>, 8 × 0.293° = <b>2.3°</b> per step. At 100 Hz the step shrinks to 4 ticks, 1.2°.</p></details>
+<details class="ex"><summary>With "speed follows ramp", what goal speed should the servo get while the ramp cruises at 117 °/s?</summary><p>The same: <b>117 °/s</b>, converted to the servo's own speed units. Then it arrives at each goal just as the next one is sent, and never stops. During acceleration, send the ramp's current speed each period.</p></details>
+<details class="ex"><summary>Show that the minimum-jerk polynomial q = D(10s³ − 15s⁴ + 6s⁵) has zero velocity and acceleration at s = 0 and s = 1, and find its peak speed for D = 90°, T = 0.5 s.</summary><p>q′ = D(30s² − 60s³ + 30s⁴) = 30Ds²(1 − s)², zero at both ends. q″ = D(60s − 180s² + 120s³) = 60Ds(1 − s)(1 − 2s), zero at both ends. Peak speed at s = 0.5: 30 × 0.0625 = 1.875 · D / T = 1.875 × 90 / 0.5 = <b>338 °/s</b>, 1.875 times the average speed.</p></details>
+<details class="ex"><summary>A finger rings at 8 Hz with ζ = 0.05. What are the ZV shaper's amplitudes and delay?</summary><p>K = exp(−0.05π / √(1 − 0.0025)) = exp(−0.157) = 0.855. A₁ = 1 / 1.855 = <b>0.54</b>, A₂ = <b>0.46</b>. ω_d ≈ 2π × 8 = 50.2 rad/s, t₂ = π / 50.2 = <b>62.6 ms</b>.</p></details>
+<details class="ex"><summary>A teleop glove sends targets at 30 Hz. What does a one-sample buffer with cubic interpolation cost you in delay, and what do you gain?</summary><p>One period: <b>33 ms</b> extra latency. In return, position and velocity are continuous at every sample, and the servo gets a velocity feedforward. Without it, each new sample would be a small step and the hand would vibrate at 30 Hz.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="1"><div class="q">Why does a trapezoid profile still excite tendon ringing?</div><div class="opts">
+<button>Its velocity jumps</button><button>Its acceleration jumps at the corners, so force changes instantly</button><button>It is too slow</button></div>
+<p class="fb">Force = mass × acceleration. A step in acceleration is a step in force, which kicks the tendon spring.</p></div>
+<div class="quiz" data-a="2"><div class="q">The servo stops between goals. Which change fixes this most directly?</div><div class="opts">
+<button>A stronger servo</button><button>A higher P gain inside the servo</button><button>Goal speed matched to the ramp, or a goal time of about 1.5 periods</button></div>
+<p class="fb">The servo stops because it reaches each goal too early. Matching its speed to the ramp makes it arrive just in time.</p></div>
+<div class="quiz" data-a="0"><div class="q">Your measured finger frequency might be off by 25 %. Which shaper?</div><div class="opts">
+<button>ZVD</button><button>ZV</button><button>None: shaping only works with a perfect model</button></div>
+<p class="fb">ZVD has a flat spot around the design frequency, so a 25 % error leaves little vibration. ZV is faster but more sensitive.</p></div>
+
+<div class="lab">
+<h3>Bench lab: before and after (45 min)</h3>
+<ol>
+<li>Film one V1 servo (or the V0 index) doing a slow 60° move with today's settings, with your phone in slow motion. Log the position feedback the firmware reads every 2 ms.</li>
+<li>Change <code>kGoalPeriodMs</code> to 10 and repeat. Then try <code>kServoGoalTimeMs</code> = 15 (1.5 × 10 ms). Change one thing at a time, and run the <code>firmware-safety-reviewer</code> agent before flashing.</li>
+<li>Plot position against time for each run (Python, matplotlib). Compute the speed ripple: the difference between the fastest and slowest speed during the cruise.</li>
+<li>Write the three results, with plots, into <code>research/log.md</code>. This experiment is item 1 in the research file's action list.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">60 min</span><span><a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics">Modern Robotics</a>, chapter 9: Trajectory Generation (<a href="https://hades.mech.northwestern.edu/images/2/25/MR-v2.pdf">free PDF</a>, <a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics_Videos">videos</a>)<span class="k">Time scaling, polynomials, trapezoids, S-curves and via points, properly.</span></span></li>
+<li><span class="t">40 min</span><span>Flash &amp; Hogan (1985), "The coordination of arm movements". <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6565116">Free full text</a><span class="k">Where the minimum-jerk curve comes from. Read the abstract and the model section.</span></span></li>
+<li><span class="t">30 min</span><span>Berscheid &amp; Kröger (2021), "Jerk-limited real-time trajectory generation with arbitrary target states". <a href="https://arxiv.org/abs/2105.04830">arXiv 2105.04830</a>, code: <a href="https://github.com/pantor/ruckig">Ruckig</a><span class="k">The state of the art in online trajectory generation.</span></span></li>
+<li><span class="t">30 min</span><span>Singer &amp; Seering (1990), "Preshaping command inputs to reduce system vibration". <a href="https://dspace.mit.edu/handle/1721.1/6048">MIT DSpace</a>, <a href="https://doi.org/10.1115/1.2894142">doi</a><span class="k">The input shaping paper.</span></span></li>
+<li><span class="t">15 min</span><span>Tendra: <code>research/references/hands/actuators-and-control.md</code> §0 and §2.4<span class="k">The smoothness plan for your own firmware, with the register numbers.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>Smooth = continuous position, velocity and acceleration. Limit jerk, not just speed.</li>
+<li>Tendra's staircase comes from 50 Hz goals with a fixed servo speed. Use 100 Hz, matched speed or goal time, and an S-curve.</li>
+<li>Minimum-jerk motion looks human; the S-curve is the engineering version with explicit limits.</li>
+<li>Stream timestamped setpoints, buffer one period, interpolate, and send velocity feedforward.</li>
+<li>Input shaping cancels tendon ringing; ZVD is robust to a wrong frequency. Stiffer tendons shorten the delay.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  /* staircase streaming */
+  const root = document.getElementById("stair");
+  root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b));
+    root.querySelector('[data-k="mode"]').value = b.dataset.mode;
+    root.run();
+  }));
+  T.legend(document.getElementById("stairleg"), [{ c: "--c2", t: "ideal ramp" }, { c: "--c4", t: "goals sent" }, { c: "--c1", t: "servo" }]);
+  T.sim(root, (v) => {
+    const dt = 0.0005, Tend = 0.6, P = v.P / 1000;
+    let q = 0, goal = 0, spd = v.vs, nextSend = 0, goalT0 = 0, goalStart = 0;
+    const ideal = [], goals = [], pos = [], vel = [];
+    let still = 0, n = 0, lagSum = 0, vmin = Infinity, vmax = -Infinity, prevQ = 0;
+    for (let t = 0; t <= Tend; t += dt) {
+      const qi = v.vr * t;
+      if (t >= nextSend - 1e-9) {
+        goal = qi; goalStart = q; goalT0 = t; nextSend += P;
+        if (v.mode == 0) spd = v.vs;
+        if (v.mode == 1) spd = v.vr;
+      }
+      if (v.mode == 2) {
+        const Tg = 1.5 * P, s = Math.min(1, (t - goalT0 + dt) / Tg);
+        q = goalStart + (goal - goalStart) * s;
+      } else {
+        const e = goal - q, stepv = spd * dt;
+        q += Math.abs(e) <= stepv ? e : Math.sign(e) * stepv;
+      }
+      const qd = (q - prevQ) / dt; prevQ = q;
+      if (t > 0.1) {
+        n++; if (qd < 0.02 * v.vr) still++; lagSum += qi - q;
+        vmin = Math.min(vmin, qd); vmax = Math.max(vmax, qd);
+      }
+      if (Math.round(t / dt) % 2 === 0) { ideal.push([t, qi]); goals.push([t, goal]); pos.push([t, q]); vel.push([t, qd]); }
+    }
+    T.out(root, "rip", (vmax - vmin).toFixed(0) + " °/s");
+    T.out(root, "still", ((100 * still) / n).toFixed(0) + " %");
+    T.out(root, "lag", (lagSum / n).toFixed(1) + "°");
+    const zoom = (d) => d.filter((p) => p[0] >= 0.2 && p[0] <= 0.32);
+    T.plot(document.getElementById("stairPos"), { series: [{ d: zoom(ideal), c: "--c2", dash: [5, 4] }, { d: zoom(goals), c: "--c4", w: 1.5 }, { d: zoom(pos), c: "--c1", w: 2.5 }], xl: "time (s), zoomed", yl: "angle (°)" });
+    T.plot(document.getElementById("stairVel"), { series: [{ d: [[0, v.vr], [Tend, v.vr]], c: "--c2", dash: [5, 4] }, { d: vel.filter((p) => p[0] > 0.02), c: "--c1", w: 1.8 }], x: [0, Tend], y: [-20, Math.max(v.vs, v.vr) * 1.15], xl: "time (s)", yl: "speed (°/s)" });
+  });
+}
+{
+  /* profile family */
+  const root = document.getElementById("prof");
+  root.querySelectorAll("[data-d]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-d]").forEach((x) => x.classList.toggle("on", x === b));
+    root.querySelector('[data-k="d"]').value = b.dataset.d;
+    root.run();
+  }));
+  const C = [["--c2", "step"], ["--c5", "trapezoid"], ["--c3", "cubic"], ["--c4", "S-curve"], ["--c1", "minimum jerk"]];
+  T.legend(document.getElementById("profleg"), C.map(([c, t]) => ({ c, t })));
+  T.sim(root, (v) => {
+    const D = 90, dt = 0.0005, jm = v.jm * 1000;
+    let vm = v.vm, am = v.am;
+    let ta = vm / am;
+    if (am * ta * ta > D) { ta = Math.sqrt(D / am); vm = am * ta; }
+    const tc = (D - am * ta * ta) / vm, Ttr = 2 * ta + tc;
+    const Tj = Math.min(am / jm, Ttr), Ts = Ttr + Tj;
+    const Tend = Ts + 0.1, N = Math.round(Tend / dt);
+    const trapV = (t) => (t < 0 || t > Ttr ? 0 : t < ta ? am * t : t < ta + tc ? vm : am * (Ttr - t));
+    const tv = [], tp = [];
+    let p = 0;
+    for (let i = 0; i <= N; i++) { const t = i * dt; tv.push(trapV(t)); p += trapV(t) * dt; tp.push(p); }
+    const k = Math.max(1, Math.round(Tj / dt));
+    const sv = [], sp = [];
+    let acc = 0, sum = 0;
+    for (let i = 0; i <= N; i++) { acc += tv[i]; if (i - k >= 0) acc -= tv[i - k]; const vv = acc / k; sum += vv * dt; sv.push(vv); sp.push(sum); }
+    const poly = (f) => { const a = []; for (let i = 0; i <= N; i++) { const s = Math.min(1, (i * dt) / Ts); a.push(D * f(s)); } return a; };
+    const cub = poly((s) => 3 * s * s - 2 * s ** 3);
+    const mj = poly((s) => 10 * s ** 3 - 15 * s ** 4 + 6 * s ** 5);
+    const step = []; for (let i = 0; i <= N; i++) step.push(i * dt >= 0.002 ? D : 0);
+    const der = (a, n) => { let b = a; for (let m = 0; m < n; m++) { const c = [0]; for (let i = 1; i < b.length; i++) c.push((b[i] - b[i - 1]) / dt); b = c; } return b; };
+    const d = v.d, every = 4;
+    const ser = [step, tp, cub, sp, mj].map((a, j) => { const b = der(a, d), out = []; for (let i = 0; i <= N; i += every) out.push([i * dt, b[i]]); return { d: out, c: C[j][0], w: j === 4 ? 3 : 2 }; });
+    let lo = 0, hi = 0;
+    ser.slice(1).forEach((s, j) => { if (d === 3 && j < 2) return; s.d.forEach((q) => { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }); });
+    if (d === 3) { const m = Math.max(Math.abs(lo), Math.abs(hi)) * 1.2; lo = -m; hi = m; }
+    const pad = (hi - lo) * 0.1 || 1;
+    const units = ["angle (°)", "speed (°/s)", "accel (°/s²)", "jerk (°/s³)"][d];
+    T.plot(root.querySelector("canvas"), { series: ser, x: [0, Tend], y: [lo - pad, hi + pad], xl: "time (s)", yl: units });
+    T.out(root, "tt", (Ttr * 1000).toFixed(0) + " ms");
+    T.out(root, "ts", (Ts * 1000).toFixed(0) + " ms");
+    T.out(root, "pv", ((1.875 * D) / Ts).toFixed(0) + " °/s");
+  });
+}
+{
+  /* input shaping */
+  const root = document.getElementById("shape");
+  T.legend(document.getElementById("shapeleg"), [{ c: "--c2", t: "command" }, { c: "--c4", t: "no shaping" }, { c: "--c3", t: "ZV" }, { c: "--c1", t: "ZVD" }]);
+  T.sim(root, (v) => {
+    const wn = 2 * Math.PI * v.fn, z = v.z;
+    const wm = wn * (1 + v.er / 100), wd = wm * Math.sqrt(1 - z * z);
+    const K = Math.exp((-z * Math.PI) / Math.sqrt(1 - z * z)), th = Math.PI / wd;
+    const zv = [[0, 1 / (1 + K)], [th, K / (1 + K)]];
+    const q = (1 + K) ** 2;
+    const zvd = [[0, 1 / q], [th, (2 * K) / q], [2 * th, (K * K) / q]];
+    const Tend = Math.max(0.6, 8 / v.fn), dt = 1e-4;
+    const run = (imp) => {
+      let x = 0, xd = 0, ring = 0;
+      const out = [], last = imp[imp.length - 1][0];
+      for (let t = 0, i = 0; t <= Tend; t += dt, i++) {
+        let u = 0; imp.forEach(([ti, a]) => { if (t >= ti) u += a; });
+        const a = wn * wn * (u - x) - 2 * z * wn * xd;
+        xd += a * dt; x += xd * dt;
+        if (t > last + 0.02) ring = Math.max(ring, Math.abs(x - 1));
+        if (i % 20 === 0) out.push([t, x * 90]);
+      }
+      return { out, ring };
+    };
+    const r0 = run([[0, 1]]), r1 = run(zv), r2 = run(zvd);
+    const cmd = [[0, 0], [0, 90], [Tend, 90]];
+    T.plot(root.querySelector("canvas"), { series: [{ d: cmd, c: "--c2", dash: [5, 4] }, { d: r0.out, c: "--c4" }, { d: r1.out, c: "--c3" }, { d: r2.out, c: "--c1", w: 2.5 }], x: [0, Tend], y: [0, 180], xl: "time (s)", yl: "angle (°), 90° move" });
+    T.out(root, "r0", (r0.ring * 90).toFixed(1) + "°");
+    T.out(root, "r1", (r1.ring * 90).toFixed(1) + "°");
+    T.out(root, "r2", (r2.ring * 90).toFixed(1) + "°");
+    T.out(root, "dl", (th * 1000).toFixed(0) + " ms");
+  });
+}
+</script>
+</body>
+</html>

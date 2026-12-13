@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. Finger kinematics and statics</title>
+<meta name="claude:search" content="Module 5 of the Tendra Hand study hub: forward and inverse kinematics of a three-joint robot finger, the Jacobian, and statics (joint torque equals J transpose times fingertip force). Includes a draggable finger simulator that shows the workspace, the reachable fingertip force region and which joint limits the force.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Finger kinematics and statics</h1>
+    <p class="lede">A finger is a chain of three levers. Kinematics tells you where the tip goes when the joints turn. Statics tells you how hard the tip can push for the torques the joints have. One matrix, the Jacobian, does both.</p>
+    <p class="meta">Module 5 of 12 · about 60 minutes · kinematics</p>
+  </div>
+  <div class="hero" aria-label="Drawing of a three-link finger with joint angles, joint torques and a fingertip force">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>A planar finger: three joints q1, q2, q3, links L1, L2, L3, a fingertip force F and the equation tau equals J transpose F</title>
+      <defs>
+        <marker id="ah5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c4)"/></marker>
+        <marker id="at5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c3)"/></marker>
+      </defs>
+      <rect x="10" y="70" width="52" height="42" rx="10" fill="var(--rule)"/>
+      <text x="36" y="128" text-anchor="middle" font-size="12" fill="var(--ink2)">palm</text>
+      <line x1="60" y1="90" x2="176" y2="90" stroke="var(--ink2)" stroke-dasharray="4 4"/>
+      <line x1="60" y1="90" x2="166" y2="139.4" stroke="var(--c2)" stroke-width="16" stroke-linecap="round" opacity=".55"/>
+      <line x1="166" y1="139.4" x2="198.5" y2="195.7" stroke="var(--c2)" stroke-width="14" stroke-linecap="round" opacity=".7"/>
+      <line x1="198.5" y1="195.7" x2="198.5" y2="244" stroke="var(--c2)" stroke-width="12" stroke-linecap="round" opacity=".85"/>
+      <circle cx="60" cy="90" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="166" cy="139.4" r="5.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="198.5" cy="195.7" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <path d="M100 90 A40 40 0 0 1 96.3 107" fill="none" stroke="var(--c5)" stroke-width="2"/>
+      <text x="104" y="106" font-size="13" fill="var(--c5)">q₁</text>
+      <path d="M60 64 A26 26 0 0 1 84 76" fill="none" stroke="var(--c3)" stroke-width="2" marker-end="url(#at5)"/>
+      <text x="60" y="56" font-size="13" fill="var(--c3)">τ₁</text>
+      <text x="138" y="130" font-size="12" fill="var(--ink2)">L₁</text>
+      <text x="196" y="160" font-size="13" fill="var(--c5)">q₂</text>
+      <text x="164" y="176" font-size="12" fill="var(--ink2)">L₂</text>
+      <text x="212" y="214" font-size="13" fill="var(--c5)">q₃</text>
+      <text x="176" y="228" font-size="12" fill="var(--ink2)">L₃</text>
+      <rect x="150" y="252" width="110" height="40" rx="6" fill="var(--bg3)" stroke="var(--rule)"/>
+      <path d="M220 200 L220 246" stroke="var(--c4)" stroke-width="3" marker-end="url(#ah5)"/>
+      <text x="228" y="232" font-size="13" fill="var(--c4)" font-weight="600">F</text>
+      <circle cx="198.5" cy="246" r="4" fill="var(--blue)"/>
+      <text x="250" y="60" font-size="15" font-weight="700">ẋ = J(q) · q̇</text>
+      <text x="250" y="82" font-size="12" fill="var(--ink2)">joint speeds → tip speed</text>
+      <text x="250" y="120" font-size="15" font-weight="700">τ = Jᵀ(q) · F</text>
+      <text x="250" y="142" font-size="12" fill="var(--ink2)">tip force → joint torques</text>
+      <text x="250" y="180" font-size="12" fill="var(--ink2)">The same matrix,</text>
+      <text x="250" y="196" font-size="12" fill="var(--ink2)">once forward, once</text>
+      <text x="250" y="212" font-size="12" fill="var(--ink2)">transposed.</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Tell joint space from task space, and say which one Tendra's commands live in.</li>
+    <li>Compute where a fingertip is from three joint angles (forward kinematics), and explain why the reverse (inverse kinematics) is harder.</li>
+    <li>Build the 2 × 3 Jacobian of a planar finger and use it both ways: tip velocity from joint speeds, joint torques from a tip force.</li>
+    <li>Predict which joint runs out of torque first for a given grasp, and how a coupled DIP and the tendon radii change the picture.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>Module 1 gave you "3.4 N at the tip" with a fixed lever. In reality the lever changes with every pose: a curled finger pressing sideways needs very different joint torques from a straight finger pressing down. The Jacobian tells you exactly how. It is also the maths inside teleoperation (mapping your hand to the robot's), inside MuJoCo, and inside every force controller in Module 8.</div>
+
+<h2>Two ways to describe a pose</h2>
+<p><b>Joint space</b> is the list of joint angles: <code>q = (q₁, q₂, q₃)</code> for MCP, PIP and DIP. That is what a servo understands, and it is the space Tendra's firmware and the <code>Hand</code> API speak (radians, positive = closing).</p>
+<p><b>Task space</b> is where the fingertip is and which way it points: <code>x = (x, y)</code> in millimetres in the finger's plane. That is what a <em>task</em> understands: "touch the button", "pinch the grape". Kinematics is the translation between the two.</p>
+
+<h2>Forward kinematics: angles to tip</h2>
+<p>Put the MCP joint at the origin, with the straight finger pointing along +x and flexion bending it toward the palm (−y, the Tendra sign convention). Each link adds its own angle to the ones before it, so the absolute angle of link i is the sum of the joint angles up to it:</p>
+<div class="formula">φ₁ = −q₁   φ₂ = −(q₁+q₂)   φ₃ = −(q₁+q₂+q₃)<br>x = L₁cos φ₁ + L₂cos φ₂ + L₃cos φ₃<br>y = L₁sin φ₁ + L₂sin φ₂ + L₃sin φ₃<small>We use link lengths of about 45, 25 and 20 mm, close to an index finger. Measure your own in CAD; the new rounded sensing tip reaches about 29 mm past the DIP axis.</small></div>
+<p>This is just Module 1's lever idea three times over, with sines and cosines to split each link into its x and y parts. Forward kinematics always has exactly one answer.</p>
+
+<h3>Workspace</h3>
+<p>Sweep every joint over its range and mark every tip position: you get the <b>workspace</b>, the cloud of points the finger can reach. It is a crescent, thick near the palm and thin at the far edge, where only the straight finger reaches. The simulator below draws it as grey dots.</p>
+
+<h3>Inverse kinematics: tip to angles</h3>
+<p>Going back is harder. For a tip position (2 numbers) a 3-joint finger has <em>infinitely many</em> poses: it is <b>redundant</b>. Some targets have none (outside the workspace). Closed formulas exist for simple chains, but robots mostly solve it numerically: guess an angle, see how far the tip is from the target, nudge the angles in the direction the Jacobian says, repeat. When you drag the fingertip in the simulator, that is what happens (a "damped least squares" step, 40 times per mouse move).</p>
+
+<h2>The Jacobian: small moves, linear maps</h2>
+<p>If you turn each joint a tiny bit, the tip moves a tiny bit. For small moves the relation is linear, and its matrix is the <b>Jacobian</b> J: column i is "how the tip moves per radian of joint i".</p>
+<div class="formula">ẋ = J(q) · q̇     J = [ ∂x/∂q₁ ∂x/∂q₂ ∂x/∂q₃ ; ∂y/∂q₁ ∂y/∂q₂ ∂y/∂q₃ ]<br>∂x/∂qᵢ = Σⱼ≥ᵢ Lⱼ sin φⱼ    ∂y/∂qᵢ = −Σⱼ≥ᵢ Lⱼ cos φⱼ<small>Each column is the vector from joint i to the tip, turned 90°. A joint moves the tip sideways to the line joining them, faster the farther away the tip is.</small></div>
+<p>That last sentence is the whole intuition: <b>joint i sees the tip on a lever arm equal to the distance from joint i to the tip</b>. The MCP has the longest arm, the DIP the shortest.</p>
+</div>
+
+<figure class="ill" style="max-width:740px">
+<svg viewBox="0 0 640 220" role="img"><title>Each Jacobian column is the joint-to-tip vector rotated by 90 degrees</title>
+<defs><marker id="ah5b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs>
+<line x1="60" y1="60" x2="200" y2="110" stroke="var(--c2)" stroke-width="12" stroke-linecap="round" opacity=".5"/>
+<line x1="200" y1="110" x2="270" y2="160" stroke="var(--c2)" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+<line x1="270" y1="160" x2="300" y2="200" stroke="var(--c2)" stroke-width="8" stroke-linecap="round" opacity=".85"/>
+<circle cx="60" cy="60" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<circle cx="200" cy="110" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<circle cx="270" cy="160" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<line x1="60" y1="60" x2="300" y2="200" stroke="var(--c5)" stroke-dasharray="5 4"/>
+<line x1="200" y1="110" x2="300" y2="200" stroke="var(--c3)" stroke-dasharray="5 4"/>
+<line x1="300" y1="200" x2="370" y2="80" stroke="var(--c5)" stroke-width="3" marker-end="url(#ah5b)"/>
+<line x1="300" y1="200" x2="350" y2="145" stroke="var(--c3)" stroke-width="3" marker-end="url(#ah5b)"/>
+<circle cx="300" cy="200" r="5" fill="var(--blue)"/>
+<text x="110" y="128" font-size="13" fill="var(--c5)">r₁ (MCP to tip)</text>
+<text x="214" y="168" font-size="13" fill="var(--c3)">r₂</text>
+<text x="378" y="84" font-size="13" fill="var(--c5)">column 1: long arrow</text>
+<text x="358" y="140" font-size="13" fill="var(--c3)">column 2: shorter</text>
+<text x="420" y="190" font-size="13" fill="var(--ink2)">Arrow length = lever arm.</text>
+<text x="420" y="208" font-size="13" fill="var(--ink2)">Direction ⟂ to the arm.</text>
+</svg>
+<figcaption>Joint 1 swings the tip along a big circle, joint 2 along a smaller one. The Jacobian's columns are those tip velocities per rad/s.</figcaption>
+</figure>
+
+<div class="col">
+<h2>Statics: τ = Jᵀ F</h2>
+<p>Now the magic trick. When the finger presses on something without moving, power going in at the joints equals power going out at the tip (no losses, by the principle of <b>virtual work</b>):</p>
+<div class="formula">τᵀ q̇ = Fᵀ ẋ = Fᵀ J q̇   for every q̇   ⟹   τ = Jᵀ F<small>F is the force the fingertip pushes on the world. τ is the torque each joint must hold. No inverse is needed: just a transpose.</small></div>
+<p>Read it row by row: <code>τᵢ = (column i of J) · F</code>. Joint i needs torque equal to the force times its lever arm, but only the part of the force that is sideways to the line from that joint to the tip. A force that points straight at a joint costs that joint nothing.</p>
+<p>The <b>maximum</b> tip force in a direction u is set by whichever joint hits its torque limit first:</p>
+<div class="formula">F_max(u) = minᵢ  τᵢ,max / |(Jᵀ u)ᵢ|<small>The joint that gives the minimum is the bottleneck for that grasp. Upgrading any other joint does nothing for it.</small></div>
+</div>
+
+<section class="sim" id="finger">
+  <h3>Simulator: a finger you can push with</h3>
+  <p class="sub">Drag the fingertip, or use the sliders. Grey dots: workspace. Blue patch: every tip force the finger can make with the joint torque limits (the exact region). Dashed ellipse: the force ellipse from J Jᵀ. Red arrow: the strongest push in your chosen direction.</p>
+  <div class="simgrid">
+    <div>
+      <div class="fig tall"><canvas style="touch-action:none;cursor:grab" aria-label="Finger diagram; drag to move the fingertip"></canvas></div>
+      <div class="legend" id="fleg"></div>
+    </div>
+    <div class="ctl">
+      <div class="btns" role="group" aria-label="Servo">
+        <button data-servo="0.226" class="on">SCS0009</button>
+        <button data-servo="0.59">HLS3606M</button>
+      </div>
+      <input type="hidden" data-k="ts" value="0.226">
+      <label>MCP flex q₁ <b data-o="q1" data-u="°"></b><input type="range" id="f-q1" data-k="q1" min="-20" max="90" step="1" value="30"></label>
+      <label>PIP q₂ <b data-o="q2" data-u="°"></b><input type="range" id="f-q2" data-k="q2" min="0" max="100" step="1" value="40"></label>
+      <label>DIP q₃ <b data-o="q3" data-u="°"></b><input type="range" id="f-q3" data-k="q3" min="0" max="80" step="1" value="30"></label>
+      <label><input type="checkbox" id="f-cp" data-k="cp"> Couple DIP = 0.75 × PIP (V1 linkage)</label>
+      <label><input type="checkbox" id="f-hold" data-k="hold"> Hold force (half of stall)</label>
+      <label>Push direction <b data-o="fd" data-u="°"></b><input type="range" id="f-fd" data-k="fd" min="0" max="355" step="5" value="270"></label>
+      <div class="readout">
+        <div>Max push<b data-r="fmax">–</b></div>
+        <div>Bottleneck<b data-r="lim">–</b></div>
+        <div>Tip (x, y)<b data-r="tip">–</b></div>
+      </div>
+      <div id="fbars" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) Straighten the finger (all joints 0) and push at 270° (down): the MCP is the bottleneck, because it has the longest lever. (2) Keep it straight and push at 180° (into the finger's own axis): the force is huge, the bones carry it and no joint needs torque. That is a <b>singularity</b>. (3) Curl the finger and push at 0°, as in a hook grasp. (4) Tick "Couple DIP" and watch the PIP actuator take the DIP's load too. (5) Switch to HLS3606M.</p>
+</section>
+
+<div class="col">
+<div class="box"><h4>How the simulator gets its torque limits</h4>
+<p>Joint limit = servo stall torque × (drum / spool) × 0.9 efficiency, using the V1 design: 5 mm spools, a 7 mm MCP drum (ratio 1.4) and 6 mm PIP and DIP drums (ratio 1.2). For the SCS0009 that is about 0.28 N·m at the MCP and 0.24 N·m at the PIP; for the HLS3606M about 0.74 and 0.64 N·m. "Independent DIP" assumes a third servo with the PIP's ratio, as in V0. The ellipse uses the MCP limit for every joint, which is why it disagrees with the exact patch: per-joint limits make a polygon, not an ellipse.</p>
+</div>
+
+<h2>Singularities: where the Jacobian goes flat</h2>
+<p>When the finger is fully straight, all three Jacobian columns point the same way (all straight down). The tip can move up and down, but not along the finger's axis: J has lost a direction. That pose is a <b>singularity</b>. Two consequences, opposite in feel:</p>
+<ul>
+<li><b>Motion:</b> near a singularity, a tiny tip move along the "missing" direction needs huge joint speeds. Inverse kinematics blows up (that is why the drag uses damping).</li>
+<li><b>Force:</b> along the same missing direction, the joints need almost no torque: the structure carries the load. That is why you can push a door with a straight arm, and why a straight-fingered press is strong along the finger. The force ellipse becomes a long cigar along the finger.</li>
+</ul>
+<p>Velocity and force are duals: where one ellipse is thin, the other is long. Good grasps put the work in the direction the finger is strong.</p>
+
+<h2>Coupled joints: the DIP linkage</h2>
+<p>V1's DIP has no servo: a rigid bar makes <code>q₃ ≈ 0.75 · q₂</code>. Write the joints from two actuator coordinates u = (u₁, u₂) with a <b>coupling matrix</b> C:</p>
+<div class="formula">q = C u,  C = [1 0 ; 0 1 ; 0 0.75]  ⟹  J_u = J C,  τ_u = Cᵀ τ = (τ₁, τ₂ + 0.75 τ₃)<small>The finger now has 2 actuated DOF. The PIP servo pays for the PIP torque plus 0.75 × the DIP torque (if the linkage were lossless). In exchange, you save a servo, its tendons and its friction.</small></div>
+<p>With 2 actuators and a 2-D tip position, the finger is no longer redundant: each reachable tip point has (usually) one pose. That makes inverse kinematics simpler and is one reason ORCA, LEAP v2 Adv, Tesla and Shadow all couple the DIP, like the human hand mostly does.</p>
+
+<h2>Tendons in the same language: the moment-arm matrix</h2>
+<p>Tendons fit the same pattern. If tendon j crosses joint i at moment arm (drum radius) Rᵢⱼ, then tendon lengths change with joint angles as <code>Δs = R q</code> and tendon tensions f make joint torques <code>τ = Rᵀ f</code>. Chain the two transposes together:</p>
+<div class="formula">τ = Rᵀ f = Jᵀ F   ⟹   tendon tensions ↔ fingertip force<small>For Tendra, each joint has its own antagonistic loop and pass-through tendons cross other joints on their axis (zero moment arm), so R is nearly diagonal: each tendon talks to one joint only. In hands where tendons cross joints off-axis, R has off-diagonal terms and moving one joint pulls on another's tendon: coupling you must compensate in software.</small></div>
+<p>A 90° flex on a 6 mm drum winds <code>6 mm × 1.571 rad ≈ 9.4 mm</code> of tendon. That simple product is the whole first row of R for that joint.</p>
+
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>ORCA hand (ETH, 2025)</h4><p>Tendons routed through each joint's centre of rotation, so R stays diagonal and joints don't pull on each other; DIP rigidly coupled to PIP. The closest open relative of Tendra.</p><span class="tag"><a href="https://arxiv.org/abs/2504.04259">arXiv 2504.04259</a></span></div>
+  <div class="card"><h4>LEAP Hand (CMU, 2023)</h4><p>A universal-joint MCP so that abduction keeps working when the finger is flexed: a kinematic design choice that changes the Jacobian across the whole workspace.</p><span class="tag"><a href="https://arxiv.org/abs/2309.06440">arXiv 2309.06440</a></span></div>
+  <div class="card"><h4>Shadow Dexterous Hand</h4><p>24 joints, 20 actuated: the finger DIPs are coupled to the PIPs, exactly the C-matrix trick above, done with tendons.</p><span class="tag"><a href="https://shadowrobot.com/wp-content/uploads/2025/09/shadow_dexterous_hand_e_technical_specification.pdf">Technical specification (PDF)</a></span></div>
+  <div class="card"><h4>Your hand</h4><p>The pinch force in the Tendra research is "MCP-limited, 60 mm lever": a statics calculation where the MCP is the bottleneck. This module lets you check that for any pose.</p><span class="tag">research/references/hands/tendon-mechanics.md §4</span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>With L = 45, 25, 20 mm and q = (30°, 30°, 30°), where is the fingertip?</summary><p>φ = (−30°, −60°, −90°). x = 45·cos30 + 25·cos60 + 20·cos90 = 38.97 + 12.5 + 0 = <b>51.5 mm</b>. y = 45·sin(−30) + 25·sin(−60) + 20·sin(−90) = −22.5 − 21.65 − 20 = <b>−64.2 mm</b>. Check it in the simulator.</p></details>
+<details class="ex"><summary>The finger is straight (q = 0) and presses down on a table with 5 N. What torque does each joint need?</summary><p>Straight finger: the y-row of J is (−90, −45, −20) mm. The force on the table is F = (0, −5 N). τᵢ = J_yᵢ · F_y = 0.090 × 5, 0.045 × 5, 0.020 × 5 = <b>0.45, 0.225 and 0.10 N·m</b>. With the SCS0009 MCP limit of about 0.28 N·m, the finger cannot do it: its maximum is about 0.28 / 0.09 ≈ 3.2 N, and the MCP is the bottleneck.</p></details>
+<details class="ex"><summary>Same pose and force, but with the V1 DIP linkage. What does the PIP servo have to supply?</summary><p>τ_u2 = τ₂ + 0.75 τ₃ = 0.225 + 0.75 × 0.10 = <b>0.30 N·m</b> (ignoring linkage friction). It is 33 % more than the PIP alone. The MCP still needs 0.45 N·m, so the MCP stays the bottleneck.</p></details>
+<details class="ex"><summary>Still straight, the finger now pushes forward along its own axis (into a wall in front). Why do the joints need (almost) no torque?</summary><p>At q = 0 every φ = 0, so the x-row of J is Σ Lⱼ sin 0 = 0 for every joint. τ = Jᵀ F = 0 for a force along x. The force goes through every joint axis, the pins and bones carry it. In practice a slight bend makes the load buckle the finger, so this "free strength" is fragile.</p></details>
+<details class="ex"><summary>The MCP drum is 7 mm and the spool 5 mm. How much tendon does a 90° MCP flex wind onto the drum side, and how far does the servo turn?</summary><p>Tendon: 7 mm × π/2 = <b>11.0 mm</b>. The servo spool must reel in the same length: 11.0 / 5 = 2.2 rad = <b>126°</b>. That is the 1.4 ratio: the servo turns 1.4 times as far as the joint.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="1"><div class="q">What does τ = Jᵀ F let you compute?</div><div class="opts">
+<button>The fingertip position from the joint angles</button><button>The joint torques needed for a given fingertip force</button><button>The joint angles for a target tip position</button></div>
+<p class="fb">Forward kinematics gives the position; inverse kinematics gives angles. The transposed Jacobian maps a tip force to joint torques.</p></div>
+<div class="quiz" data-a="0"><div class="q">A straight finger presses down on a button. Which joint runs out of torque first if all three have the same limit?</div><div class="opts">
+<button>MCP</button><button>PIP</button><button>DIP</button></div>
+<p class="fb">Each joint's lever arm is its distance to the tip, and the MCP is farthest away (90 mm against 45 and 20).</p></div>
+<div class="quiz" data-a="2"><div class="q">At a singularity (the straight finger), what is true?</div><div class="opts">
+<button>The finger can move in every direction but push in none</button><button>The Jacobian has full rank</button><button>Some tip motion is impossible, and force along that same direction costs the joints nothing</button></div>
+<p class="fb">Velocity and force are duals: the direction the finger can't move in is the direction it resists without torque.</p></div>
+
+<div class="lab">
+<h3>Bench lab: the Jacobian in MuJoCo and on the table (40 min)</h3>
+<ol>
+<li>In Python (<code>uv run python</code>), load <code>sim/models/tendra_hand.xml</code> with <code>mujoco.MjModel.from_xml_path</code>, set a pose in <code>data.qpos</code>, call <code>mujoco.mj_forward</code>, then <code>mujoco.mj_jacSite(model, data, jacp, None, site_id)</code> for the site <code>index_tip</code>. <code>jacp</code> is the 3 × nv position Jacobian.</li>
+<li>Pick the three columns of the index finger's joints and compare them with your hand calculation for the same angles (use the real link lengths from the model). They should agree to within a millimetre per radian.</li>
+<li>Compute τ = Jᵀ F for F = 3 N into the palm and compare with the simulator above.</li>
+<li>On the V0 finger: measure the fingertip force on a kitchen scale in three poses (straight, half-curled, curled) at the same command. Predict the ranking with the Jacobian first, then measure. Log both in <code>research/log.md</code>.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">2 h</span><span><a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics">Modern Robotics</a> (Lynch and Park), chapters 4, 5 and 6 (<a href="https://hades.mech.northwestern.edu/images/2/25/MR-v2.pdf">free PDF</a>)<span class="k">Forward kinematics, velocity kinematics and statics, inverse kinematics. The standard modern textbook. Skip the screw-theory proofs at first.</span></span></li>
+<li><span class="t">25 min</span><span><a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics_Videos">Modern Robotics videos</a>, chapter 5, especially <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/5-2-statics-of-open-chains">5.2 Statics of open chains</a><span class="k">Short lectures, 3–6 minutes each. 5.2 is τ = Jᵀ F; 5.3–5.4 cover singularities and manipulability ellipsoids.</span></span></li>
+<li><span class="t">40 min</span><span><a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab">3Blue1Brown, Essence of linear algebra</a>, episodes 1–4 and 7<span class="k">If matrices, transposes and "a matrix is a map" feel unfamiliar, watch these first.</span></span></li>
+<li><span class="t">deep</span><span>Murray, Li, Sastry, <i>A Mathematical Introduction to Robotic Manipulation</i>, <a href="https://library.oapen.org/handle/20.500.12657/112144">open access</a>, chapter 5<span class="k">Multifingered hand kinematics and grasp statics. Dense, but the reference for Module 11.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>Joint space is what motors speak, task space is what tasks speak; kinematics translates.</li>
+<li>Jacobian column i = how the tip moves per radian of joint i = the joint-to-tip vector, turned 90°.</li>
+<li>τ = Jᵀ F: each joint's torque is the tip force times its own lever arm to the tip.</li>
+<li>Tip strength is set by the weakest joint for that pose and direction. For most presses it is the MCP.</li>
+<li>Couplings (DIP linkage C, tendon moment arms R) are just more matrices in the chain: τ_u = Cᵀ Rᵀ f style bookkeeping.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  const root = document.getElementById("finger");
+  const cv = root.querySelector("canvas");
+  const L = [45, 25, 20];
+  const NAMES = ["MCP", "PIP", "DIP"];
+  const RATIO = [1.4, 1.2, 1.2];
+  const ETA = 0.9;
+  const qIn = [root.querySelector("#f-q1"), root.querySelector("#f-q2"), root.querySelector("#f-q3")];
+  let view = null;
+
+  root.querySelectorAll("[data-servo]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-servo]").forEach((x) => x.classList.toggle("on", x === b));
+    root.querySelector('[data-k="ts"]').value = b.dataset.servo;
+    root.run();
+  }));
+  T.legend(document.getElementById("fleg"), [
+    { c: "--c2", t: "workspace" }, { c: "--c1", t: "reachable tip forces" },
+    { c: "--c3", t: "force ellipse" }, { c: "--c4", t: "max push in chosen direction" }]);
+
+  function fk(q) {
+    const pts = [[0, 0]];
+    let phi = 0, x = 0, y = 0;
+    for (let i = 0; i < 3; i++) { phi -= q[i]; x += L[i] * Math.cos(phi); y += L[i] * Math.sin(phi); pts.push([x, y]); }
+    return pts;
+  }
+  /* 2x3 Jacobian in mm/rad */
+  function jac(q) {
+    const phi = [-q[0], -(q[0] + q[1]), -(q[0] + q[1] + q[2])];
+    const J = [[0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < 3; i++) for (let j = i; j < 3; j++) {
+      J[0][i] += L[j] * Math.sin(phi[j]);
+      J[1][i] -= L[j] * Math.cos(phi[j]);
+    }
+    return J;
+  }
+  /* actuated Jacobian: columns per actuator (coupled: 2 columns) */
+  function jacA(q, cp) {
+    const J = jac(q);
+    if (!cp) return J;
+    return [[J[0][0], J[0][1] + 0.75 * J[0][2]], [J[1][0], J[1][1] + 0.75 * J[1][2]]];
+  }
+  function lims(v) {
+    const s = v.hold ? 0.5 : 1;
+    const l = RATIO.map((r) => v.ts * r * ETA * s);
+    return v.cp ? l.slice(0, 2) : l;
+  }
+  /* torque per newton in direction u, N·m (J in mm -> /1000) */
+  function tPerN(Ja, ux, uy) { return Ja[0].map((_, i) => (Ja[0][i] * ux + Ja[1][i] * uy) / 1000); }
+  function fmaxDir(Ja, lim, a) {
+    const t = tPerN(Ja, Math.cos(a), Math.sin(a));
+    let best = Infinity, who = -1;
+    t.forEach((ti, i) => { const f = lim[i] / Math.max(Math.abs(ti), 1e-9); if (f < best) { best = f; who = i; } });
+    return { f: best, who, t };
+  }
+
+  T.sim(root, (v) => {
+    if (v.cp) { qIn[2].value = Math.round(0.75 * v.q2); v.q3 = +qIn[2].value; root.querySelector('[data-o="q3"]').textContent = qIn[2].value + "°"; }
+    qIn[2].disabled = !!v.cp;
+    const q = [T.rad(v.q1), T.rad(v.q2), T.rad(v.q3)];
+    const pts = fk(q);
+    const Ja = jacA(q, v.cp);
+    const lim = lims(v);
+    const a = T.rad(v.fd);
+    const fm = fmaxDir(Ja, lim, a);
+    const cap = 120;
+    const tip = pts[3];
+    T.out(root, "fmax", fm.f > cap ? "> " + cap + " N" : fm.f.toFixed(1) + " N");
+    T.out(root, "lim", fm.f > cap ? "structure" : (v.cp && fm.who === 1 ? "PIP + DIP" : NAMES[fm.who]));
+    T.out(root, "tip", tip[0].toFixed(0) + ", " + tip[1].toFixed(0) + " mm");
+    const show = Math.min(fm.f, cap);
+    const names = v.cp ? ["MCP", "PIP + DIP"] : NAMES;
+    document.getElementById("fbars").innerHTML =
+      '<p style="font-size:13px;color:var(--ink2);margin:6px 0 4px">Share of each joint\'s limit used at the max push</p>' +
+      fm.t.map((ti, i) => {
+        const pct = Math.min(100, (Math.abs(ti) * show / lim[i]) * 100);
+        return `<div style="font-size:13px;display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.2em;gap:6px;align-items:center;margin:3px 0"><span>${names[i]}</span><span style="background:var(--bg2);border-radius:4px;height:10px"><span style="display:block;height:10px;border-radius:4px;width:${pct}%;background:var(${pct > 99 ? "--c4" : "--c1"})"></span></span><span class="n" style="text-align:right">${pct.toFixed(0)}%</span></div>`;
+      }).join("");
+
+    /* drawing */
+    const dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const s = Math.min(W / 175, H / 165);
+    const ox = W / 2 - 30 * s, oy = H / 2 - 30 * s;
+    const P = (p) => [ox + p[0] * s, oy - p[1] * s];
+    view = { ox, oy, s };
+    const cInk = T.col("--ink"), c1 = T.col("--c1"), c2 = T.col("--c2"), c3 = T.col("--c3"), c4 = T.col("--c4"), cRule = T.col("--rule"), cBg = T.col("--bg");
+    /* workspace */
+    g.fillStyle = cRule;
+    for (let a1 = -20; a1 <= 90; a1 += 5) for (let a2 = 0; a2 <= 100; a2 += 6) {
+      const list = v.cp ? [0.75 * a2] : [0, 20, 40, 60, 80];
+      list.forEach((a3) => { const p = P(fk([T.rad(a1), T.rad(a2), T.rad(a3)])[3]); g.fillRect(p[0] - 1, p[1] - 1, 2, 2); });
+    }
+    /* palm block */
+    g.fillStyle = cRule;
+    g.beginPath(); g.roundRect ? g.roundRect(ox - 46 * s, oy - 12 * s, 40 * s, 24 * s, 6) : g.rect(ox - 46 * s, oy - 12 * s, 40 * s, 24 * s); g.fill();
+    /* force region */
+    const tp = P(tip);
+    const fcap = 40 * v.ts * (v.hold ? 0.5 : 1);
+    const k = (Math.min(W, H) * 0.24) / fcap;
+    g.beginPath();
+    for (let d = 0; d <= 360; d += 2) {
+      const r = Math.min(fmaxDir(Ja, lim, T.rad(d)).f, fcap * 1.15) * k;
+      const x = tp[0] + r * Math.cos(T.rad(d)), y = tp[1] - r * Math.sin(T.rad(d));
+      d ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.closePath(); g.fillStyle = c1; g.globalAlpha = 0.14; g.fill(); g.globalAlpha = 0.7; g.strokeStyle = c1; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1;
+    /* force ellipse: F^T (J J^T) F = lim_mcp^2 */
+    const A = [0, 0, 0];
+    Ja[0].forEach((_, i) => { const jx = Ja[0][i] / 1000, jy = Ja[1][i] / 1000; A[0] += jx * jx; A[1] += jx * jy; A[2] += jy * jy; });
+    const tr = (A[0] + A[2]) / 2, df = Math.sqrt(((A[0] - A[2]) / 2) ** 2 + A[1] ** 2);
+    const l1 = tr + df, l2 = Math.max(tr - df, 1e-12);
+    const ang = Math.abs(A[1]) > 1e-12 ? Math.atan2(l1 - A[0], A[1]) : (A[0] >= A[2] ? 0 : Math.PI / 2);
+    const r1 = Math.min(lim[0] / Math.sqrt(l1), fcap * 3) * k, r2 = Math.min(lim[0] / Math.sqrt(l2), fcap * 3) * k;
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+    g.translate(tp[0], tp[1]); g.rotate(-ang);
+    g.setLineDash([6, 4]); g.strokeStyle = c3; g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(0, 0, r1, r2, 0, 0, 7); g.stroke(); g.setLineDash([]);
+    g.restore();
+    /* links */
+    const wd = [12, 10, 8].map((w) => w * s * 0.9);
+    for (let i = 0; i < 3; i++) {
+      const p0 = P(pts[i]), p1 = P(pts[i + 1]);
+      g.strokeStyle = c2; g.globalAlpha = 0.5 + i * 0.15; g.lineCap = "round"; g.lineWidth = wd[i];
+      g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 3; i++) {
+      const p = P(pts[i]);
+      g.fillStyle = cBg; g.strokeStyle = cInk; g.lineWidth = 2;
+      g.beginPath(); g.arc(p[0], p[1], Math.max(4, 3 * s), 0, 7); g.fill(); g.stroke();
+    }
+    /* max force arrow */
+    const fl = Math.min(fm.f, fcap * 1.15) * k;
+    const ex = tp[0] + fl * Math.cos(a), ey = tp[1] - fl * Math.sin(a);
+    g.strokeStyle = c4; g.fillStyle = c4; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(tp[0], tp[1]); g.lineTo(ex, ey); g.stroke();
+    const ha = Math.atan2(ey - tp[1], ex - tp[0]);
+    g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - 10 * Math.cos(ha - 0.4), ey - 10 * Math.sin(ha - 0.4)); g.lineTo(ex - 10 * Math.cos(ha + 0.4), ey - 10 * Math.sin(ha + 0.4)); g.closePath(); g.fill();
+    g.fillStyle = c1; g.beginPath(); g.arc(tp[0], tp[1], 5, 0, 7); g.fill();
+    g.font = "12px Inter,system-ui,sans-serif"; g.fillStyle = T.col("--ink2"); g.textAlign = "left"; g.textBaseline = "top";
+    g.fillText("force scale: " + fcap.toFixed(0) + " N = " + (fcap * k).toFixed(0) + " px", 10, 10);
+  });
+
+  /* drag the fingertip: damped least-squares IK */
+  let drag = false;
+  function ik(px, py) {
+    if (!view) return;
+    const target = [(px - view.ox) / view.s, -(py - view.oy) / view.s];
+    const cp = root.querySelector("#f-cp").checked;
+    let q = qIn.map((i) => T.rad(+i.value));
+    const lo = [-20, 0, 0].map(T.rad), hi = [90, 100, 80].map(T.rad);
+    for (let it = 0; it < 40; it++) {
+      if (cp) q[2] = 0.75 * q[1];
+      const tip = fk(q)[3];
+      const e = [target[0] - tip[0], target[1] - tip[1]];
+      if (Math.hypot(e[0], e[1]) < 0.2) break;
+      const Ja = jacA(q, cp);
+      const lam = 8;
+      const a = Ja[0].reduce((s, x) => s + x * x, 0) + lam * lam, b = Ja[0].reduce((s, x, i) => s + x * Ja[1][i], 0), c = Ja[1].reduce((s, x) => s + x * x, 0) + lam * lam;
+      const det = a * c - b * b;
+      const w = [(c * e[0] - b * e[1]) / det, (-b * e[0] + a * e[1]) / det];
+      const dq = Ja[0].map((_, i) => Ja[0][i] * w[0] + Ja[1][i] * w[1]);
+      q[0] += dq[0]; q[1] += dq[1]; if (!cp) q[2] += dq[2];
+      for (let i = 0; i < 3; i++) q[i] = T.clamp(q[i], lo[i], hi[i]);
+    }
+    if (cp) q[2] = 0.75 * q[1];
+    qIn.forEach((inp, i) => { inp.value = Math.round(T.deg(q[i])); });
+    root.run();
+  }
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener("pointerdown", (e) => { drag = true; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; ik(...pos(e)); });
+  cv.addEventListener("pointermove", (e) => { if (drag) ik(...pos(e)); });
+  cv.addEventListener("pointerup", () => { drag = false; cv.style.cursor = "grab"; });
+  cv.addEventListener("pointercancel", () => { drag = false; cv.style.cursor = "grab"; });
+}
+</script>
+</body>
+</html>

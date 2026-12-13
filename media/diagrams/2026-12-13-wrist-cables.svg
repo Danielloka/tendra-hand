@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" role="img" aria-labelledby="title desc">
+  <title id="title">Two motors tilt the wrist with four diagonal cords</title>
+  <desc id="desc">A square wrist seen along the arm. Servo L is tied to the front-left and back-right corners. Servo R is tied to the front-right and back-left corners. Pulling both servos the same way nods the wrist. Pulling them in opposite ways swings it sideways. Finger tendons pass through the open centre. Each cord is a two-to-one tackle.</desc>
+  <style>
+    .h { font: 700 15px system-ui, Segoe UI, sans-serif; fill: #1d1d1f; }
+    .b { font: 400 13px system-ui, Segoe UI, sans-serif; fill: #4a5160; }
+    .lab { font: 700 13px system-ui, Segoe UI, sans-serif; fill: #0066CC; }
+    .small { font: 600 12px system-ui, Segoe UI, sans-serif; fill: #1d1d1f; }
+  </style>
+  <rect width="880" height="400" fill="#f4f7fb"/>
+  <rect x="78" y="56" width="250" height="250" rx="28" fill="#fff" stroke="#1d1d1f" stroke-width="2"/>
+  <rect x="158" y="136" width="90" height="90" rx="10" fill="#f4f7fb" stroke="#0066CC" stroke-width="1.5"/>
+  <text class="lab" x="171" y="176">finger</text>
+  <text class="lab" x="168" y="196">tendons</text>
+  <!-- L corners: front-left, back-right -->
+  <circle cx="118" cy="96" r="16" fill="#0066CC"/>
+  <circle cx="288" cy="266" r="16" fill="#0066CC"/>
+  <text fill="#fff" font-family="system-ui, Segoe UI, sans-serif" font-size="13" font-weight="700" x="112" y="101">L</text>
+  <text fill="#fff" font-family="system-ui, Segoe UI, sans-serif" font-size="13" font-weight="700" x="282" y="271">L</text>
+  <!-- R corners -->
+  <circle cx="288" cy="96" r="16" fill="#1d1d1f"/>
+  <circle cx="118" cy="266" r="16" fill="#1d1d1f"/>
+  <text fill="#fff" font-family="system-ui, Segoe UI, sans-serif" font-size="13" font-weight="700" x="282" y="101">R</text>
+  <text fill="#fff" font-family="system-ui, Segoe UI, sans-serif" font-size="13" font-weight="700" x="112" y="271">R</text>
+  <text class="small" x="96" y="46">front of the wrist</text>
+  <text class="small" x="150" y="332">back</text>
+  <!-- pairing key -->
+  <rect x="400" y="56" width="440" height="128" rx="16" fill="#fff" stroke="#d8dde6"/>
+  <circle cx="428" cy="100" r="10" fill="#0066CC"/>
+  <text class="h" x="450" y="96">Servo L</text>
+  <text class="b" x="450" y="118">Front-left and back-right</text>
+  <circle cx="428" cy="156" r="10" fill="#1d1d1f"/>
+  <text class="h" x="450" y="152">Servo R</text>
+  <text class="b" x="450" y="174">Front-right and back-left</text>
+  <text class="h" x="400" y="230">How the wrist moves</text>
+  <text class="b" x="400" y="258">Wind both servos the same way and the</text>
+  <text class="b" x="400" y="278">wrist nods up and down. That is flexion.</text>
+  <text class="b" x="400" y="310">Wind them in opposite ways and it swings</text>
+  <text class="b" x="400" y="330">toward the thumb or the little finger.</text>
+  <text class="b" x="400" y="362">Each cord goes up around a pin and back</text>
+  <text class="b" x="400" y="382">down. That 2:1 tackle raises the torque.</text>
+</svg>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. The human hand</title>
+<meta name="claude:search" content="Module 2 of the Tendra Hand study hub: the human hand as the benchmark for a robot hand. Anatomy of tendons and pulleys, joint coupling, the thumb, grasp types, touch receptors and how people control grip force, with a grip-force lifting simulator and a coupled finger visualiser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>The human hand</h1>
+    <p class="lede">Your design target already exists, and it is the best tendon-driven hand ever made. Learn how it is built and, more importantly, how it is controlled: the trick to human dexterity is not strength but prediction.</p>
+    <p class="meta">Module 2 of 12 · about 45 minutes · benchmark</p>
+  </div>
+  <div class="hero" aria-label="Side view of a human finger with its tendons and pulleys">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Finger side view: bones, the two flexor tendons FDP and FDS, pulleys A2 and A4, and the extensor on the back</title>
+      <rect x="20" y="132" width="128" height="30" rx="15" fill="var(--c2)" opacity=".35"/>
+      <rect x="154" y="134" width="92" height="26" rx="13" fill="var(--c2)" opacity=".5"/>
+      <rect x="252" y="136" width="58" height="22" rx="11" fill="var(--c2)" opacity=".6"/>
+      <rect x="316" y="138" width="48" height="20" rx="10" fill="var(--c2)" opacity=".75"/>
+      <g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"><circle cx="151" cy="147" r="5"/><circle cx="249" cy="147" r="5"/><circle cx="313" cy="148" r="5"/></g>
+      <text x="84" y="128" text-anchor="middle" font-size="12" fill="var(--ink2)">metacarpal</text>
+      <text x="200" y="128" text-anchor="middle" font-size="12" fill="var(--ink2)">proximal</text>
+      <text x="281" y="128" text-anchor="middle" font-size="12" fill="var(--ink2)">middle</text>
+      <text x="342" y="128" text-anchor="middle" font-size="12" fill="var(--ink2)">distal</text>
+      <text x="151" y="186" text-anchor="middle" font-size="11">MCP</text><text x="249" y="186" text-anchor="middle" font-size="11">PIP</text><text x="313" y="186" text-anchor="middle" font-size="11">DIP</text>
+      <path d="M20 112 C120 110 200 116 250 122 C290 126 320 128 352 134" fill="none" stroke="var(--c3)" stroke-width="3"/>
+      <text x="30" y="104" font-size="12" fill="var(--c3)" font-weight="600">extensor (back)</text>
+      <path d="M20 176 L150 172 C200 171 240 170 270 165" fill="none" stroke="var(--c5)" stroke-width="3"/>
+      <path d="M20 182 L150 178 C210 177 280 174 350 160" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      <rect x="185" y="160" width="26" height="24" rx="4" fill="none" stroke="var(--c4)" stroke-width="2.5"/>
+      <rect x="268" y="152" width="22" height="22" rx="4" fill="none" stroke="var(--c4)" stroke-width="2.5"/>
+      <text x="198" y="204" text-anchor="middle" font-size="12" fill="var(--c4)">A2</text>
+      <text x="279" y="196" text-anchor="middle" font-size="12" fill="var(--c4)">A4</text>
+      <text x="24" y="214" font-size="12" fill="var(--blue)" font-weight="600">FDP → distal phalanx</text>
+      <text x="24" y="232" font-size="12" fill="var(--c5)" font-weight="600">FDS → middle phalanx</text>
+      <text x="20" y="40" font-size="15" font-weight="700">Muscles in the forearm, tendons to the fingers</text>
+      <text x="20" y="62" font-size="12" fill="var(--ink2)">Pulleys (red) hold the tendons to the bone,</text>
+      <text x="20" y="78" font-size="12" fill="var(--ink2)">exactly like sheaths and guides in a robot finger.</text>
+      <text x="20" y="270" font-size="12" fill="var(--ink2)">Palm side at the bottom. Simplified: lumbricals, interossei and the extensor hood not drawn.</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Name the parts of the hand that matter to a robot designer: bones, joints, extrinsic and intrinsic muscles, the flexor tendons and their pulleys.</li>
+    <li>Explain why the DIP joint follows the PIP joint, and why Tendra V1 copies that with a linkage.</li>
+    <li>Sort grasps into power and precision, and use the GRASP taxonomy as a test list.</li>
+    <li>Describe the four touch receptors and the timing of human grip control.</li>
+    <li>Explain grip–load coupling and the safety margin, and why prediction beats fast reflexes.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>Tendra V1 is a copy of this layout: servos in the forearm play the muscles, the spool strands play the tendons, PTFE tubes play the pulleys, the DIP linkage plays the oblique retinacular ligament. When you know why the biological version works, you know which features to keep and which you can skip.</div>
+
+<h2>The structure in numbers</h2>
+<p>The hand has <b>27 bones</b>: 8 small wrist bones (carpals), 5 metacarpals in the palm and 14 phalanges in the fingers (three per finger, two in the thumb). Depending on how you count, it has about <b>21 degrees of freedom</b> (DOF) beyond the wrist: four per finger and about five for the thumb. A degree of freedom is one independent way to move.</p>
+<div class="scroll"><table>
+<thead><tr><th>Joint</th><th>Type</th><th>DOF</th><th>Typical range</th><th>Tendra V1 name</th></tr></thead>
+<tbody>
+<tr><td>Finger MCP (knuckle)</td><td>condyloid</td><td>2: flex, sideways</td><td>about 0–90° flex, ±20° sideways</td><td><code>index_mcp_flex</code>, <code>index_mcp_abd</code></td></tr>
+<tr><td>Finger PIP</td><td>hinge</td><td>1</td><td>about 0–100°</td><td><code>index_pip</code></td></tr>
+<tr><td>Finger DIP</td><td>hinge</td><td>1 (but coupled)</td><td>about 0–80°</td><td><code>index_dip</code> (linkage, no servo)</td></tr>
+<tr><td>Thumb CMC</td><td>saddle</td><td>2 (+ some twist)</td><td>large cone of motion</td><td><code>thumb_cmc_rot</code>, <code>thumb_cmc_flex</code></td></tr>
+<tr><td>Thumb MCP</td><td>condyloid, stiff sideways</td><td>1–2</td><td>about 0–60°</td><td><code>thumb_mcp_flex</code></td></tr>
+<tr><td>Thumb IP</td><td>hinge</td><td>1</td><td>about 0–80°</td><td><code>thumb_ip</code></td></tr>
+</tbody></table></div>
+<p>The ranges above are typical textbook values and vary a lot between people. Use them as targets, not specs.</p>
+
+<h2>Extrinsic and intrinsic muscles</h2>
+<div class="two">
+<div>
+<p><b>Extrinsic muscles</b> sit in the forearm and reach the fingers through long tendons. They give strength. The two big finger flexors are:</p>
+<ul>
+<li><b>FDP</b> (flexor digitorum profundus): ends on the <em>distal</em> phalanx. It crosses the MCP, PIP and DIP, so it bends all three.</li>
+<li><b>FDS</b> (flexor digitorum superficialis): ends on the <em>middle</em> phalanx. It splits in two to let FDP pass through, and bends the MCP and PIP.</li>
+</ul>
+<p>The <b>extensors</b> run along the back of the finger and spread into a flat web called the <b>extensor hood</b>.</p>
+<p><b>Intrinsic muscles</b> sit inside the hand: the lumbricals and interossei (sideways spread, MCP flexion and straightening the PIP/DIP through the hood) and the thenar muscles of the thumb. They give fine control and shape.</p>
+</div>
+<figure class="ill">
+<svg viewBox="0 0 320 240" role="img"><title>Forearm muscles pulling tendons that cross several joints</title>
+<rect x="10" y="90" width="110" height="60" rx="26" fill="var(--c4)" opacity=".25"/>
+<text x="65" y="125" text-anchor="middle" font-size="12">forearm muscle</text>
+<path d="M120 112 L200 112 L260 104 L300 96" stroke="var(--blue)" stroke-width="3" fill="none"/>
+<path d="M120 128 L200 128 L250 122" stroke="var(--c5)" stroke-width="3" fill="none"/>
+<g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"><circle cx="160" cy="150" r="6"/><circle cx="222" cy="148" r="6"/><circle cx="270" cy="142" r="6"/></g>
+<text x="160" y="176" text-anchor="middle" font-size="11">wrist</text><text x="222" y="174" text-anchor="middle" font-size="11">MCP</text><text x="270" y="168" text-anchor="middle" font-size="11">PIP</text>
+<text x="300" y="88" text-anchor="end" font-size="12" fill="var(--blue)">FDP</text>
+<text x="250" y="114" text-anchor="end" font-size="12" fill="var(--c5)">FDS</text>
+<text x="10" y="210" font-size="12" fill="var(--ink2)">One tendon, many joints: a tendon that crosses</text>
+<text x="10" y="226" font-size="12" fill="var(--ink2)">a joint off its axis moves that joint too.</text>
+</svg>
+<figcaption>A tendon crossing several joints couples them. Your wrist angle changes how hard you can grip, for the same reason.</figcaption>
+</figure>
+</div>
+<p>Try it now: bend your wrist fully forward and make a fist. It is weak. The flexor tendons already used up their travel crossing the bent wrist. Surgeons call this <em>active insufficiency</em>. In Tendra the same problem appears when a strand crosses a joint off its axis, which is why V1 routes pass-through strands <b>exactly through the joint axes</b>: zero moment arm, zero coupling (Module 4).</p>
+
+<h2>Pulleys and bowstringing</h2>
+<p>The flexor tendons run in a tunnel of fibrous rings called <b>pulleys</b>: five annular ones (A1–A5) and three cross-shaped ones (C1–C3). The most important are <b>A2</b> on the proximal phalanx and <b>A4</b> on the middle phalanx. They keep the tendon close to the bone.</p>
+<p>If a climber tears A2, the tendon lifts away from the bone when it pulls, like the string of a bow. This <b>bowstringing</b> increases the moment arm, wastes tendon travel and loads the remaining pulleys. In a robot finger, a tendon that leaves its guide changes the joint's torque-per-tension and its travel-per-angle. Fixed, low-friction guides close to the axis are the robot pulley.</p>
+
+<h2>The DIP follows the PIP</h2>
+<p>Try to bend only the tip joint of your index finger while keeping the middle joint straight. Most people can't. A ligament (the oblique retinacular ligament) and the shared extensor hood link the two joints, so in normal motion the DIP angle is roughly <b>a fixed fraction of the PIP angle</b>. Studies report ratios around two-thirds to three-quarters, varying with the task.</p>
+<p>That is why ORCA, LEAP v2, Shadow and Tesla couple DIP to PIP, and why Tendra V1 uses a rigid bar with DIP ≈ 0.75 × PIP. Coupling saves a servo per finger and costs you very little: independent DIP motion is rarely needed.</p>
+</div>
+
+<section class="sim" id="couple">
+  <h3>Simulator: a coupled finger</h3>
+  <p class="sub">Move the joints and the coupling ratio. Blue: finger with DIP = ratio × PIP. Grey dashed: the same finger with a stiff DIP (ratio 0). The thin lines trace each fingertip as the PIP sweeps 0–100°.</p>
+  <div class="simgrid">
+    <div><div class="fig tall"><canvas></canvas></div><div class="legend" id="coupleg"></div></div>
+    <div class="ctl">
+      <label>MCP flexion <b data-o="mcp" data-u="°"></b><input type="range" data-k="mcp" min="0" max="90" step="1" value="30"></label>
+      <label>PIP flexion <b data-o="pip" data-u="°"></b><input type="range" data-k="pip" min="0" max="100" step="1" value="60"></label>
+      <label>DIP / PIP ratio <b data-o="ratio"></b><input type="range" data-k="ratio" min="0" max="1" step="0.05" value="0.75"></label>
+      <div class="readout"><div>DIP angle<b data-r="dip">–</b></div><div>Tip height drop<b data-r="drop">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> set MCP to 0 and sweep the PIP. With coupling the fingertip curls in towards the palm and the pad faces the thumb, which is what you want for a pinch. Without it, the tip pokes forward like a stick.</p>
+</section>
+
+<div class="col">
+<h2>The thumb makes the hand</h2>
+<p>The thumb's base (the CMC joint) is a <b>saddle joint</b>: two curved surfaces that let it swing in two directions, with a little twist on top. That lets the thumb pad turn to face the finger pads, a motion called <b>opposition</b>. Opposition is what makes pinches, tripod grips and tool use possible. The thumb is worth about half of hand function in disability ratings, more than any finger.</p>
+<p>Tendra V1 models this with <code>thumb_cmc_rot</code> (positive swings the thumb across the palm, −100° to +40°) and <code>thumb_cmc_flex</code>. The thumb's routing is the hardest in the hand: its IP strand bends about 285° through sheaths and crossings, so it loses the most force to friction (Module 4).</p>
+
+<h2>Power grips and precision grips</h2>
+<p>In 1956 John Napier split grasps into two families. A <b>power grip</b> wraps the fingers and palm around an object, with the thumb as a brace (a hammer, a pan handle). A <b>precision grip</b> holds the object between the pads of the fingers and thumb, so the fingers can move it (a pen, a key, a grape). The same object can be held either way: what changes is the <em>intent</em>.</p>
+<p>Feix and colleagues (2016) collected every grasp in the literature and merged them into <b>33 grasp types</b>, ordered by power/intermediate/precision, by which part opposes the thumb (pad, palm, side), and by thumb position. It is the best checklist for a robot hand: for each grasp, can your hand do it?</p>
+<figure class="ill">
+<svg viewBox="0 0 640 170" role="img"><title>Four example grasps from power to precision</title>
+<g font-size="12" text-anchor="middle">
+<g transform="translate(80 0)"><rect x="-22" y="30" width="44" height="100" rx="8" fill="var(--c2)" opacity=".35"/><path d="M-30 52 q-14 30 0 60 M-24 46 q30 -4 46 6 M-24 66 q34 -2 48 6 M-24 86 q34 -2 48 6 M-24 106 q30 -2 44 6" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round"/><text y="156">large wrap (power)</text></g>
+<g transform="translate(240 0)"><circle cx="0" cy="80" r="40" fill="var(--c2)" opacity=".35"/><path d="M-42 60 q20 -40 60 -30 M-46 84 q10 -30 50 -40 M-44 104 q30 4 60 -2 M30 40 q24 30 10 70" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round"/><text y="156">sphere (power)</text></g>
+<g transform="translate(400 0)"><rect x="-8" y="40" width="16" height="80" rx="4" fill="var(--c2)" opacity=".35"/><path d="M-36 70 q20 -10 28 4 M36 64 q-20 -6 -28 12 M30 96 q-12 -4 -22 4" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round"/><text y="156">tripod (precision)</text></g>
+<g transform="translate(560 0)"><circle cx="0" cy="80" r="6" fill="var(--c4)"/><path d="M-50 60 q30 -6 44 18 M50 100 q-30 6 -44 -16" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round"/><text y="156">tip pinch (precision)</text></g>
+</g>
+</svg>
+<figcaption>Simplified sketches of four of the 33 grasp types. Power grasps use the palm; precision grasps use the pads only.</figcaption>
+</figure>
+
+<h2>Human performance numbers</h2>
+<div class="scroll"><table>
+<thead><tr><th>Quantity</th><th class="n">Typical human value</th><th>What it means for a robot hand</th></tr></thead>
+<tbody>
+<tr><td>Tip pinch force</td><td class="n">about 50–80 N</td><td>Tendra V1 now: 3.4 N stall. Commercial hands: 9–20 N.</td></tr>
+<tr><td>Power grip (dynamometer)</td><td class="n">about 300–535 N</td><td>From Tendra's tendon-mechanics research.</td></tr>
+<tr><td>Force needed for most daily tasks</td><td class="n">mostly under 10–20 N</td><td>Strength helps, but control matters more for chores.</td></tr>
+<tr><td>Two-point discrimination at the fingertip</td><td class="n">about 2–3 mm</td><td>Spacing of taxels in a tactile skin. Tendra's pad: 6 mm pitch.</td></tr>
+<tr><td>Touch receptors in the hand's palm skin</td><td class="n">about 17 000</td><td>Densest at the fingertips.</td></tr>
+<tr><td>Automatic grip correction after a slip</td><td class="n">about 60–80 ms</td><td>Faster than a voluntary reaction, slower than a 1 kHz servo loop.</td></tr>
+<tr><td>Voluntary reaction time</td><td class="n">about 150–250 ms</td><td>Too slow to catch a slip by thinking.</td></tr>
+</tbody></table></div>
+<p>All of these are "about" values from the literature: they vary with person, age and test method.</p>
+
+<h2>Touch: four receptors, four jobs</h2>
+<p>The skin of your palm and fingers has four kinds of mechanoreceptors. Two adapt fast (they fire when something changes), two adapt slowly (they keep firing while a stimulus lasts). Two have small receptive fields near the surface, two have large ones deeper down.</p>
+<div class="scroll"><table>
+<thead><tr><th>Receptor</th><th>Type</th><th>Senses best</th><th>Robot equivalent</th></tr></thead>
+<tbody>
+<tr><td>Meissner corpuscle</td><td>FA-I: fast, small field</td><td>Slip, light flutter, the moment of contact</td><td>High-rate change detection on a taxel</td></tr>
+<tr><td>Merkel disc</td><td>SA-I: slow, small field</td><td>Steady pressure, edges, shape, texture</td><td>A pressure map (MLX90393 array)</td></tr>
+<tr><td>Pacinian corpuscle</td><td>FA-II: fast, large field</td><td>Vibration, peaking at about 200–300 Hz; tool contact</td><td>A microphone or accelerometer in the finger</td></tr>
+<tr><td>Ruffini ending</td><td>SA-II: slow, large field</td><td>Skin stretch, finger posture, sideways (shear) force</td><td>Shear sensing (3-axis magnetic taxels)</td></tr>
+</tbody></table></div>
+<p>The lesson: you need both <b>what is there</b> (slow, static maps) and <b>what just changed</b> (fast events). A robot that only reads static pressure will notice a slip too late.</p>
+
+<h2>Grip–load coupling: the real secret</h2>
+<p>Roland Johansson and his colleagues measured people lifting small objects between finger and thumb. They found that the grip force (squeezing) rises <b>at the same time</b> as the load force (the object's weight plus its acceleration), not after it. The brain <b>predicts</b> the load from an internal model of the object and moves both forces together. The grip stays a little above the slip limit: a <b>safety margin</b> of very roughly 10–40 %, adjusted to the skin friction. Touch is used to <em>update</em> the model: at first contact, and when a slip happens, the automatic correction comes in about 60–80 ms.</p>
+<div class="formula">grip ≥ load / (2·μ)    (two-finger pinch)<small>Two contacts each give at most μ·grip of friction. Silicone (μ ≈ 1) needs about a third of the squeeze that PLA (μ ≈ 0.3) needs.</small></div>
+</div>
+
+<section class="sim" id="grip">
+  <h3>Simulator: lifting with prediction or with reflexes only</h3>
+  <p class="sub">A two-finger pinch lifts an object 10 cm. Red: the minimum grip that avoids slip. Blue: human-like control, which predicts the load from the expected mass and corrects with touch after a delay. Teal: feedback only, reacting after the delay. Grey: a constant squeeze. Shaded slip time is counted on the right.</p>
+  <div class="simgrid">
+    <div><div class="fig tall"><canvas></canvas></div><div class="legend" id="gripleg"></div></div>
+    <div class="ctl">
+      <label>Real mass <b data-o="m" data-u=" g"></b><input type="range" data-k="m" min="20" max="800" step="10" value="200"></label>
+      <label>Expected mass <b data-o="me" data-u=" g"></b><input type="range" data-k="me" min="20" max="800" step="10" value="200"></label>
+      <label>Pad friction μ <b data-o="mu" data-f="2"></b><input type="range" data-k="mu" min="0.2" max="1.2" step="0.05" value="0.3"></label>
+      <label>Lift duration <b data-o="D" data-u=" s" data-f="2"></b><input type="range" data-k="D" min="0.15" max="1.2" step="0.05" value="0.5"></label>
+      <label>Sensing delay <b data-o="lag" data-u=" ms"></b><input type="range" data-k="lag" min="0" max="300" step="10" value="70"></label>
+      <label>Safety margin <b data-o="sm" data-u=" %"></b><input type="range" data-k="sm" min="0" max="100" step="5" value="25"></label>
+      <label>Constant squeeze <b data-o="gc" data-u=" N"></b><input type="range" data-k="gc" min="0" max="20" step="0.5" value="5"></label>
+      <div class="readout"><div>Slip, predictive<b data-r="s1">–</b></div><div>Slip, feedback<b data-r="s2">–</b></div><div>Slip, constant<b data-r="s3">–</b></div><div>Peak grip needed<b data-r="pk">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) Shorten the lift: feedback-only slips during the acceleration peak, prediction doesn't. (2) Make the real mass bigger than expected: now prediction slips too, briefly, until touch corrects it. That is the "suitcase that turned out to be empty" feeling in reverse. (3) Raise μ to 1.0 (silicone pads): every strategy needs about a third of the force.</p>
+</section>
+
+<div class="col">
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>Shadow Dexterous Hand</h4><p>The classic research hand built to human proportions: 20 forearm motors, about 40 tendons, coupled DIP–PIP like a human finger.</p><span class="tag"><a href="https://shadowrobot.com/wp-content/uploads/2025/09/shadow_dexterous_hand_e_technical_specification.pdf">Technical specification (PDF)</a></span></div>
+  <div class="card"><h4>1X NEO hand</h4><p>22 + 3 DOF, motors in the forearm, tactile skin that senses normal force, location and shear: the Merkel and Ruffini jobs in one skin.</p><span class="tag"><a href="https://www.1x.tech/discover/neos-hands">1x.tech: NEO's hands</a></span></div>
+  <div class="card"><h4>ORCA hand (ETH)</h4><p>Open-source, tendon-driven, 17 DOF, DIP rigidly coupled to PIP, tendons through the joint axes. Tendra's closest relative.</p><span class="tag"><a href="https://arxiv.org/abs/2504.04259">arXiv 2504.04259</a></span></div>
+  <div class="card"><h4>Tendra V1</h4><p>20 joints on 16 servos: 4 per finger, DIP by linkage, 4-DOF thumb. Fingertips: a 2 × 2 magnetic taxel pad plus a tip taxel (designed).</p><span class="tag">hardware/CLAUDE.md</span></div>
+</div>
+<figure>
+<img src="assets/img/2026-10-19-v1-hand-render.png" alt="Render of the Tendra V1 five-finger hand">
+<figcaption>Tendra V1 render. Compare each joint with the table above: which human motions does it keep, and which does it drop?</figcaption>
+</figure>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>Count Tendra V1's DOF against the human hand. What is missing?</summary><p>V1 has 20 joints (16 driven + 4 coupled DIPs) against about 21 in a human hand. Missing: the palm's ability to cup (the 4th and 5th metacarpals move in a real hand, which lets the ring and little finger meet the thumb), and some thumb CMC twist. The cupping matters for power grasps of small spheres.</p></details>
+<details class="ex"><summary>You lift a 300 g mug by pinching its rim. Pads are bare PLA (μ 0.3), and the lift accelerates at 2 m/s². What is the minimum grip, and what grip with a 25 % margin?</summary><p>Load = 0.3 × (9.81 + 2) = 3.54 N. Minimum grip = 3.54 / (2 × 0.3) = 5.9 N. With margin: <b>7.4 N</b>. Tendra V1's 1.7 N hold can't do it; HLS3606M (6.6 N hold) nearly can; silicone pads (μ 1) drop the need to 2.2 N.</p></details>
+<details class="ex"><summary>Why can't the human brain catch a slip with a voluntary reaction? What does that mean for Tendra's software layers?</summary><p>A voluntary reaction takes about 150–250 ms; an object dropping falls about 10–30 cm in that time. Grip must be planned ahead (feedforward), with a fast automatic loop for slips (about 70 ms). In Tendra: the PC policy plans grip with the motion (slow, 10–50 Hz), and the ESP32 must hold a fast safety loop that raises grip when a tactile slip event comes in, without waiting for the PC.</p></details>
+<details class="ex"><summary>Which grasps in the GRASP taxonomy need the thumb to oppose the little finger? Can V1 do them?</summary><p>Examples: some sphere and disk grasps where the little finger wraps round. They need thumb opposition plus palm cupping. V1's thumb can swing across (cmc_rot up to −100°) but the palm is rigid, so these are only partly possible. A good future DOF to consider.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="1"><div class="q">Which tendon bends the fingertip (DIP) joint?</div><div class="opts">
+<button>FDS, the superficial flexor</button><button>FDP, the deep flexor</button><button>The extensor hood</button></div>
+<p class="fb">FDP ends on the distal phalanx. FDS ends on the middle phalanx and splits to let FDP through.</p></div>
+<div class="quiz" data-a="2"><div class="q">Why does a human grip not slip when you lift something fast?</div><div class="opts">
+<button>The skin's friction rises with speed</button><button>A reflex squeezes harder after the slip starts</button><button>The brain raises grip in parallel with the predicted load</button></div>
+<p class="fb">Grip–load coupling is predictive. Reflexes correct mistakes; they don't do the main job.</p></div>
+<div class="quiz" data-a="0"><div class="q">Which receptor is best at detecting the vibration of a tool touching something?</div><div class="opts">
+<button>Pacinian corpuscle</button><button>Merkel disc</button><button>Ruffini ending</button></div>
+<p class="fb">Pacinian corpuscles are fast-adapting, deep and very sensitive to vibration around 200–300 Hz.</p></div>
+
+<div class="lab">
+<h3>Bench lab: measure your own hand (25 min)</h3>
+<ol>
+<li>Coupling: film your index finger from the side while you curl it slowly, next to a printed protractor. Read PIP and DIP angles from 5 frames and plot DIP against PIP. Is your ratio near 0.75?</li>
+<li>Pinch force: press a kitchen scale between thumb and index pads as hard as you can (careful). Then do it with the scale on a table and only your index pressing down. Compare with Tendra's 3.4 N.</li>
+<li>Grip–load coupling, felt: hold a glass of water by pinching it, and ask someone to pour slowly. Notice that your grip rises before you consciously decide.</li>
+<li>Write the numbers in <code>research/log.md</code>: they are your personal design targets.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">40 min</span><span>Johansson &amp; Flanagan (2009), "Coding and use of tactile signals from the fingertips in object manipulation tasks", <i>Nature Reviews Neuroscience</i>. <a href="https://doi.org/10.1038/nrn2621">doi:10.1038/nrn2621</a> · <a href="https://web.stanford.edu/class/cs114/readings/MK-Johansson.pdf">course PDF</a><span class="k">The key paper on grip control. Read the figures and their captions first.</span></span></li>
+<li><span class="t">25 min</span><span>Feix et al. (2016), "The GRASP Taxonomy of Human Grasp Types", <i>IEEE THMS</i>. <a href="https://www.eng.yale.edu/grablab/pubs/Feix_THMS2016.pdf">PDF</a> · <a href="https://doi.org/10.1109/THMS.2015.2470657">doi</a><span class="k">Print the big table of 33 grasps and test V1 against it in the sim.</span></span></li>
+<li><span class="t">15 min</span><span><a href="https://www.1x.tech/discover/neos-hands">1X: NEO's hands</a><span class="k">How a company designing for homes reasons about human-likeness.</span></span></li>
+<li><span class="t">10 min</span><span>Search "flexor tendon pulley system A2 A4" for an anatomy diagram, and "oblique retinacular ligament" for the DIP–PIP link.<span class="k">Look at a real dissection photo once; it makes the routing obvious.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>The human hand is a tendon-driven hand with the motors (muscles) in the forearm: Tendra's layout.</li>
+<li>Pulleys keep tendons close to the bone; lose them and you get bowstringing. Robot guides do the same job.</li>
+<li>DIP follows PIP (ratio about 0.7); coupling is human-like and saves a servo.</li>
+<li>Opposition of the thumb is the single most valuable motion in the hand.</li>
+<li>Humans grip by prediction plus a fast touch-based correction, with a small safety margin. Copy that structure in software.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  /* coupled finger */
+  const root = document.getElementById("couple");
+  T.legend(document.getElementById("coupleg"), [{ c: "--c1", t: "coupled DIP" }, { c: "--c2", t: "stiff DIP" }]);
+  const Ls = [45, 25, 20];
+  const pts = (mcp, pip, dip) => {
+    let x = 0, y = 0, a = 0; const out = [[0, 0]];
+    [mcp, pip, dip].forEach((q, i) => { a -= q; x += Ls[i] * Math.cos(a); y += Ls[i] * Math.sin(a); out.push([x, y]); });
+    return out;
+  };
+  T.sim(root, (v) => {
+    const cv = root.querySelector("canvas");
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const s = Math.min(W / 110, H / 100), ox = W * 0.12, oy = H * 0.28;
+    const P = (p) => [ox + p[0] * s, oy - p[1] * s];
+    const mcp = T.rad(v.mcp), pip = T.rad(v.pip);
+    const path = (ratio) => { const o = []; for (let d = 0; d <= 100; d += 2) { const p = pts(mcp, T.rad(d), T.rad(d) * ratio); o.push(p[3]); } return o; };
+    const line = (arr, col, w, dash) => { g.strokeStyle = T.col(col); g.lineWidth = w; g.setLineDash(dash || []); g.lineCap = "round"; g.beginPath(); arr.forEach((p, i) => { const [X, Y] = P(p); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); g.setLineDash([]); };
+    g.fillStyle = T.col("--rule"); g.fillRect(0, oy - 8, ox, 16);
+    line(path(0), "--c2", 1, [3, 3]);
+    line(path(v.ratio), "--c1", 1);
+    line(pts(mcp, pip, 0), "--c2", 7, [6, 5]);
+    const f = pts(mcp, pip, pip * v.ratio);
+    line(f, "--c1", 9);
+    g.fillStyle = T.col("--ink");
+    f.slice(0, 3).forEach((p) => { const [X, Y] = P(p); g.beginPath(); g.arc(X, Y, 4, 0, 7); g.fill(); });
+    T.out(root, "dip", (v.pip * v.ratio).toFixed(0) + "°");
+    T.out(root, "drop", (-f[3][1]).toFixed(0) + " mm");
+  });
+}
+{
+  /* grip-load coupling */
+  const root = document.getElementById("grip");
+  T.legend(document.getElementById("gripleg"), [{ c: "--c4", t: "slip limit" }, { c: "--c1", t: "predict + correct" }, { c: "--c3", t: "feedback only" }, { c: "--c2", t: "constant" }]);
+  T.sim(root, (v) => {
+    const g0 = 9.81, h = 0.1, t0 = 0.5, dt = 0.002, Tend = t0 + v.D + 0.6;
+    const load = (t, m) => {
+      if (t < 0.2) return 0;
+      if (t < t0) return m * g0 * Math.min(1, (t - 0.2) / 0.25);
+      const s = (t - t0) / v.D;
+      const a = s < 1 ? (h / v.D ** 2) * (60 * s - 180 * s ** 2 + 120 * s ** 3) : 0;
+      return m * (g0 + a);
+    };
+    const m = v.m / 1000, me = v.me / 1000, k = (1 + v.sm / 100) / (2 * v.mu), lag = v.lag / 1000;
+    const lim = [], pr = [], fb = [], cs = [];
+    let s1 = 0, s2 = 0, s3 = 0, pk = 0;
+    for (let t = 0; t <= Tend; t += dt) {
+      const L = load(t, m), need = L / (2 * v.mu);
+      const fbk = t > lag ? load(t - lag, m) * k : 0;
+      const ff = load(t, me) * k;
+      const gp = Math.max(ff, fbk), gf = fbk, gk = t > 0.15 ? v.gc : 0;
+      if (need > gp + 1e-9) s1 += dt; if (need > gf + 1e-9) s2 += dt; if (need > gk + 1e-9) s3 += dt;
+      pk = Math.max(pk, need);
+      lim.push([t, need]); pr.push([t, gp]); fb.push([t, gf]); cs.push([t, gk]);
+    }
+    const ms = (x) => (x * 1000).toFixed(0) + " ms";
+    T.out(root, "s1", ms(s1)); T.out(root, "s2", ms(s2)); T.out(root, "s3", ms(s3)); T.out(root, "pk", pk.toFixed(1) + " N");
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: cs, c: "--c2", dash: [5, 4] }, { d: fb, c: "--c3" }, { d: pr, c: "--c1", w: 2.5 }, { d: lim, c: "--c4", w: 2 }],
+      x: [0, Tend], y: [0, Math.max(pk * 1.6, v.gc * 1.1, 2)], xl: "time (s)", yl: "grip force (N)",
+      vl: [{ x: t0, c: "--c2", label: "lift starts" }],
+    });
+  });
+}
+</script>
+</body>
+</html>

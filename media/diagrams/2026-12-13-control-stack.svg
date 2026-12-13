@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 250" role="img" aria-labelledby="title desc">
+  <title id="title">From a joint angle on the computer to a pull on a tendon</title>
+  <desc id="desc">Three stages: a PC sends joint targets in radians, an ESP32-S3 turns them into servo commands, and motors in the forearm pull tendons that bend the joints.</desc>
+  <style>
+    .card { fill: #fff; stroke: #d8dde6; stroke-width: 1.5; }
+    .h { font: 700 16px system-ui, Segoe UI, sans-serif; fill: #1d1d1f; }
+    .b { font: 400 13px system-ui, Segoe UI, sans-serif; fill: #4a5160; }
+    .tag { font: 600 12px system-ui, Segoe UI, sans-serif; fill: #0066CC; }
+    .arr { stroke: #0066CC; stroke-width: 2; fill: none; }
+  </style>
+  <rect width="880" height="250" fill="#f4f7fb"/>
+  <rect class="card" x="28" y="48" width="220" height="150" rx="18"/>
+  <rect class="card" x="330" y="48" width="220" height="150" rx="18"/>
+  <rect class="card" x="632" y="48" width="220" height="150" rx="18"/>
+  <text class="tag" x="48" y="78">1 · Computer</text>
+  <text class="h" x="48" y="106">Joint targets</text>
+  <text class="b" x="48" y="132">Angles in radians.</text>
+  <text class="b" x="48" y="152">Learning, teleop and</text>
+  <text class="b" x="48" y="172">the MuJoCo twin live here.</text>
+  <text class="tag" x="350" y="78">2 · ESP32-S3</text>
+  <text class="h" x="350" y="106">Motor control</text>
+  <text class="b" x="350" y="132">Torque stays off until</text>
+  <text class="b" x="350" y="152">a command arrives.</text>
+  <text class="b" x="350" y="172">Nothing moves on boot.</text>
+  <text class="tag" x="652" y="78">3 · Forearm</text>
+  <text class="h" x="652" y="106">Tendons</text>
+  <text class="b" x="652" y="132">Servos wind spools.</text>
+  <text class="b" x="652" y="152">Cords run through the</text>
+  <text class="b" x="652" y="172">wrist and bend the joints.</text>
+  <path class="arr" d="M256 123 H318" marker-end="url(#ah)"/>
+  <path class="arr" d="M558 123 H620" marker-end="url(#ah)"/>
+  <text class="b" x="262" y="112" font-size="11">USB-C</text>
+  <text class="b" x="564" y="112" font-size="11">servo bus</text>
+  <defs>
+    <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#0066CC"/>
+    </marker>
+  </defs>
+</svg>

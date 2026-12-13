@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12. The frontier and your capstone</title>
+<meta name="claude:search" content="Module 12 of the Tendra Hand study hub: how today's leading robot hands get smooth, strong and precise motion, the layered control stack from learned policy to kilohertz motor loop, and how learning (reinforcement learning, imitation, vision-language-action models) drives hands. Ends with four hands-on capstone projects, a mastery checklist and a three-week study schedule.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+<style>
+.bars{display:flex;flex-direction:column;gap:8px;margin:18px 0}
+.bar{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.bar .tr{background:var(--bg2);border-radius:6px;height:22px;position:relative}
+.bar .fl{background:var(--c2);height:100%;border-radius:6px}
+.bar .fl.me{background:var(--blue)}
+.bar .fl.hu{background:var(--c3)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.bar{grid-template-columns:8em minmax(0,1fr) 4.5em;font-size:13px}}
+.check{list-style:none;padding:0}
+.check li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--rule);margin:0}
+.check input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--blue)}
+.check label{cursor:pointer}
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+.cap{border:1px solid var(--rule);border-radius:18px;padding:18px 22px;margin:18px 0}
+.cap h3{margin-top:0}
+.cap .ok{background:var(--bg3);border-radius:12px;padding:10px 14px;font-size:15px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>The frontier and your capstone</h1>
+    <p class="lede">The best hands of 2026 combine everything in this course: strong low-ratio actuators, stiff slick tendons, kilohertz force loops, skin that feels shear, and a learned policy on top. Here is how they fit together, and four projects that turn your knowledge into a better Tendra hand.</p>
+    <p class="meta">Module 12 of 12 · about 60 minutes plus capstone projects · frontier</p>
+  </div>
+  <div class="hero" aria-label="Drawing of the layered control stack of a modern robot hand">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>The control stack: a slow learned policy over a fast motor loop</title>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+      <rect x="20" y="22" width="250" height="54" rx="14" fill="var(--bg3)" stroke="var(--blue)"/>
+      <text x="36" y="46" font-size="14" font-weight="700">Vision-language model</text>
+      <text x="36" y="64" font-size="12" fill="var(--ink2)">what to do · about 7–10 Hz</text>
+      <rect x="20" y="96" width="250" height="54" rx="14" fill="var(--bg3)" stroke="var(--blue)"/>
+      <text x="36" y="120" font-size="14" font-weight="700">Visuomotor policy</text>
+      <text x="36" y="138" font-size="12" fill="var(--ink2)">how to move · 30–200 Hz</text>
+      <rect x="20" y="170" width="250" height="54" rx="14" fill="var(--bg2)" stroke="var(--c3)"/>
+      <text x="36" y="194" font-size="14" font-weight="700">Joint and force loop</text>
+      <text x="36" y="212" font-size="12" fill="var(--ink2)">PID, impedance, reflexes · 500 Hz–1 kHz</text>
+      <rect x="20" y="244" width="250" height="40" rx="14" fill="var(--c2)" opacity=".85"/>
+      <text x="36" y="269" font-size="14" font-weight="700" fill="#fff">Motors, tendons, joints</text>
+      <path d="M145 76 V94 M145 150 V168 M145 224 V242" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ah)"/>
+      <path d="M330 270 C370 230 370 80 300 46" fill="none" stroke="var(--c3)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+      <text x="300" y="150" font-size="12" fill="var(--c3)">sensors:</text>
+      <text x="300" y="166" font-size="12" fill="var(--c3)">camera, touch,</text>
+      <text x="300" y="182" font-size="12" fill="var(--c3)">current, angle</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Explain how six leading hands get smoothness, strength and precision, in the terms of Modules 1–11.</li>
+    <li>Draw the layered control stack and say why each layer runs at its rate.</li>
+    <li>Describe the three ways hands learn skills: reinforcement learning in simulation, imitation from teleoperation, and vision-language-action models.</li>
+    <li>Plan and finish a capstone project on your own hardware, with a measurable result.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>Tendra's architecture (PC policy → ESP32 → smart servos over tendons) already has the shape the leaders use. The gaps are specific and fixable: fingertip force, the low-level loop rate, force sensing in the actuator, and touch. The capstones attack exactly those.</div>
+
+<h2>How the best hands do it</h2>
+<p>Each row below is a design answer to the same three problems. Read it as a review of the course: you should now be able to explain every cell.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Hand</th><th>Strong</th><th>Smooth</th><th>Precise and gentle</th></tr></thead>
+<tbody>
+<tr><td><b>Shadow Dexterous Hand</b></td><td>20 motors in the forearm, one spool per joint with agonist and antagonist Spectra tendons (Tendra's own scheme)</td><td>Tendon tensioners, split-spool preload against slack</td><td>Strain-gauge force sensor on each tendon, joint Hall sensors, optional tactile tips</td></tr>
+<tr><td><b>LEAP Hand</b> (CMU)</td><td>16 Dynamixel XC330 directly in the joints</td><td>Direct drive: no tendon friction or stretch</td><td>Current-based position control: goes to a position but never pushes past a set current</td></tr>
+<tr><td><b>ORCA</b> (ETH, 2025)</td><td>Tendons from servos (Dynamixel, or Feetech HLS3915 in the newer variant), 0.4 mm braid</td><td>Tendons cross joints at the centre of rotation; ratchet spools keep tension</td><td>Auto-calibration against hard stops; joints that pop out under overload; FSR fingertips</td></tr>
+<tr><td><b>Aero Hand Open</b> (TetherIA)</td><td>7 × HLS3606M, about 12 N per finger, Kevlar/Vectran tendons</td><td>Backdrivable tendon drive, PIP–DIP cable coupling</td><td>A simulation model of the cable transmission itself, so an RL policy transfers to the real hand without fine-tuning</td></tr>
+<tr><td><b>Tesla Optimus V3</b> (patents)</td><td>22 DOF hand driven from about 25 actuators in the forearm</td><td>Braided polymer cables in lubricated lined tubes; tendons cross the wrist on its axes</td><td>Much more tactile sensing than earlier versions (details not public)</td></tr>
+<tr><td><b>1X NEO</b> (July 2026)</td><td>45 N fingertip, 2.6 N·m knuckle, motors in the forearm</td><td>Quasi-direct-drive tendons at about 5–15:1: little friction, no stiction staircase</td><td>Every joint force-controlled and backdrivable; tactile skin with shear; ±0.2 mm</td></tr>
+<tr><td><b>Sharpa Wave</b></td><td>20 N fingertip, 22 actuated DOF, tendon transmission</td><td>500 Hz control loop</td><td>More than 1,000 taxels per fingertip plus a torque sensor per finger</td></tr>
+<tr><td><b>Figure 03 + Helix 02</b></td><td>In-house actuators (not published)</td><td>A learned whole-body "System 0" running at 1 kHz under the slower policies</td><td>Fingertip tactile sensors and palm cameras; shown unscrewing caps and picking single pills</td></tr>
+</tbody></table></div>
+<p>Two lessons stand out. First, <b>the actuator decides the feel</b>: low gear ratios (1X) or current sensing (LEAP, ORCA, Aero) turn the motor itself into a force sensor, which no software trick on a high-ratio servo fully replaces. Second, <b>touch is now the differentiator</b>: every flagship hand has fingertip sensing, most with shear.</p>
+
+<h3>Fingertip force: where Tendra stands</h3>
+<div class="bars" id="forcebars" aria-label="Fingertip force of robot hands compared with a human"></div>
+<p style="font-size:14px;color:var(--ink2)">Published or designed figures from <code>research/references/hands/</code>. The measures differ (stall vs continuous, pinch vs single finger), so read this as orders of magnitude. Tendra values are design estimates, not measurements yet.</p>
+
+<h2>The layered control stack</h2>
+<p>No single loop can be smart and fast at once. A vision-language model that understands "put the cup in the sink" needs tens of milliseconds or more per step on a big GPU; a finger that meets a surface needs a response within a millisecond or two. So every serious system stacks loops, each running as fast as its job needs and as slow as its brain allows:</p>
+<ul>
+<li><b>Reasoning layer, about 7–10 Hz.</b> Reads the scene and the instruction, picks the next sub-goal. Figure's original Helix used a vision-language "System 2" at 7–9 Hz.</li>
+<li><b>Visuomotor policy, 30–200 Hz.</b> Turns camera images and joint states into joint targets or short action chunks. Helix's "System 1" ran at 200 Hz; ACT and Diffusion Policy output chunks of future actions at a few tens of Hz.</li>
+<li><b>Joint and force loop, 500 Hz–1 kHz.</b> PID, impedance, current limits and reflexes (Modules 6–8, 11). Sharpa runs at 500 Hz, Figure's System 0 at 1 kHz.</li>
+<li><b>Motor current loop, 10–40 kHz.</b> Inside the servo or FOC driver (Module 3). You rarely touch it.</li>
+</ul>
+<p>The interface between layers is where smoothness is won or lost. A policy at 10 Hz that hands raw steps to the servo gives the staircase of Module 7. The fix is the same as in Module 7: interpolate or plan a jerk-limited trajectory between policy outputs, at the low-level rate.</p>
+</div>
+
+<section class="sim" id="stack">
+  <h3>Simulator: policy rate, loop rate and delay</h3>
+  <p class="sub">A finger joint tracks a moving target (say, following an object). The policy sees the target late (inference delay) and only at its own rate; the low-level loop turns policy outputs into servo commands. Grey: the true target. Dashed: what the policy sends. Blue: the joint.</p>
+  <div class="simgrid">
+    <div>
+      <div class="fig tall"><canvas></canvas></div>
+      <div class="legend" id="stackleg"></div>
+    </div>
+    <div class="ctl">
+      <label>Policy rate <b data-o="fp" data-u=" Hz"></b><input type="range" data-k="fp" min="2" max="200" step="1" value="10"></label>
+      <label>Inference delay <b data-o="d" data-u=" ms"></b><input type="range" data-k="d" min="0" max="200" step="5" value="50"></label>
+      <label>Low-level loop rate <b data-o="fl" data-u=" Hz"></b><input type="range" data-k="fl" min="20" max="1000" step="10" value="50"></label>
+      <label><input type="checkbox" data-k="interp" style="width:20px;height:20px;vertical-align:middle;accent-color:var(--blue)"> Interpolate between policy outputs</label>
+      <div class="readout"><div>Tracking error (RMS)<b data-r="e">–</b></div><div>Peak acceleration<b data-r="acc">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) Start at 10 Hz policy, 50 Hz loop, no interpolation: big jerky steps, huge accelerations. (2) Tick interpolation: the motion is smooth, but the error grows a little (interpolation adds one policy period of lag). (3) Raise the low-level rate to 500 Hz: smoother still. (4) Increase the delay: error grows no matter how fast the low-level loop is. That is why action chunking (predicting several future steps) and fast hardware for inference matter.</p>
+</section>
+
+<div class="col">
+<div class="box"><h4>The model behind the simulator</h4>
+<p>The target is a sum of two sine waves (0.8 Hz and 2.1 Hz). The policy samples it every 1/f_policy seconds, but sees the value from <i>delay</i> ms ago. Without interpolation the setpoint jumps at each policy step; with it, the low-level loop ramps from the previous output to the new one over one policy period. The low-level loop samples that setpoint at its own rate, and the servo follows each sample like a critically damped second-order system whose bandwidth is a tenth of the loop rate, capped at 15 Hz (a mechanical limit). Peak acceleration is a smoothness score: steps make it explode.</p>
+</div>
+
+<h2>How hands learn skills</h2>
+<div class="two">
+<div>
+<h3>Reinforcement learning in simulation</h3>
+<p>A policy tries millions of times in a physics simulator (MuJoCo, Isaac) and is rewarded for success. OpenAI's Dactyl learned to rotate a block in a Shadow Hand (2018) and later to solve a Rubik's cube one-handed (2019). The key trick is <b>domain randomization</b>: randomise friction, masses, tendon stiffness, delays and motor strength in every episode, so the real hand looks like just one more variation.</p>
+<p>Your Modules 1, 4 and 10 are exactly the parameters to randomise, and Capstone D measures their real ranges. Aero Hand Open shows the payoff: with a model of its cable transmission, its policy ran on the real hand with no fine-tuning.</p>
+</div>
+<div>
+<h3>Imitation from teleoperation</h3>
+<p>A person controls the hand (glove, VR hand tracking, or a kinematic copy of the hand), and the robot records camera images, joint states and touch. A network learns to copy. <b>ACT</b> (Action Chunking with Transformers, from the ALOHA project) predicts chunks of future actions, which also smooths motion. <b>Diffusion Policy</b> generates action sequences by denoising, good at multi-modal tasks.</p>
+<p>For hands, the bottleneck is data from a device that maps human motion onto what the robot can actually do. DexUMI uses a wearable exoskeleton shaped like the robot hand; DOGlove is an open-source glove with force feedback for under US$600. Both are close to Tendra's kinematic-twin glove idea.</p>
+</div>
+</div>
+<h3>Vision-language-action models</h3>
+<p>VLAs such as Physical Intelligence's π0 family and NVIDIA's GR00T put a large vision-language model on top and output actions directly. They are trained on huge cross-robot datasets and fine-tuned on yours. For Tendra this is a later stage, run on rented GPUs; the low-level stack you build now is what makes their outputs smooth and safe.</p>
+
+<h3>What makes a hand learnable</h3>
+<ul>
+<li><b>Durability.</b> Learning takes thousands of hours of contact. Shadow built DEX-EE with Google DeepMind for robustness first. Tendons that creep or snap stop experiments.</li>
+<li><b>A faithful simulator model.</b> Measured friction, stiffness, backlash and delays (Modules 4, 9, 10), or randomised ranges around them.</li>
+<li><b>Good proprioception and touch.</b> Joint angles you trust, actuator current, fingertip shear. A policy cannot react to what it cannot sense.</li>
+<li><b>A clean, fast low-level interface.</b> Joint-space commands in radians, accepted at a steady rate and smoothed on the microcontroller. Tendra's HAL already has this shape.</li>
+<li><b>Safe failure.</b> Current limits, temperature cut-offs, overload joints (ORCA). Autonomy will push your hand into things.</li>
+</ul>
+
+<figure>
+<img src="assets/img/2026-10-19-v1-hand-render.png" alt="Render of the Tendra V1 five-finger tendon-driven hand" loading="lazy">
+<figcaption>Tendra V1 (designed, not yet built). The capstones below are steps toward making it strong, smooth and learnable.</figcaption>
+</figure>
+
+<h2>Your capstone projects</h2>
+<p>Pick one to start; all four together are the bridge from V0 to a working V1. Each has a clear success measure, so you will know when you are done. Log every result in <code>research/log.md</code>. Before flashing any firmware change, run the firmware safety review (no motion on boot, current and torque limits).</p>
+
+<div class="cap">
+<h3>A. Smooth streaming: S-curve motion at 100 Hz</h3>
+<p>Uses Modules 6, 7 and 9. Goal: remove the staircase the research found in the V1 firmware (goals sent every 20 ms, each servo stopping between small goals).</p>
+<ol>
+<li>Log the present behaviour: command a slow 60° move and record the servo's reported position at the highest rate the bus allows. Plot position and its numerical velocity.</li>
+<li>Add a jerk-limited (S-curve) or minimum-jerk profile on the ESP32 and stream goals at 100 Hz, with the servo's goal speed set to follow the profile's current speed.</li>
+<li>Repeat the measurement and compare velocity ripple and peak acceleration. Record a slow-motion phone video of both.</li>
+</ol>
+<p class="ok"><b>Done when:</b> the velocity trace has no stops during a slow move, and peak acceleration is clearly lower than before at the same move time.</p>
+</div>
+
+<div class="cap">
+<h3>B. Gentle and firm: a current-limited grasp with HLS3606M</h3>
+<p>Uses Modules 3, 8 and 11. Goal: grasp a raw egg and an empty paper cup without crushing, then a full one without slipping.</p>
+<ol>
+<li>Drive one HLS3606M finger joint in its constant-current mode (or position mode with a current limit). Measure tip force against goal current with a kitchen scale and make a calibration curve.</li>
+<li>Implement "close until current rises above a contact threshold, then hold a set force" on the ESP32.</li>
+<li>From Module 11, compute the needed grip for each object with your measured μ and a 25 % margin. Test the egg, the empty cup and the cup with water.</li>
+</ol>
+<p class="ok"><b>Done when:</b> 10 out of 10 grasps succeed on each object with no crushing and no drops, and you can state the force used in newtons.</p>
+</div>
+
+<div class="cap">
+<h3>C. Where does the force go? A tendon efficiency rig</h3>
+<p>Uses Modules 1 and 4. Goal: measure friction along a real tendon path so you know η instead of guessing 90 %.</p>
+<ol>
+<li>Build a rig: a tendon through a printed sheath or around pins with a known total wrap angle, a hanging weight on one end, a luggage scale on the other.</li>
+<li>Measure the pull needed to raise and to lower the weight for several wrap angles and two or three sheath/tendon combinations (PTFE tube, bare print, nylon mono, braid).</li>
+<li>Fit the capstan equation to get μ for each pair. The gap between raising and lowering is the friction hysteresis you will see in joint position.</li>
+</ol>
+<p class="ok"><b>Done when:</b> you have a table of μ per material pair and a predicted fingertip efficiency for the V1 routing, and you have chosen a tendon and sheath on the data.</p>
+</div>
+
+<div class="cap">
+<h3>D. Make the simulator honest: system ID and MuJoCo matching</h3>
+<p>Uses Modules 5, 6, 9 and 10. Goal: a MuJoCo joint that moves like the real one, so learned policies transfer.</p>
+<ol>
+<li>Record real step responses and slow sweeps of one finger joint (position, current if available).</li>
+<li>Estimate friction (the force to start moving), damping (from the decay), backlash and delay (Modules 9–10).</li>
+<li>Set the matching MuJoCo parameters (joint <code>damping</code>, <code>frictionloss</code>, <code>armature</code>, actuator gains, a delay in the control loop) and overlay simulated and measured responses.</li>
+</ol>
+<p class="ok"><b>Done when:</b> the simulated step response overlays the real one within a few degrees, and you have a realistic randomisation range for each parameter.</p>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>Your policy runs at 15 Hz on the PC with 60 ms inference delay. What is the oldest information a servo command can be based on, roughly?</summary><p>Up to one policy period (67 ms) plus the delay (60 ms), plus USB and bus latency (a few ms): about 130 ms. A fast-moving object will be well past where the policy thinks it is. Action chunking and predicting ahead help; reflexes for contact must live on the ESP32.</p></details>
+<details class="ex"><summary>Why do LEAP and ORCA get "gentle" grasps from servos without a torque sensor, while the SCS0009 struggles?</summary><p>Their servos measure motor current, which is proportional to torque (τ = k_t·I), and support current-based position control: the servo goes to a position but limits the current. The SCS0009's "load" value is PWM duty, not current, so force can only be inferred roughly. The HLS3606M brings current sensing to Tendra.</p></details>
+<details class="ex"><summary>Name three parameters you would randomise when training an RL grasp policy for Tendra, and how you would pick each range.</summary><p>For example: tendon stiffness (range from your stretch tests, Module 4), joint friction and damping (system ID, Capstone D), fingertip μ (tilt test, Module 11), control delay (measured bus latency, Module 9), motor strength (spread between servos). Range: measured value ± the spread across your parts, widened somewhat for safety.</p></details>
+<details class="ex"><summary>1X argues that 100:1–200:1 gearboxes make a hand "mechanically numb". Explain in one paragraph using this course.</summary><p>A high ratio multiplies gearbox friction and reflected inertia (Module 3), so an external force on the fingertip barely moves the motor and barely changes its current. The motor cannot sense contact, and the finger cannot be pushed back (not backdrivable). A low ratio keeps friction low, so a push shows up as current: the joint becomes its own force sensor, which enables impedance control (Module 8) and safe contact.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="2"><div class="q">Why not run the whole hand from one big neural network at 1 kHz?</div><div class="opts">
+<button>1 kHz is too fast for servos to accept</button><button>Neural networks cannot control motors</button><button>Large models are too slow per step, so a fast simple loop handles contact while the model plans at a lower rate</button></div>
+<p class="fb">Layering lets each loop run at the speed its job needs. Figure's System 0 is a small learned controller, not the large model.</p></div>
+<div class="quiz" data-a="0"><div class="q">What is domain randomization for?</div><div class="opts">
+<button>Making a simulation-trained policy robust to the real hand's unknown parameters</button><button>Making training faster on a GPU</button><button>Generating more teleoperation data</button></div>
+<p class="fb">If the policy works across many randomised frictions, masses and delays, the real hand is likely inside that range.</p></div>
+<div class="quiz" data-a="1"><div class="q">Interpolating between 10 Hz policy outputs makes motion smoother. What does it cost?</div><div class="opts">
+<button>Nothing</button><button>About one policy period of extra lag</button><button>It doubles the servo current</button></div>
+<p class="fb">To ramp toward a new target you must already know it, so the joint arrives one period later than with a step.</p></div>
+
+<h2>Mastery checklist</h2>
+<p>Tick these as you can do them without looking anything up. They are saved in this browser.</p>
+<ul class="check" id="checklist"></ul>
+
+<h2>A three-week study plan</h2>
+<p>About 12 hours of modules plus a capstone, at four sessions a week. Do the bench labs on the same day as their module; hands-on work is where the theory sticks.</p>
+<div class="week">
+  <div class="card"><h4>Week 1: the physical chain</h4><p>Mon: Module 1 + lab. Tue: Module 2. Thu: Module 3. Sat: Module 4 + capstan lab. Then Module 5 when you can (Jacobian).</p></div>
+  <div class="card"><h4>Week 2: control</h4><p>Mon: Module 6 (PID, the longest). Tue: Module 7. Thu: Module 8. Sat: Module 9 + start Capstone A or C.</p></div>
+  <div class="card"><h4>Week 3: precision, touch, frontier</h4><p>Mon: Module 10. Tue: Module 11 + μ lab. Thu: Module 12. Sat and beyond: finish one capstone and log the result.</p></div>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">30 min</span><span>OpenAI (2018), "Learning Dexterous In-Hand Manipulation", <a href="https://arxiv.org/abs/1808.00177">arXiv 1808.00177</a>, and (2019) "Solving Rubik's Cube with a Robot Hand", <a href="https://arxiv.org/abs/1910.07113">arXiv 1910.07113</a><span class="k">Sim-to-real with domain randomization on a Shadow Hand. Skim the system diagrams and randomisation tables.</span></span></li>
+<li><span class="t">30 min</span><span>Zhao et al. (2023), ALOHA / ACT, <a href="https://arxiv.org/abs/2304.13705">arXiv 2304.13705</a><span class="k">Low-cost teleoperation hardware and action chunking.</span></span></li>
+<li><span class="t">30 min</span><span>Chi et al. (2023), Diffusion Policy, <a href="https://arxiv.org/abs/2303.04137">arXiv 2303.04137</a><span class="k">The other workhorse of imitation learning.</span></span></li>
+<li><span class="t">20 min</span><span>DexUMI, <a href="https://arxiv.org/abs/2505.21864">arXiv 2505.21864</a>, and DOGlove, <a href="https://arxiv.org/abs/2502.07730">arXiv 2502.07730</a><span class="k">Data collection devices close to Tendra's glove idea.</span></span></li>
+<li><span class="t">40 min</span><span>ORCA hand, <a href="https://arxiv.org/abs/2504.04259">arXiv 2504.04259</a>, and Aero Hand Open, <a href="https://arxiv.org/abs/2608.28578">arXiv 2608.28578</a><span class="k">The two open tendon hands closest to Tendra. Read their design sections with this course in mind.</span></span></li>
+<li><span class="t">20 min</span><span><a href="https://www.1x.tech/discover/neos-hands">1X: NEO's hands</a> and <a href="https://www.figure.ai/news/helix-02">Figure: Helix 02</a><span class="k">The industrial state of the art, in the companies' own words.</span></span></li>
+<li><span class="t">20 min</span><span><a href="https://shadowrobot.com/wp-content/uploads/2025/09/shadow_dexterous_hand_e_technical_specification.pdf">Shadow Dexterous Hand technical specification</a><span class="k">A mature tendon hand's numbers: use it as a checklist for V1.</span></span></li>
+<li><span class="t">ongoing</span><span>Tendra: <code>research/references/hands/README.md</code> and <code>research/ai/</code><span class="k">The prioritised plan and the AI roadmap this course feeds into.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>The leaders combine forearm actuators with low ratios or current sensing, stiff lubricated tendons, fast force loops and shear-sensing skin.</li>
+<li>Control is layered: slow smart policies over fast simple loops. Smoothness is won at the interface, by interpolating or planning at the low-level rate.</li>
+<li>Learning (RL with domain randomization, imitation from teleoperation, VLAs) needs a durable hand, an honest simulator and good sensing.</li>
+<li>Your next step is a capstone with a number at the end: smoother velocity, a safe grasp force, a measured η, or a matched simulator.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  /* fingertip force bars */
+  const hands = [
+    { n: "Human tip pinch", v: 80, t: "50–80 N", k: "hu" },
+    { n: "1X NEO", v: 45, t: "45 N" },
+    { n: "Sharpa Wave", v: 20, t: "20 N" },
+    { n: "Wuji", v: 15, t: "15 N" },
+    { n: "Tendra V1, HLS3606M", v: 13.3, t: "13.3 N", k: "me" },
+    { n: "Aero Hand Open", v: 12, t: "~12 N" },
+    { n: "Inspire", v: 10, t: "10 N" },
+    { n: "PSYONIC (pinch)", v: 9.3, t: "9.3 N" },
+    { n: "Tendra V1, SCS0009", v: 3.4, t: "3.4 N", k: "me" },
+    { n: "RUKA (pinch)", v: 2.74, t: "2.74 N" },
+  ];
+  document.getElementById("forcebars").innerHTML = hands.map((h) =>
+    `<div class="bar"><span>${h.n}</span><span class="tr"><span class="fl ${h.k || ""}" style="display:block;width:${(h.v / 80) * 100}%"></span></span><span class="v">${h.t}</span></div>`
+  ).join("");
+}
+{
+  /* control stack sim */
+  const root = document.getElementById("stack");
+  T.legend(document.getElementById("stackleg"), [{ c: "--c2", t: "true target" }, { c: "--c4", t: "policy setpoint" }, { c: "--c1", t: "joint" }]);
+  const target = (t) => 30 * Math.sin(2 * Math.PI * 0.8 * t) + 12 * Math.sin(2 * Math.PI * 2.1 * t);
+  T.sim(root, (v) => {
+    const dt = 0.0005, Tend = 2.5, show0 = 0.5;
+    const Tp = 1 / v.fp, Tl = 1 / v.fl, d = v.d / 1000;
+    const bw = Math.min(v.fl / 10, 15) * 2 * Math.PI;
+    let prevOut = target(-d), out = target(-d), lastP = -1e9, lastL = -1e9, held = out;
+    let q = target(0), qd = 0, err2 = 0, n = 0, amax = 0;
+    const pt = [], ps = [], pq = [];
+    for (let i = 0; i * dt <= Tend; i++) {
+      const t = i * dt;
+      if (t - lastP >= Tp - 1e-9) { lastP = t; prevOut = out; out = target(t - d); }
+      const sp = v.interp ? prevOut + (out - prevOut) * Math.min(1, (t - lastP) / Tp) : out;
+      if (t - lastL >= Tl - 1e-9) { lastL = t; held = sp; }
+      const a = bw * bw * (held - q) - 2 * bw * qd;
+      qd += a * dt; q += qd * dt;
+      if (t >= show0) {
+        const e = q - target(t); err2 += e * e; n++;
+        amax = Math.max(amax, Math.abs(a));
+        if (i % 4 === 0) { pt.push([t, target(t)]); ps.push([t, held]); pq.push([t, q]); }
+      }
+    }
+    T.out(root, "e", Math.sqrt(err2 / n).toFixed(1) + "°");
+    T.out(root, "acc", T.fmt(amax) + " °/s²");
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: pt, c: "--c2", w: 2 }, { d: ps, c: "--c4", w: 1.5, dash: [4, 3] }, { d: pq, c: "--c1", w: 2.5 }],
+      x: [show0, Tend], y: [-50, 50], xl: "time (s)", yl: "joint angle (°)",
+    });
+  });
+}
+{
+  /* mastery checklist */
+  const items = [
+    "Convert kg·cm to N·m and compute fingertip force from servo torque, radii, efficiency and lever (M1)",
+    "Explain stick-slip and three ways to reduce it (M1)",
+    "Describe human finger tendons, the coupled DIP, and typical human grip forces (M2)",
+    "Read a DC motor torque–speed curve and explain why current means torque (M3)",
+    "Explain gear ratio, backdrivability and why low ratios give force sensing (M3)",
+    "Use the capstan equation to estimate tendon friction for a given wrap angle (M4)",
+    "Explain why antagonistic tendon loops need pretension and what creep does to it (M4)",
+    "Compute fingertip position of a planar finger and the joint torques for a tip force with τ = Jᵀ·F (M5)",
+    "Tune a PID by hand and explain overshoot, steady-state error, windup and derivative kick (M6)",
+    "Explain why the loop rate and the setpoint rate both matter (M6, M7)",
+    "Generate a trapezoid, S-curve and minimum-jerk profile and say when to use each (M7)",
+    "Explain input shaping and why stiff tendons let you move fast without ringing (M7)",
+    "Explain impedance vs admittance control and which one a position servo allows (M8)",
+    "Implement 'close until contact, then hold force' on a real joint (M8)",
+    "Choose between a potentiometer, a magnetic encoder and current sensing for a job (M9)",
+    "Filter a noisy signal and explain the noise-versus-lag trade-off (M9)",
+    "Tell accuracy, repeatability and resolution apart, and measure backlash (M10)",
+    "Calibrate a joint's zero and direction, and explain why calibration drifts (M10)",
+    "Draw friction cones and decide whether a pinch holds (M11)",
+    "Design a grip controller with load coupling, a margin and a slip reflex (M11)",
+    "Draw the layered control stack with typical rates (M12)",
+    "Explain domain randomization, imitation learning and action chunking (M12)",
+    "Finish one capstone project with a measured result in research/log.md (M12)",
+  ];
+  const KEY = "tendra-study-v1-checklist";
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { st = {}; }
+  const ul = document.getElementById("checklist");
+  ul.innerHTML = items.map((t, i) => `<li><input type="checkbox" id="ck${i}" ${st["ck" + i] ? "checked" : ""}><label for="ck${i}">${t}</label></li>`).join("");
+  ul.addEventListener("change", (e) => {
+    if (!e.target.id) return;
+    st[e.target.id] = e.target.checked;
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (err) {}
+  });
+}
+</script>
+</body>
+</html>

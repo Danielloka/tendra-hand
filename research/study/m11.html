@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11. Grasping and touch</title>
+<meta name="claude:search" content="Module 11 of the Tendra Hand study hub: the mechanics of grasping and the sense of touch. Covers contact models, friction cones, force closure, grip force and safety margins, human slip reflexes and magnetic fingertip sensors. Includes a pinch simulator with friction cones and a lift simulator comparing a fixed grip with a slip reflex.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Grasping and touch</h1>
+    <p class="lede">Holding something is not about squeezing hard. It is about keeping every contact force inside its friction cone, with just enough margin, and noticing within a few tens of milliseconds when that stops being true.</p>
+    <p class="meta">Module 11 of 12 · about 55 minutes · grasping</p>
+  </div>
+  <div class="hero" aria-label="Drawing of a two-finger pinch with friction cones">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>A pinch grasp: two fingertips, their friction cones and the object's weight</title>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c4)"/></marker>
+        <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>
+      </defs>
+      <rect x="150" y="90" width="100" height="140" rx="12" fill="var(--bg3)" stroke="var(--ink2)" stroke-width="1.5"/>
+      <text x="200" y="166" text-anchor="middle" font-size="13" fill="var(--ink2)">object</text>
+      <path d="M150 150 L80 110 L80 190 Z" fill="var(--c3)" opacity=".18"/>
+      <path d="M250 150 L320 110 L320 190 Z" fill="var(--c3)" opacity=".18"/>
+      <path d="M150 150 L80 110 M150 150 L80 190 M250 150 L320 110 M250 150 L320 190" stroke="var(--c3)" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <rect x="40" y="132" width="104" height="36" rx="18" fill="var(--c2)"/>
+      <rect x="256" y="132" width="104" height="36" rx="18" fill="var(--c2)"/>
+      <rect x="132" y="136" width="18" height="28" rx="8" fill="var(--c5)" opacity=".7"/>
+      <rect x="250" y="136" width="18" height="28" rx="8" fill="var(--c5)" opacity=".7"/>
+      <path d="M150 150 L196 124" stroke="var(--blue)" stroke-width="3" marker-end="url(#ab)"/>
+      <path d="M250 150 L204 124" stroke="var(--blue)" stroke-width="3" marker-end="url(#ab)"/>
+      <path d="M200 232 L200 284" stroke="var(--c4)" stroke-width="3" marker-end="url(#ah)"/>
+      <text x="210" y="272" font-size="13" fill="var(--c4)" font-weight="600">m·g</text>
+      <text x="62" y="100" font-size="12" fill="var(--c3)">friction cone</text>
+      <text x="268" y="214" font-size="12" fill="var(--ink2)">silicone pad</text>
+      <text x="20" y="36" font-size="15" font-weight="700">Hold = every contact force inside its cone</text>
+      <text x="20" y="58" font-size="12" fill="var(--ink2)">Blue: the contact forces. Their upward parts carry the weight.</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Name the three contact models and say which one a soft silicone fingertip is.</li>
+    <li>Draw a friction cone and decide whether a grasp holds, slips or squeezes the object out.</li>
+    <li>Compute the minimum grip force for a pinch, and choose a sensible safety margin.</li>
+    <li>Explain how humans couple grip to load and react to slip, and how a robot can copy it with tactile shear sensing.</li>
+    <li>Place Tendra's magnetic fingertip plan in the landscape of tactile sensors.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>Your V1 makes about 3.4 N at the tip (13 N with HLS3606M). With that little force you cannot win by squeezing. You win with <b>friction</b> (good pads), <b>geometry</b> (contact angles) and <b>sensing</b> (feel slip and add force only when needed). That is exactly how humans grip an egg.</div>
+
+<h2>Contact models: what a fingertip can push</h2>
+<p>Grasp theory starts by asking what kinds of force a single contact can transmit. There are three classic models (Murray, Li &amp; Sastry, chapter 5):</p>
+<div class="two">
+<div>
+<ul>
+<li><b>Frictionless point contact:</b> only a push along the surface normal. Think of a ball bearing on ice. One number per contact.</li>
+<li><b>Point contact with friction:</b> a push along the normal plus a sideways (tangential) force up to μ times the push. Hard fingertip on a hard object. Three numbers in 3D.</li>
+<li><b>Soft finger contact:</b> point contact with friction <em>plus</em> a twisting torque about the normal, because the pad squashes into a small patch. Silicone fingertips, and human ones. Four numbers in 3D.</li>
+</ul>
+<p>The soft finger matters in practice: with a hard tip, a pinched pen spins around the line between the two contacts at the slightest touch. With soft pads the patch resists that twist (torsional friction), and the pen stays put.</p>
+</div>
+<figure class="ill">
+<svg viewBox="0 0 320 210" role="img"><title>Three contact models</title>
+<line x1="10" y1="150" x2="310" y2="150" stroke="var(--ink2)"/>
+<circle cx="60" cy="128" r="22" fill="var(--c2)" opacity=".7"/>
+<path d="M60 150 L60 88" stroke="var(--blue)" stroke-width="2.5"/>
+<text x="60" y="176" text-anchor="middle" font-size="12">frictionless</text>
+<circle cx="160" cy="128" r="22" fill="var(--c2)" opacity=".7"/>
+<path d="M160 150 L135 92 M160 150 L185 92" stroke="var(--c3)" stroke-dasharray="4 3"/>
+<path d="M160 150 L172 96" stroke="var(--blue)" stroke-width="2.5"/>
+<text x="160" y="176" text-anchor="middle" font-size="12">with friction</text>
+<path d="M238 150 C238 118 282 118 282 150 Z" fill="var(--c5)" opacity=".55"/>
+<ellipse cx="260" cy="150" rx="22" ry="5" fill="var(--c5)"/>
+<path d="M260 150 L235 92 M260 150 L285 92" stroke="var(--c3)" stroke-dasharray="4 3"/>
+<path d="M244 168 a18 6 0 1 0 32 0" fill="none" stroke="var(--c4)" stroke-width="2"/>
+<text x="260" y="196" text-anchor="middle" font-size="12">soft finger</text>
+<text x="260" y="210" text-anchor="middle" font-size="11" fill="var(--c4)">+ twist</text>
+</svg>
+<figcaption>Blue: the contact force. Dashed: the friction cone. The soft finger's squashed patch can also resist twisting.</figcaption>
+</figure>
+</div>
+
+<h2>The friction cone</h2>
+<p>Coulomb friction (Module 1) says the tangential force can be at most μ times the normal force: <code>|F_t| ≤ μ·F_n</code>. Draw all the forces that satisfy this and you get a cone around the surface normal with half-angle</p>
+<div class="formula">α_cone = arctan(μ)<small>μ = 0.3 (hard plastic on plastic, roughly) gives a narrow 17° cone. μ = 1 (many rubbers and silicones on dry surfaces, roughly) gives 45°. Wider cone, easier grasp.</small></div>
+<p>The rule of grasping is simple to state: <b>the object stays still if you can find contact forces, each inside its own cone, that add up to cancel gravity and any other load.</b> If the needed force leaves the cone, that contact slides.</p>
+
+<h3>Form closure and force closure</h3>
+<div class="two">
+<div>
+<p><b>Form closure</b> means the object cannot move at all, by geometry alone, even with frictionless contacts. A peg in a hole, a ball in a cup of fingers. A planar object needs at least 4 frictionless contacts, a 3D object at least 7.</p>
+<p><b>Force closure</b> means the fingers can resist <em>any</em> external force or torque by pressing harder, using friction. Two soft fingertips pinching opposite faces can be force closure. This is what precision grasps rely on, and why they depend on μ and on squeezing.</p>
+</div>
+<div>
+<p><b>Power grasp</b> (whole hand wrapped round a hammer handle) is close to form closure: palm and finger segments surround the object. Strong and robust, low dexterity.</p>
+<p><b>Precision grasp</b> (fingertips only, like a pen or a key) is force closure. Dexterous, but every contact must stay in its cone. The GRASP taxonomy of Feix et al. lists 33 human grasp types along this axis.</p>
+</div>
+</div>
+
+<h2>The pinch: how much force is enough?</h2>
+<p>For two fingertips pinching vertical faces of an object of mass m, each contact carries half the weight through friction:</p>
+<div class="formula">F_grip,min = m·g / (2·μ)<small>A 100 g cup with μ = 0.5 needs 0.98 N of squeeze from each side. With μ = 0.25 it needs 1.96 N. Friction is a force multiplier you get for free.</small></div>
+<p>The faces are rarely vertical. If the object is <b>wider at the top</b> (a tapered cup, a cone held from the side), the surface normals tilt upward and part of your squeeze holds the object up directly, so less friction is needed. If it is <b>wider at the bottom</b>, squeezing pushes the object downward, out of the grasp. And if the faces lean too much (steeper than the cone), squeezing harder can pop the object out, like wet soap.</p>
+<p>For faces tilted by angle α (positive = wider at the top), each contact needs</p>
+<div class="formula">F_grip,min = (m·g/2) / (μ·cos α + sin α)<small>It becomes impossible when μ·cos α + sin α ≤ 0, i.e. when the object is wider at the bottom by more than the cone angle. Squeezing harder cannot help there.</small></div>
+</div>
+
+<section class="sim" id="pinch">
+  <h3>Simulator: pinch grasp with friction cones</h3>
+  <p class="sub">Two fingers squeeze an object whose sides lean by an angle. Green cones: friction cones. Blue arrows: the contact force each finger must supply. If the arrow leaves the cone, the object slips.</p>
+  <div class="simgrid">
+    <div>
+      <div class="fig tall"><svg></svg></div>
+      <div class="readout" style="margin-top:12px">
+        <div>Status<b data-r="st">–</b></div>
+        <div>Minimum grip<b data-r="gmin">–</b></div>
+        <div>Safety margin<b data-r="sm">–</b></div>
+        <div>Cone half-angle<b data-r="cone">–</b></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="btns" role="group" aria-label="Pad material">
+        <button data-mu="0.3">Hard PLA</button>
+        <button data-mu="0.6">TPU</button>
+        <button data-mu="1.0" class="on">Silicone</button>
+      </div>
+      <label>Friction coefficient μ <b data-o="mu" data-f="2"></b><input type="range" data-k="mu" min="0.1" max="1.5" step="0.05" value="1.0"></label>
+      <label>Object mass <b data-o="m" data-u=" g"></b><input type="range" data-k="m" min="10" max="800" step="10" value="150"></label>
+      <label>Side angle (+ wider at top) <b data-o="a" data-u="°"></b><input type="range" data-k="a" min="-40" max="60" step="1" value="0"></label>
+      <label>Grip force per finger <b data-o="g" data-f="1" data-u=" N"></b><input type="range" data-k="g" min="0" max="15" step="0.1" value="1.7"></label>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) Keep 1.7 N (Tendra V1 hold force) and switch from silicone to hard PLA: the cup drops. (2) Set the angle to −20° with PLA: no grip force is enough. (3) Set the angle to +50° with PLA and squeeze hard: the object is pushed out upward. The μ values for the material buttons are rough illustrations, not measurements; measure your own pads in the lab below.</p>
+</section>
+
+<div class="col">
+<h3>Soft pads do two jobs</h3>
+<p>A silicone pad raises μ, and it deforms. The deformation spreads the force over a patch, which gives the soft-finger twist resistance, and lets the contact wrap around small features (edges, textures), which adds a little form closure at the microscale. Human fingertip pulp is the same trick. Your planned two-layer silicone cap over the MLX90393 chips gives grip <em>and</em> sensing: the same softness that improves grip lets the magnets move.</p>
+<p>The cost: soft pads add compliance to the position chain (Module 10) and silicone creeps and wears. ORCA, LEAP v2 Adv and the Amazing Hand all use TPU or silicone skins over rigid bones for this reason.</p>
+
+<h3>Grasp quality, in one idea</h3>
+<p>Researchers rank grasps by asking: what is the smallest disturbance (force or torque in the worst direction) that breaks this grasp, for a given total finger force? A big number means robust. You do not need the formulas yet; the intuition is: contacts spread far apart, wide friction cones, and normals pointing toward each other give a robust grasp. Tedrake's <i>Robotic Manipulation</i> covers the maths in the picking chapter.</p>
+
+<h2>How humans do it: grip–load coupling and the slip reflex</h2>
+<p>Johansson and colleagues measured people lifting instrumented objects. Three findings shape how good robot hands are now controlled:</p>
+<ol>
+<li><b>Grip follows load in parallel.</b> When you lift, accelerate or shake an object, the squeeze rises and falls in step with the load force, without delay. The brain predicts the load (a feedforward model) instead of waiting to slip.</li>
+<li><b>A small safety margin.</b> People squeeze only somewhat more than the slip limit, on the order of 10–40 % above it, and they adjust it to the friction of the surface within the first fraction of a second of contact. Silk gets a harder grip than sandpaper.</li>
+<li><b>A fast slip reflex.</b> Fingertip receptors detect tiny local slips (micro-vibrations at the edge of the contact patch) and trigger a grip increase in roughly 60–80 ms, faster than conscious reaction.</li>
+</ol>
+<p>The lesson for a robot: <b>predict the load, keep a modest margin, and react fast to incipient slip</b>. Squeezing hard all the time wastes energy, heats servos (Module 1: I²R), crushes soft things, and on a weak hand is not even possible.</p>
+</div>
+
+<section class="sim" id="lift">
+  <h3>Simulator: lifting a cup that gets heavier</h3>
+  <p class="sub">The hand lifts a cup (acceleration bump at 0.5–1.0 s), then someone pours water in at 1.8 s. Compare a fixed grip with a controller that couples grip to the measured load (tactile shear) and adds a slip reflex after a latency. Red strips at the top of the chart mark slipping: upper strip = fixed grip, lower strip = reflex controller.</p>
+  <div class="simgrid">
+    <div>
+      <div class="fig tall"><canvas></canvas></div>
+      <div class="legend" id="liftleg"></div>
+    </div>
+    <div class="ctl">
+      <label>Cup mass <b data-o="m" data-u=" g"></b><input type="range" data-k="m" min="50" max="400" step="10" value="150"></label>
+      <label>Water poured in <b data-o="w" data-u=" g"></b><input type="range" data-k="w" min="0" max="300" step="10" value="120"></label>
+      <label>True μ <b data-o="mu" data-f="2"></b><input type="range" data-k="mu" min="0.2" max="1.5" step="0.05" value="0.8"></label>
+      <label>Fixed grip <b data-o="g0" data-f="1" data-u=" N"></b><input type="range" data-k="g0" min="0.2" max="6" step="0.1" value="1.5"></label>
+      <label>Safety margin <b data-o="sm" data-u=" %"></b><input type="range" data-k="sm" min="0" max="100" step="5" value="25"></label>
+      <label>Reflex latency <b data-o="lat" data-u=" ms"></b><input type="range" data-k="lat" min="5" max="200" step="5" value="40"></label>
+      <div class="readout"><div>Fixed: slip time<b data-r="s0">–</b></div><div>Reflex: slip time<b data-r="s1">–</b></div><div>Fixed: mean grip<b data-r="a0">–</b></div><div>Reflex: mean grip<b data-r="a1">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) Raise the fixed grip until it never slips, then compare its mean grip with the reflex controller: the reflex holds with less average force. (2) Push the latency to 200 ms: the reflex starts to slip during the lift bump. That is why the sensing loop must be fast, and why the slow servo bus, not the sensor, is often the limit. (3) Set margin to 0: every disturbance causes a slip.</p>
+</section>
+
+<div class="col">
+<div class="box"><h4>The model behind the simulator</h4>
+<p>Load per finger: <code>L(t) = m(t)·(g + a(t)) / 2</code>. The contact slips whenever <code>L &gt; μ·G</code>. The reflex controller sees the tactile shear (the load) after the latency, sets <code>G = L·(1 + margin)/μ̂</code>, and when it sees the shear-to-normal ratio pass 90 % of μ (incipient slip) it adds a 30 % boost that decays slowly. μ̂ is the friction the controller has learned, here equal to the true μ, as if it had probed the surface first. It is a cartoon, but it captures the logic of a real grip controller.</p>
+</div>
+
+<h2>Slip detection with touch</h2>
+<p>A pressure-only sensor (FSR, Velostat) tells you <em>how hard</em> you press, not whether the object is about to slide. Slip shows up as:</p>
+<ul>
+<li><b>Shear rising toward μ times normal.</b> A sensor that measures shear (magnetic skins, camera tips) sees the ratio approach the limit <em>before</em> gross sliding. This is the cheap and robust method.</li>
+<li><b>Micro-vibrations.</b> When the edge of the contact patch starts to slide, it buzzes at tens to hundreds of hertz. Fast sensors (piezo film, IMU, barometers, fast magnetometers) can catch it.</li>
+</ul>
+<div class="two">
+<div>
+<h3>Tendra's magnetic fingertip</h3>
+<p>The design (December 2026): MLX90393 3-axis magnetometers under N52 magnets in a two-layer silicone cap, a 2 × 2 pad plus one on the tip top, five taxels per finger. Pressing or shearing the silicone moves the magnets; each chip reads the 3D field change, which a calibration maps to normal and shear force. It is the same family as ReSkin, AnySkin, Xela uSkin and eFlesh.</p>
+<p>Things the research note flags: alternate magnet polarity (N-S-N-S) to resist steel objects and the other fingertip's magnets; tare the sensor whenever the finger is known to be free (drift and silicone creep); sample at 200–400 Hz for shear-ratio slip detection; and the MLX90393 has only 4 I²C addresses per part, so each finger wants its own bus or mux channel.</p>
+</div>
+<figure class="ill">
+<svg viewBox="0 0 320 230" role="img"><title>Cross-section of a magnetic fingertip</title>
+<path d="M30 150 C30 60 290 60 290 150 Z" fill="var(--c5)" opacity=".35"/>
+<path d="M48 150 C48 82 272 82 272 150 Z" fill="var(--c5)" opacity=".35"/>
+<rect x="30" y="150" width="260" height="34" rx="4" fill="var(--c2)" opacity=".6"/>
+<g fill="var(--c4)"><rect x="80" y="116" width="22" height="10" rx="2"/><rect x="130" y="110" width="22" height="10" rx="2"/><rect x="180" y="110" width="22" height="10" rx="2" fill="var(--blue)"/><rect x="226" y="116" width="22" height="10" rx="2" fill="var(--blue)"/></g>
+<g fill="var(--ink)"><rect x="82" y="142" width="18" height="8"/><rect x="132" y="142" width="18" height="8"/><rect x="182" y="142" width="18" height="8"/><rect x="228" y="142" width="18" height="8"/></g>
+<path d="M150 40 L150 70" stroke="var(--c3)" stroke-width="3"/><path d="M150 70 l-6 -10 h12 z" fill="var(--c3)"/>
+<text x="160" y="50" font-size="12" fill="var(--c3)">press + shear</text>
+<text x="160" y="204" text-anchor="middle" font-size="12" fill="var(--ink2)">PCB with MLX90393 chips</text>
+<text x="160" y="222" text-anchor="middle" font-size="12" fill="var(--ink2)">magnets in silicone, alternating polarity</text>
+</svg>
+<figcaption>Simplified section. Two silicone layers: a soft inner one that lets the magnets move, a tougher grippy outer one.</figcaption>
+</figure>
+</div>
+
+<figure>
+<img src="assets/img/2026-10-19-sim-grasp-cylinder.png" alt="MuJoCo simulation of the Tendra V1 hand closing its fingers around a cylinder" loading="lazy">
+<figcaption>Tendra V1 grasping a cylinder in MuJoCo (October 2026). In simulation, contact friction is a model parameter; on the real hand it comes from your pads. Matching the two is part of Capstone D in Module 12.</figcaption>
+</figure>
+
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>1X NEO hand</h4><p>Tactile stack moulded into a soft polymer skin on fingertips and hand surfaces: normal force, contact location and shear, combined with motor-current force sensing at every joint.</p><span class="tag"><a href="https://www.1x.tech/discover/neos-hands">1x.tech: NEO's hands</a></span></div>
+  <div class="card"><h4>Sharpa Wave</h4><p>More than 1,000 taxels per fingertip plus a miniature camera (visuo-tactile), 0.005 N sensitivity, 20 N fingertip force. The far end of the touch arms race.</p><span class="tag"><a href="https://www.sharpa.com/pages/wave">sharpa.com</a></span></div>
+  <div class="card"><h4>AnySkin and ReSkin</h4><p>Magnetised elastomer over 5 MLX90393 chips; replaceable skins (AnySkin swaps in about 12 s). Closest research relatives of Tendra's fingertip; AnySkin reports about 92 % slip classification.</p><span class="tag"><a href="https://arxiv.org/abs/2409.08276">AnySkin</a> · <a href="https://arxiv.org/abs/2111.00071">ReSkin</a></span></div>
+  <div class="card"><h4>Inspire RH56</h4><p>Up to 1,062 piezoresistive taxels on 17 pads, but normal force only, no shear. Common in research because it is cheap; shows that taxel count is not everything.</p><span class="tag">research/references/hands/sensing.md</span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>A 250 g mug is pinched by two silicone pads with μ = 0.9. What is the minimum grip force per finger, and is Tendra V1's 1.7 N hold force enough with a 25 % margin?</summary><p>F_min = 0.25 × 9.81 / (2 × 0.9) = 1.36 N. With 25 % margin: 1.70 N. Just enough, with no reserve for acceleration. Lifting at 3 m/s² raises the load by about 30 %, so the grasp would slip during a quick lift. HLS3606M fixes it.</p></details>
+<details class="ex"><summary>Why does a hard-tipped two-finger pinch let a pen spin, and what fixes it?</summary><p>Two point contacts with friction cannot resist torque about the line joining them: the force each one can apply passes through that line. Soft pads (soft-finger contact) add torsional friction over the contact patch. A third contact (a tripod grasp, like how you hold a pen) also fixes it.</p></details>
+<details class="ex"><summary>You hold a glass that is wider at the top by 10° per side, with μ = 0.3. How much does the taper help compared with straight sides?</summary><p>Straight: denominator μ = 0.3. Tapered: 0.3·cos 10° + sin 10° = 0.295 + 0.174 = 0.469. The required grip drops to 0.3 / 0.469 = 64 % of the straight case. Taper toward the top helps a lot when μ is low.</p></details>
+<details class="ex"><summary>Your tactile sensor runs at 400 Hz, the servo bus round trip is 10 ms, and the servo needs about 30 ms to build force. What is your slip reflex latency, and how does it compare with a human?</summary><p>Sensor: up to 2.5 ms (one sample), plus detection over a few samples (say 3 = 7.5 ms), plus 10 ms bus, plus 30 ms force build-up: about 50 ms. That is in the human range of roughly 60–80 ms, but only if the detection code runs on the ESP32, not on the PC over USB.</p></details>
+<details class="ex"><summary>Why is a pressure-only sensor (FSR) weak at detecting slip?</summary><p>Slip is about the tangential force reaching μ times the normal force. An FSR sees only normal force, so it notices slip only after the object has moved enough to change the pressure pattern, which is too late. Shear sensing sees the ratio approaching the limit.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="1"><div class="q">Doubling μ (better pads) changes the minimum pinch force by</div><div class="opts">
+<button>Nothing, only the weight matters</button><button>It halves it</button><button>It doubles it</button></div>
+<p class="fb">F_min = m·g / (2μ). Friction is a force multiplier: twice the friction, half the squeeze.</p></div>
+<div class="quiz" data-a="2"><div class="q">Which grasp relies on force closure rather than form closure?</div><div class="opts">
+<button>A fist around a hammer handle</button><button>A ball sitting in a cupped palm</button><button>Two fingertips pinching a coin</button></div>
+<p class="fb">A fingertip pinch holds only through friction from squeezing, which is force closure.</p></div>
+<div class="quiz" data-a="0"><div class="q">What do humans do when an object starts to slip?</div><div class="opts">
+<button>Increase grip within roughly 60–80 ms, before conscious reaction</button><button>Keep a very high grip at all times so slip never happens</button><button>Wait until the object visibly moves, then react</button></div>
+<p class="fb">Fingertip receptors catch micro-slips and trigger a fast automatic grip increase, on top of a modest predictive safety margin.</p></div>
+
+<div class="lab">
+<h3>Bench lab: measure μ and the minimum pinch (30 min)</h3>
+<ol>
+<li><b>Tilt test for μ.</b> Put a printed pad (PLA, TPU, a silicone sample) on a board, put a test object on it, and slowly tilt the board. At the angle θ where it starts to slide, μ_static = tan θ. Measure three materials against three objects (plastic cup, glass, a steel can). Write the table in <code>research/log.md</code>.</li>
+<li><b>Minimum grip.</b> Pinch a cup between two V0 fingertips (or two pads in a vice with a luggage scale on one side). Add coins until it slips. Compare with m·g/(2μ) using your measured μ.</li>
+<li><b>Sim match.</b> Put the measured μ into the MuJoCo fingertip geoms (<code>friction</code> attribute) and rerun the grasp-cylinder scene. Does the sim drop the cup at the same mass?</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">60 min</span><span>Johansson &amp; Flanagan (2009), "Coding and use of tactile signals from the fingertips in object manipulation tasks", <i>Nature Reviews Neuroscience</i>. <a href="https://doi.org/10.1038/nrn2621">doi:10.1038/nrn2621</a><span class="k">The human benchmark for grip control: margins, coupling, slip reflexes. Read the figures first.</span></span></li>
+<li><span class="t">90 min</span><span>Murray, Li &amp; Sastry, <i>A Mathematical Introduction to Robotic Manipulation</i>, chapter 5 (grasping). <a href="https://library.oapen.org/handle/20.500.12657/112144">Open-access edition</a><span class="k">Contact models, friction cones, force and form closure, with the full maths.</span></span></li>
+<li><span class="t">45 min</span><span>Tedrake, <i>Robotic Manipulation</i>, <a href="https://manipulation.mit.edu/pick.html">picking chapter</a><span class="k">Grasp selection and friction cones in a modern, code-first style.</span></span></li>
+<li><span class="t">30 min</span><span>Feix et al. (2016), "The GRASP Taxonomy of Human Grasp Types". <a href="https://www.eng.yale.edu/grablab/pubs/Feix_THMS2016.pdf">Free PDF</a><span class="k">33 grasp types. Pick 10 that matter for cooking and chores.</span></span></li>
+<li><span class="t">40 min</span><span><a href="https://arxiv.org/abs/2409.08276">AnySkin</a> and <a href="https://arxiv.org/abs/2111.00071">ReSkin</a> papers; GelSight review: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5751610">Yuan, Dong &amp; Adelson (2017)</a><span class="k">Magnetic and camera-based touch, side by side.</span></span></li>
+<li><span class="t">15 min</span><span>Tendra: <code>research/references/hands/magnetic-fingertip.md</code> and <code>sensing.md</code><span class="k">Your own fingertip plan, its risks and the first bench test.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>A grasp holds when every contact force fits in its friction cone, half-angle arctan μ.</li>
+<li>Pinch force F_min = m·g / (2μ); geometry (taper) can help or make the grasp impossible.</li>
+<li>Soft pads raise μ, resist twist and spread load: grip and sensing in one part.</li>
+<li>Copy humans: predict the load, keep a modest margin, react to incipient slip in tens of milliseconds.</li>
+<li>Slip lives in shear. Measure shear (magnetic skin), run the reflex on the microcontroller, keep it fast.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  /* pinch with friction cones */
+  const root = document.getElementById("pinch");
+  root.querySelectorAll("[data-mu]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-mu]").forEach((x) => x.classList.toggle("on", x === b));
+    root.querySelector('[data-k="mu"]').value = b.dataset.mu;
+    root.run();
+  }));
+  const svg = root.querySelector("svg");
+  T.sim(root, (v) => {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    const a = T.rad(v.a), mu = v.mu, mg = (v.m / 1000) * 9.81, G = v.g;
+    const den = mu * Math.cos(a) + Math.sin(a);
+    const gmin = den > 0 ? mg / 2 / den : Infinity;
+    // tangential force needed along the face (positive = upward along face)
+    const Tn = (mg / 2 - G * Math.sin(a)) / Math.cos(a);
+    let st, ok = false;
+    if (G <= 0) st = "Dropped";
+    else if (Math.abs(Tn) <= mu * G) { st = "Holds"; ok = true; }
+    else if (Tn > 0) st = "Slips down";
+    else st = "Squeezed out";
+    T.out(root, "st", st);
+    T.out(root, "gmin", isFinite(gmin) ? gmin.toFixed(2) + " N" : "impossible");
+    T.out(root, "sm", isFinite(gmin) && ok ? ((G / gmin - 1) * 100).toFixed(0) + " %" : "–");
+    T.out(root, "cone", T.deg(Math.atan(mu)).toFixed(0) + "°");
+    // drawing
+    const cx = W / 2, cy = H * 0.5, h = Math.min(H * 0.5, 200), wMid = Math.min(W * 0.18, 90);
+    const dx = (h / 2) * Math.tan(a);
+    const top = cy - h / 2, bot = cy + h / 2;
+    const obj = `M${cx - wMid - dx} ${top} L${cx + wMid + dx} ${top} L${cx + wMid - dx} ${bot} L${cx - wMid + dx} ${bot} Z`;
+    const pR = [cx + wMid, cy], pL = [cx - wMid, cy];
+    const n = [-Math.cos(a), Math.sin(a)]; // inward normal at the right contact (y up)
+    const t = [Math.sin(a), Math.cos(a)];
+    const cl = Math.min(W, H) * 0.32, ca = Math.atan(mu);
+    const rot = (vx, vy, th) => [vx * Math.cos(th) - vy * Math.sin(th), vx * Math.sin(th) + vy * Math.cos(th)];
+    // cone opens outward from the contact, in the direction opposite the force the finger applies? cone of contact forces points into the object
+    const c1 = rot(n[0], n[1], ca), c2 = rot(n[0], n[1], -ca);
+    const S = (p, d, L) => [p[0] + d[0] * L, p[1] - d[1] * L];
+    const coneR = [S(pR, c1, cl), S(pR, c2, cl)];
+    const coneL = [S(pL, [-c1[0], c1[1]], cl), S(pL, [-c2[0], c2[1]], cl)];
+    const Gs = Math.max(G, 0.01), Ts = T.clamp(Tn, -mu * Gs, mu * Gs);
+    const f = [n[0] * Gs + t[0] * Ts, n[1] * Gs + t[1] * Ts];
+    const fmax = Math.max(Math.hypot(n[0] * Gs + t[0] * Tn, n[1] * Gs + t[1] * Tn), 1e-6);
+    const sc = cl * 0.95 / Math.max(fmax, Gs * Math.hypot(1, mu));
+    const need = [n[0] * Gs + t[0] * Tn, n[1] * Gs + t[1] * Tn];
+    const arrow = (p, d, col, dash) => {
+      const e = [p[0] + d[0] * sc, p[1] - d[1] * sc];
+      return `<line x1="${p[0]}" y1="${p[1]}" x2="${e[0]}" y2="${e[1]}" stroke="var(${col})" stroke-width="3" ${dash ? 'stroke-dasharray="5 4"' : ""}/><circle cx="${e[0]}" cy="${e[1]}" r="4" fill="var(${col})"/>`;
+    };
+    const fing = (p, s) => `<rect x="${s > 0 ? p[0] + 2 : p[0] - 2 - Math.min(W * 0.28, 150)}" y="${p[1] - 16}" width="${Math.min(W * 0.28, 150)}" height="32" rx="16" fill="var(--c2)" opacity=".85"/>`;
+    const fall = st === "Slips down" || st === "Dropped" ? 14 : st === "Squeezed out" ? -14 : 0;
+    svg.innerHTML =
+      `<g transform="translate(0 ${fall})"><path d="${obj}" fill="var(--bg3)" stroke="var(--ink2)" stroke-width="1.5"/>` +
+      `<text x="${cx}" y="${bot - 12}" text-anchor="middle" font-size="13" fill="var(--ink2)">${v.m} g</text></g>` +
+      `<path d="M${pR[0]} ${pR[1]} L${coneR[0][0]} ${coneR[0][1]} L${coneR[1][0]} ${coneR[1][1]} Z" fill="var(--c3)" opacity=".18"/>` +
+      `<path d="M${pL[0]} ${pL[1]} L${coneL[0][0]} ${coneL[0][1]} L${coneL[1][0]} ${coneL[1][1]} Z" fill="var(--c3)" opacity=".18"/>` +
+      fing(pR, 1) + fing(pL, -1) +
+      (ok ? "" : arrow(pR, need, "--c4", true) + arrow(pL, [-need[0], need[1]], "--c4", true)) +
+      arrow(pR, f, "--c1") + arrow(pL, [-f[0], f[1]], "--c1") +
+      `<line x1="${cx}" y1="${bot + fall + 4}" x2="${cx}" y2="${Math.min(H - 8, bot + fall + 40)}" stroke="var(--c4)" stroke-width="3"/>` +
+      `<text x="${cx + 8}" y="${Math.min(H - 10, bot + fall + 36)}" font-size="13" fill="var(--c4)">m·g = ${mg.toFixed(2)} N</text>` +
+      `<text x="14" y="24" font-size="16" font-weight="700" fill="var(${ok ? "--good" : "--c4"})">${st}</text>` +
+      (ok ? "" : `<text x="14" y="44" font-size="12" fill="var(--ink2)">dashed red: the force needed, outside the cone</text>`);
+  });
+}
+{
+  /* lift with slip reflex */
+  const root = document.getElementById("lift");
+  T.legend(document.getElementById("liftleg"), [{ c: "--c4", t: "minimum grip (load / μ)" }, { c: "--c2", t: "fixed grip" }, { c: "--c1", t: "load-coupled + slip reflex" }]);
+  T.sim(root, (v) => {
+    const dt = 0.001, Tend = 3, g = 9.81;
+    const acc = (t) => (t > 0.5 && t < 1.0 ? 3 * Math.sin(((t - 0.5) / 0.5) * Math.PI) : 0);
+    const mass = (t) => v.m / 1000 + (t > 1.8 ? Math.min(1, (t - 1.8) / 0.25) * (v.w / 1000) : 0);
+    const load = (t) => (mass(t) * (g + acc(t))) / 2;
+    const lag = Math.round(v.lat / 1000 / dt);
+    const hist = [];
+    let G = 0.3, boost = 0, s0 = 0, s1 = 0, a0 = 0, a1 = 0;
+    const pMin = [], pFix = [], pRef = [], slip0 = [], slip1 = [];
+    for (let i = 0; i * dt <= Tend; i++) {
+      const t = i * dt, L = load(t);
+      hist.push(L);
+      const Ls = i >= lag ? hist[i - lag] : hist[0];
+      const ratioSeen = i >= lag ? hist[i - lag] / (v.mu * Math.max(G, 1e-6)) : 0;
+      if (ratioSeen > 0.9) boost = Math.max(boost, 0.3);
+      boost *= Math.exp(-dt / 0.8);
+      const target = (Ls * (1 + v.sm / 100)) / v.mu * (1 + boost);
+      G += (target - G) * Math.min(1, dt / 0.03); // servo builds force with ~30 ms time constant
+      const gmin = L / v.mu;
+      if (gmin > v.g0) s0 += dt;
+      if (gmin > G) s1 += dt;
+      a0 += v.g0; a1 += G;
+      if (i % 5 === 0) {
+        pMin.push([t, gmin]); pFix.push([t, v.g0]); pRef.push([t, G]);
+        slip0.push(gmin > v.g0); slip1.push(gmin > G);
+      }
+    }
+    const N = Tend / dt + 1;
+    T.out(root, "s0", (s0 * 1000).toFixed(0) + " ms");
+    T.out(root, "s1", (s1 * 1000).toFixed(0) + " ms");
+    T.out(root, "a0", (a0 / N).toFixed(2) + " N");
+    T.out(root, "a1", (a1 / N).toFixed(2) + " N");
+    const cv = root.querySelector("canvas");
+    const ymax = Math.max(2, ...pMin.map((p) => p[1]), v.g0, ...pRef.map((p) => p[1])) * 1.1;
+    const P = T.plot(cv, { series: [{ d: pMin, c: "--c4", dash: [5, 4] }, { d: pFix, c: "--c2" }, { d: pRef, c: "--c1", w: 2.5 }], x: [0, Tend], y: [0, ymax], xl: "time (s)", yl: "grip force per finger (N)", vl: [{ x: 0.5, label: "lift" }, { x: 1.8, label: "pour" }] });
+    if (!P) return;
+    const g2 = cv.getContext("2d");
+    g2.fillStyle = T.col("--c4"); g2.globalAlpha = 0.14;
+    const band = (arr, y0, y1) => arr.forEach((s, k) => { if (s) { const x = P.X(pMin[k][0]); g2.fillRect(x, y0, Math.max(1, P.X(0.005) - P.X(0)), y1 - y0); } });
+    band(slip0, P.Y(ymax), P.Y(ymax) + 8);
+    band(slip1, P.Y(ymax) + 10, P.Y(ymax) + 18);
+    g2.globalAlpha = 1;
+  });
+}
+</script>
+</body>
+</html>

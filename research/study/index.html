@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tendra Hand Study Hub</title>
+<meta name="claude:search" content="A self-study course of twelve modules, about twelve hours, on making a tendon-driven robot hand move smoothly with strength and precision. The hub shows the course as a control loop from intent to fingertip, tracks progress, and lists a study schedule, core books and videos, and a glossary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+<style>
+.hubhead{padding:40px 0 10px;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
+.hubhead p{max-width:640px;font-size:19px;color:var(--ink2);margin:12px 0 0}
+.prog{min-width:240px;flex:0 1 320px}
+.prog .bar{height:10px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:8px 0 4px}
+.prog .bar i{display:block;height:100%;background:var(--blue);width:0}
+.prog .big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.prog small{color:var(--ink2);font-size:14px}
+.map{background:var(--bg2);border-radius:22px;padding:8px;margin:18px 0 8px;overflow-x:auto}
+.map svg{width:100%;min-width:720px;height:auto;display:block}
+.map a{cursor:pointer}
+.map a:hover rect.st,.map a:focus rect.st{stroke:var(--blue);stroke-width:3}
+.map .st{fill:var(--bg);stroke:var(--rule);stroke-width:1.5}
+.map .num{fill:var(--blue);font-weight:700}
+.map .done .st{fill:var(--bg3);stroke:var(--blue)}
+.mapnote{color:var(--ink2);font-size:14px;margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:18px 0}
+.mod{display:flex;flex-direction:column;gap:6px;background:var(--bg);border:1px solid var(--rule);border-radius:18px;padding:16px 18px;text-decoration:none;color:var(--ink);min-height:150px}
+.mod:hover{border-color:var(--blue)}
+.mod .n{color:var(--blue);font-weight:700;font-size:14px}
+.mod h3{margin:0;font-size:19px}
+.mod p{margin:0;font-size:15px;color:var(--ink2);flex:1}
+.mod .f{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.mod.isdone{background:var(--bg3);border-color:transparent}
+.mod.isdone .f b{color:var(--blue)}
+.part{font-size:15px;color:var(--ink2);font-weight:600;margin:28px 0 -6px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.wk{background:var(--bg2);border-radius:18px;padding:18px 20px}
+.wk h3{margin:0 0 8px;font-size:18px}
+.wk ol{margin:0;padding-left:1.2em;font-size:15px}
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.photos figure{margin:0}
+.photos img{aspect-ratio:4/3;object-fit:cover;width:100%}
+dl.gl{display:grid;grid-template-columns:minmax(9em,auto) minmax(0,1fr);gap:8px 18px;font-size:15px}
+dl.gl dt{font-weight:600}
+dl.gl dd{margin:0;color:var(--ink2)}
+@media(max-width:600px){dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dd{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hubhead">
+  <div>
+    <h1>Making a hand move like a hand</h1>
+    <p>Twelve modules, about twelve hours, from levers and friction to force control, touch and learned dexterity. Every idea is tied to Tendra: your servos, your tendons, your numbers.</p>
+  </div>
+  <div class="prog" aria-live="polite">
+    <div class="big" id="pct">0 %</div>
+    <div class="bar"><i id="pbar"></i></div>
+    <small id="ptxt">0 of 12 modules · 0 of 11.8 hours</small>
+  </div>
+</header>
+
+<p class="mapnote">The course is drawn as the thing you are building: a control loop. Commands flow left to right along the top, from a goal to a force at the fingertip. Sensing flows back along the bottom. Click a station to open its module.</p>
+<div class="map" id="map"></div>
+
+<div class="col">
+<h2>How to study this so it sticks</h2>
+<ul>
+<li><b>One module per sitting.</b> Each is 45–75 minutes including the videos and papers it points to. Stop when it says stop.</li>
+<li><b>Play before you read the answer.</b> Every simulator has a "Try" line. Predict what will happen first, then move the slider. Being wrong and seeing why is where the learning is.</li>
+<li><b>Do the exercises on paper.</b> Answers are folded away. Numbers are your own hand's numbers, so the result is something you will use.</li>
+<li><b>Run the bench lab.</b> Eleven of the twelve modules end with something to measure on the V0 hand, an HLS3606M or the MuJoCo model. Log the result in <code>research/log.md</code>. Measured numbers are worth more than any page here.</li>
+<li><b>Explain it back.</b> After each module, write three sentences as if teaching a friend. If you can't, go back to the takeaways.</li>
+</ul>
+</div>
+
+<h2>The modules</h2>
+<div id="mods"></div>
+
+<h2>A three-week plan</h2>
+<div class="plan">
+  <div class="wk"><h3>Week 1 · Mechanics</h3><ol><li>Module 1, physics (Mon)</li><li>Module 2, the human hand (Tue)</li><li>Module 3, actuators (Wed–Thu)</li><li>Module 4, tendons (Fri)</li><li>Bench: torque chain and capstan tests (weekend)</li></ol></div>
+  <div class="wk"><h3>Week 2 · Control</h3><ol><li>Module 5, kinematics and statics</li><li>Module 6, PID (take two sittings)</li><li>Module 7, smooth motion</li><li>Module 8, force and impedance</li><li>Bench: step response and S-curve streaming on one servo</li></ol></div>
+  <div class="wk"><h3>Week 3 · Sense and act</h3><ol><li>Module 9, sensors and signals</li><li>Module 10, precision and calibration</li><li>Module 11, grasping and touch</li><li>Module 12, frontier and capstone</li><li>Pick one capstone project and start it</li></ol></div>
+</div>
+
+<h2>Your hand, the lab bench</h2>
+<p class="col">All of this lands on real hardware you already have. The V0 prototype is the test bench for Modules 1, 4, 6 and 7; the HLS3606M servos for 3, 8 and 9; the MuJoCo model for 5, 10 and 12.</p>
+<div class="photos">
+  <figure><img src="assets/img/2026-09-29-v0-forearm-motors-spools.jpg" alt="Tendra V0 forearm with eight 28BYJ-48 stepper motors and printed spools" loading="lazy"><figcaption>V0 forearm: the motors and spools of Modules 3 and 4.</figcaption></figure>
+  <figure><img src="assets/img/2026-09-29-v0-fingers-three-quarter.jpg" alt="Tendra V0 thumb and index finger, 3D printed, three-quarter view" loading="lazy"><figcaption>V0 thumb and index: the joints of Module 5.</figcaption></figure>
+  <figure><img src="assets/img/2026-10-19-v1-hand-render.png" alt="Render of the five-finger Tendra V1 hand" loading="lazy"><figcaption>V1: the hand the course is aiming at.</figcaption></figure>
+  <figure><img src="assets/img/2026-10-19-sim-grasp-cylinder.png" alt="MuJoCo simulation of the Tendra hand grasping a cylinder" loading="lazy"><figcaption>The MuJoCo twin, for Modules 10–12.</figcaption></figure>
+</div>
+
+<h2>The core library</h2>
+<p class="col">You don't need to buy anything. These free sources are the backbone; each module points to the exact chapter or video.</p>
+<ul class="res col">
+<li><span class="t">book</span><span><a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics">Lynch &amp; Park, <i>Modern Robotics</i></a> (free PDF and short videos)<span class="k">Kinematics, Jacobians, statics, dynamics, force control. Chapters 3, 5, 8 and 11 matter most here.</span></span></li>
+<li><span class="t">videos</span><span><a href="https://www.mathworks.com/videos/series/understanding-pid-control.html">MATLAB Tech Talks: Understanding PID Control</a> (Brian Douglas)<span class="k">Seven short videos, about 1.5 hours. The friendliest start in control.</span></span></li>
+<li><span class="t">videos</span><span><a href="https://www.youtube.com/playlist?list=PLMrJAkhIeNNR20Mz-VpzgfQs5zrYi085m">Steve Brunton: Control Bootcamp</a><span class="k">State space, LQR and the Kalman filter, for when PID isn't enough.</span></span></li>
+<li><span class="t">book</span><span><a href="https://manipulation.mit.edu/">Tedrake, <i>Robotic Manipulation</i></a> (MIT course notes)<span class="k">Force control, grasping and learning, with code. The <a href="https://manipulation.mit.edu/force.html">force control chapter</a> pairs with Module 8.</span></span></li>
+<li><span class="t">book</span><span><a href="https://www.cds.caltech.edu/~murray/amwiki/">Åström &amp; Murray, <i>Feedback Systems</i></a><span class="k">The careful theory behind Modules 6–8, when you want it.</span></span></li>
+<li><span class="t">repo</span><span><a href="https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python">Labbe, <i>Kalman and Bayesian Filters in Python</i></a><span class="k">Hands-on filtering in notebooks, for Module 9.</span></span></li>
+<li><span class="t">yours</span><span><code>research/references/hands/</code><span class="k">Your own state-of-the-art research, with sources. Read the README after Module 4 and again after Module 12; it will read very differently.</span></span></li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="gl col">
+<dt>Actuator</dt><dd>The part that makes motion: a motor, often with a gearbox and its own controller (a servo).</dd>
+<dt>Admittance control</dt><dd>Measure force, then move: the controller turns a sensed force into a position change. Good on stiff position servos.</dd>
+<dt>Backdrivable</dt><dd>You can push the output and the motor turns. Needs a low gear ratio. Lets the motor feel contact.</dd>
+<dt>Backlash</dt><dd>Free play when motion reverses: gear tooth gaps, slack tendons.</dd>
+<dt>Capstan equation</dt><dd>T_out = T_in·e^(−μθ): tension lost by friction around a bend of angle θ.</dd>
+<dt>Closed loop</dt><dd>Control that measures the result and corrects the error. Open loop just sends commands.</dd>
+<dt>Compliance</dt><dd>Softness, the inverse of stiffness: how far something gives per unit force.</dd>
+<dt>Degree of freedom (DOF)</dt><dd>One independent way to move, such as one joint angle.</dd>
+<dt>Force closure</dt><dd>A grasp that can resist any small push or twist through contact forces inside the friction cones.</dd>
+<dt>Friction cone</dt><dd>The set of contact forces that don't slip: within angle atan(μ) of the surface normal.</dd>
+<dt>Impedance control</dt><dd>Make the joint behave like a chosen spring and damper: move, then the force follows from the spring law.</dd>
+<dt>Jacobian</dt><dd>The matrix linking joint speeds to fingertip speed. Its transpose links fingertip force to joint torques.</dd>
+<dt>Jerk</dt><dd>The rate of change of acceleration. Limiting jerk is what makes motion look smooth.</dd>
+<dt>Natural frequency</dt><dd>√(k/m): the rate a spring–mass system wants to ring at.</dd>
+<dt>PID</dt><dd>A controller that acts on the error (P), its sum over time (I) and its rate of change (D).</dd>
+<dt>Repeatability</dt><dd>How close repeated moves land to each other. Accuracy is how close they land to the target.</dd>
+<dt>Series elastic actuator</dt><dd>A motor with a deliberate spring in series; measuring the spring's stretch measures force.</dd>
+<dt>Stick-slip</dt><dd>Jerky motion from static friction plus elasticity: stuck, spring loads, sudden jump.</dd>
+<dt>Taxel</dt><dd>One touch-sensing element, a "tactile pixel".</dd>
+<dt>Tendon (N, N+1, 2N)</dt><dd>Ways to drive N joints with tendons: N with springs to return, N+1 sharing one, 2N with a pair per joint (Tendra's antagonistic loops).</dd>
+</dl>
+
+<div class="take">
+<h3>What mastery looks like at the end</h3>
+<ul>
+<li>You can predict a joint's fingertip force, speed and stiffness from the parts list, then measure it and explain the gap.</li>
+<li>You can make one joint move smoothly: a jerk-limited trajectory, streamed fast, tracked by a tuned loop, with no stick-slip.</li>
+<li>You can make it soft: a current-limited or impedance-controlled grasp that holds a paper cup without crushing it.</li>
+<li>You can read a paper on a new robot hand and see exactly which of these twelve problems it solved, and how.</li>
+</ul>
+</div>
+<p style="color:var(--ink2);font-size:14px;padding-bottom:50px">Progress is saved in this browser only. Made for Tendra Hand, December 2026.</p>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  const DESC = {
+    m01: "Units, torque, levers, the torque chain from servo to fingertip, friction, stick-slip, natural frequency, heat.",
+    m02: "Anatomy, tendons and pulleys, joint coupling, grasp types, human forces and speeds, the grip–load reflex.",
+    m03: "DC motor physics, gearboxes and backdrivability, steppers, hobby and smart servos, BLDC and FOC, elastic actuators.",
+    m04: "Tendon routing (N, N+1, 2N), capstan friction, sheaths, materials, pretension, slack and tensioners.",
+    m05: "Forward kinematics, workspace, the Jacobian, τ = JᵀF, force ellipses and singularities.",
+    m06: "Closed loops, P, I and D, windup, derivative noise, sample rate and delay, deadband, tuning, cascades.",
+    m07: "The staircase problem, trapezoid, S-curve and minimum-jerk profiles, streaming, feedforward, input shaping.",
+    m08: "Stiffness, impedance, admittance, current control, contact detection, soft grasps, stability on contact.",
+    m09: "Pots, encoders, current, tactile skins, sampling and aliasing, filters, lag versus noise, Kalman.",
+    m10: "Accuracy, repeatability, resolution, backlash, hysteresis, calibration and system identification.",
+    m11: "Contact models, friction cones, force closure, grip force margins, slip detection, fingertip design.",
+    m12: "How the best hands do it, layered control, learning from sim and demos, capstone projects.",
+  };
+  const PARTS = [[0, "Part 1 · Mechanics: what moves and how strong"], [4, "Part 2 · Control: making it move well"], [8, "Part 3 · Sense, contact and the frontier"]];
+  const st = T.load();
+  const done = T.MODULES.filter((m) => st[m.id]);
+  const total = T.MODULES.reduce((a, m) => a + m.min, 0);
+  const dmin = done.reduce((a, m) => a + m.min, 0);
+  const pct = Math.round((dmin / total) * 100);
+  document.getElementById("pct").textContent = pct + " %";
+  document.getElementById("pbar").style.width = pct + "%";
+  document.getElementById("ptxt").textContent = `${done.length} of 12 modules · ${(dmin / 60).toFixed(1)} of ${(total / 60).toFixed(1)} hours`;
+
+  let html = "";
+  T.MODULES.forEach((m, i) => {
+    const p = PARTS.find((x) => x[0] === i);
+    if (p) html += (i ? "</div>" : "") + `<p class="part">${p[1]}</p><div class="grid">`;
+    html += `<a class="mod ${st[m.id] ? "isdone" : ""}" href="${m.id}.html"><span class="n">Module ${i + 1}</span><h3>${m.t}</h3><p>${DESC[m.id]}</p><span class="f"><span>${m.min} min</span><b>${st[m.id] ? "Done ✓" : ""}</b></span></a>`;
+  });
+  document.getElementById("mods").innerHTML = html + "</div>";
+
+  /* the loop map */
+  const top = [["m12", "Goal and policy"], ["m07", "Trajectory"], ["m06", "Controller"], ["m08", "Force law"], ["m03", "Actuator"], ["m04", "Tendon"], ["m05", "Finger joints"]];
+  const bot = [["m11", "Contact and grip"], ["m09", "Sensors"], ["m10", "Calibration"]];
+  const W = 1100, H = 380, bw = 132, bh = 62;
+  const idx = (id) => T.MODULES.findIndex((m) => m.id === id) + 1;
+  const xs = (n, i) => 30 + i * ((W - 60 - bw) / (n - 1));
+  const box = (id, label, x, y) => `<a href="${id}.html" class="${st[id] ? "done" : ""}" aria-label="Module ${idx(id)}: ${label}"><rect class="st" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="14"/><text class="num" x="${x + 14}" y="${y + 25}" font-size="15">${idx(id)}</text><text x="${x + 14}" y="${y + 47}" font-size="15" font-weight="600">${label}</text></a>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><title>Course map drawn as a control loop</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c3)"/></marker></defs>`;
+  const ty = 60, by = 262;
+  s += `<text x="30" y="36" font-size="14" fill="var(--ink2)">Command path</text><text x="30" y="${H - 16}" font-size="14" fill="var(--ink2)">Sensing path</text>`;
+  top.forEach((t, i) => { if (i) s += `<line x1="${xs(7, i - 1) + bw}" y1="${ty + bh / 2}" x2="${xs(7, i) - 2}" y2="${ty + bh / 2}" stroke="var(--blue)" stroke-width="2.5" marker-end="url(#arr)"/>`; });
+  const fx = xs(7, 6) + bw / 2;
+  s += `<path d="M${fx} ${ty + bh} L${fx} ${by - 2}" stroke="var(--blue)" stroke-width="2.5" marker-end="url(#arr)"/>`;
+  const bx = (i) => [xs(7, 6), (xs(7, 6) + xs(7, 2)) / 2, xs(7, 2)][i];
+  bot.forEach((t, i) => { if (i) s += `<line x1="${bx(i - 1)}" y1="${by + bh / 2}" x2="${bx(i) + bw + 2}" y2="${by + bh / 2}" stroke="var(--c3)" stroke-width="2.5" marker-end="url(#arr2)"/>`; });
+  s += `<path d="M${xs(7, 2) + bw / 2} ${by} L${xs(7, 2) + bw / 2} ${ty + bh + 2}" fill="none" stroke="var(--c3)" stroke-width="2.5" marker-end="url(#arr2)"/>`;
+  s += `<text x="${xs(7, 2) + bw / 2 + 8}" y="${by - 12}" font-size="13" fill="var(--c3)">feedback</text>`;
+  /* the hand and the physics floor */
+  const hx = xs(7, 0) + 6, hy = 168;
+  s += `<a href="m02.html" class="${st.m02 ? "done" : ""}" aria-label="Module 2: the human hand"><rect class="st" x="${hx}" y="${hy}" width="${bw + 40}" height="${bh}" rx="14"/><text class="num" x="${hx + 14}" y="${hy + 25}" font-size="15">2</text><text x="${hx + 14}" y="${hy + 47}" font-size="15" font-weight="600">The human hand</text></a><text x="${hx}" y="${hy + bh + 20}" font-size="13" fill="var(--ink2)">the benchmark for every station</text>`;
+  s += `<a href="m01.html" class="${st.m01 ? "done" : ""}" aria-label="Module 1: physics"><rect class="st" x="${xs(7, 3) - 10}" y="${hy}" width="${bw * 2 + 30}" height="${bh}" rx="14"/><text class="num" x="${xs(7, 3) + 4}" y="${hy + 25}" font-size="15">1</text><text x="${xs(7, 3) + 4}" y="${hy + 47}" font-size="15" font-weight="600">Physics under everything</text></a>`;
+  top.forEach((t, i) => (s += box(t[0], t[1], xs(7, i), ty)));
+  bot.forEach((t, i) => (s += box(t[0], t[1], bx(i), by)));
+  document.getElementById("map").innerHTML = s + "</svg>";
+}
+</script>
+</body>
+</html>

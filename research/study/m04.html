@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. Tendons and transmissions</title>
+<meta name="claude:search" content="Module 4 of the Tendra Hand study hub: tendon transmissions for robot hands. Routing schemes N, N+1 and 2N, antagonistic loops on one spool, capstan friction through sheaths and bends, tendon materials such as nylon, UHMWPE, Vectran and Kevlar, pretension, creep, slack and tensioners, and the moment-arm matrix. Includes a capstan friction simulator and a pretension and lost-motion simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Tendons and transmissions</h1>
+    <p class="lede">Between the servo and the finger there is half a metre of string. It decides how much force arrives, how precisely the finger sits, and whether slow motion is smooth. In Tendra's research the tendon is called the biggest problem in the drive train.</p>
+    <p class="meta">Module 4 of 12 · about 60 minutes · tendons</p>
+  </div>
+  <div class="hero" aria-label="An antagonistic tendon loop from one spool to a joint drum">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Tendra's antagonistic loop: one spool, a flexor strand and an extensor strand in sheaths, one joint drum</title>
+      <circle cx="80" cy="170" r="34" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="80" cy="170" r="5" fill="var(--ink)"/>
+      <text x="80" y="226" text-anchor="middle" font-size="12" fill="var(--ink2)">servo spool</text>
+      <path d="M80 136 L200 136 C240 136 260 128 300 128" fill="none" stroke="var(--c3)" stroke-width="3"/>
+      <path d="M80 204 L200 204 C240 204 260 196 300 196" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      <rect x="120" y="128" width="110" height="16" rx="8" fill="var(--c2)" opacity=".25"/>
+      <rect x="120" y="196" width="110" height="16" rx="8" fill="var(--c2)" opacity=".25"/>
+      <text x="175" y="120" text-anchor="middle" font-size="12" fill="var(--ink2)">PTFE sheath</text>
+      <circle cx="300" cy="162" r="34" fill="var(--bg3)" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="300" cy="162" r="4" fill="var(--ink)"/>
+      <rect x="300" y="150" width="90" height="24" rx="12" fill="var(--c2)" opacity=".55" transform="rotate(-25 300 162)"/>
+      <text x="300" y="218" text-anchor="middle" font-size="12" fill="var(--ink2)">joint drum</text>
+      <text x="200" y="104" font-size="13" fill="var(--c3)" font-weight="600" text-anchor="middle">extensor strand</text>
+      <text x="200" y="236" font-size="13" fill="var(--blue)" font-weight="600" text-anchor="middle">flexor strand</text>
+      <path d="M50 170 a30 30 0 0 1 14 -26" fill="none" stroke="var(--c4)" stroke-width="2"/>
+      <text x="20" y="40" font-size="15" font-weight="700">One spool, two strands, one joint</text>
+      <text x="20" y="60" font-size="12" fill="var(--ink2)">The servo winds one strand in and lets the other out.</text>
+      <text x="20" y="76" font-size="12" fill="var(--ink2)">Pretension keeps both taut, so the joint can be pushed and pulled.</text>
+      <text x="20" y="276" font-size="12" fill="var(--ink2)">τ_spool = r_s · (T_flex − T_ext): pretension cancels at the spool.</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Compare N, N+1 and 2N tendon schemes and place Tendra's antagonistic loop among them.</li>
+    <li>Use the capstan equation to predict force loss along a route, and see why it depends on direction (hysteresis).</li>
+    <li>Choose a tendon material from its stiffness, creep, friction and fatigue.</li>
+    <li>Explain pretension, slack and lost motion, and how tensioners and ratchets fix them.</li>
+    <li>Write a moment-arm matrix and explain why pass-through strands cross joints on their axes.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>Tendra's research found that a DIP flexor through printed edges keeps only about <b>30 %</b> of the spool's pull in a fist, and about <b>65 %</b> with PTFE and metal contacts: a 2.2× force gain from materials alone. And 0.4 mm nylon stretches so much that a joint can be off by tens of degrees. Most of the hand's strength and precision problems are tendon problems.</div>
+
+<h2>Three ways to drive N joints</h2>
+<p>A tendon can only pull. To move a joint both ways you need two pulls in opposite directions. Robot hands solve that in three ways:</p>
+<figure class="ill">
+<svg viewBox="0 0 660 190" role="img"><title>N, N+1 and 2N tendon schemes</title>
+<g font-size="12" text-anchor="middle">
+<g transform="translate(110 0)"><text y="22" font-weight="700">N: loop or spring return</text>
+<circle cx="-40" cy="90" r="20" fill="var(--c2)"/><circle cx="50" cy="90" r="18" fill="var(--bg3)" stroke="var(--ink)"/>
+<path d="M-40 70 H50 M-40 110 H50" stroke="var(--blue)" stroke-width="3"/><text y="150">1 motor per joint</text><text y="168" fill="var(--ink2)">Tendra, Shadow (loop)</text></g>
+<g transform="translate(330 0)"><text y="22" font-weight="700">N + 1: shared extensor</text>
+<circle cx="-60" cy="70" r="14" fill="var(--c2)"/><circle cx="-60" cy="110" r="14" fill="var(--c2)"/><circle cx="-20" cy="140" r="14" fill="var(--c4)"/>
+<circle cx="50" cy="70" r="14" fill="var(--bg3)" stroke="var(--ink)"/><circle cx="50" cy="110" r="14" fill="var(--bg3)" stroke="var(--ink)"/>
+<path d="M-46 70 H36 M-46 110 H36" stroke="var(--blue)" stroke-width="3"/><path d="M-6 140 C30 140 66 130 64 110 C66 92 66 80 64 70" fill="none" stroke="var(--c3)" stroke-width="3"/>
+<text y="176" fill="var(--ink2)">N + 1 motors, coupled tension</text></g>
+<g transform="translate(550 0)"><text y="22" font-weight="700">2N: independent pair</text>
+<circle cx="-50" cy="70" r="16" fill="var(--c2)"/><circle cx="-50" cy="112" r="16" fill="var(--c4)"/><circle cx="50" cy="90" r="18" fill="var(--bg3)" stroke="var(--ink)"/>
+<path d="M-34 70 H40 M-34 112 H40" stroke="var(--blue)" stroke-width="3"/><text y="150">2 motors per joint</text><text y="168" fill="var(--ink2)">Utah/MIT hand, DLR</text></g>
+</g></svg>
+<figcaption>Simplified. A 2N joint can set its tension and stiffness, not only its position, at twice the motors.</figcaption>
+</figure>
+<ul>
+<li><b>N:</b> one actuator per joint. Either a spring returns the joint (Tesla V3 extends with springs), or both strands wind on the same spool in opposite directions, a closed loop. Tendra and the Shadow hand use the loop (Shadow: about 40 tendons on 20 motors, one agonist–antagonist pair per spool, like the Halodi/1X patent).</li>
+<li><b>N+1:</b> N flexors plus one shared extensor that keeps everything taut. Fewer motors than 2N, but the tensions couple.</li>
+<li><b>2N:</b> two motors per joint, like a pair of muscles. You control tension and stiffness, and slack can't happen. Twice the cost and space.</li>
+</ul>
+<p>A neat fact about Tendra's loop: <b>pretension does not load the servo's torque</b>. Both strands pull on opposite sides of the spool, so their torques cancel at rest. Pretension shows up instead as friction drag, as a side load on the servo shaft, and as creep. Tendra's research suggests supporting the spool on its far side with a small bearing for exactly that side load.</p>
+
+<h2>Capstan friction: losses grow exponentially with the bend</h2>
+<p>A line sliding around a curve presses on it, and the pressing grows with the tension, so the friction grows with the tension too. The result is exponential, the <b>capstan</b> (Euler–Eytelwein) equation:</p>
+<div class="formula">T_out = T_in · e^(−μ·θ)<small>θ is the total wrap angle in radians, summed over every bend, sheath and edge along the route, whatever the radius. μ is the friction coefficient of the contact.</small></div>
+<p>Three consequences. First, <b>radius doesn't matter, angle does</b>: a gentle S-curve and a sharp corner with the same total turning cost the same. Second, angles <b>add up</b>: a DIP flexor crosses the palm curve, the MCP and the PIP, and each bend multiplies in. Third, it is <b>direction-dependent</b>: when the servo pulls, the joint gets less; when the servo lets go, the joint side must drag the line back and sees <em>more</em> tension than the servo. The same servo position gives different forces going in and coming back: <b>hysteresis</b>.</p>
+<div class="scroll"><table>
+<thead><tr><th>Contact pair</th><th class="n">μ (about)</th><th>Comment from Tendra's research</th></tr></thead>
+<tbody>
+<tr><td>UHMWPE braid in PTFE tube</td><td class="n">0.05–0.10</td><td>Both low-friction polymers. Measure it.</td></tr>
+<tr><td>Nylon mono in PTFE tube</td><td class="n">0.1–0.2</td><td>Literature spread is wide.</td></tr>
+<tr><td>Line on polished steel pin</td><td class="n">0.1–0.2</td><td>Lower with UHMWPE.</td></tr>
+<tr><td>Line on bare printed PLA edge</td><td class="n">about 0.3</td><td>Rough layer lines; also high static/kinetic ratio, so stick-slip.</td></tr>
+</tbody></table></div>
+<p>The rule that falls out: <b>the line touches only PTFE, polished metal, or its own drum.</b></p>
+</div>
+
+<section class="sim" id="cap">
+  <h3>Simulator: how much pull reaches the joint</h3>
+  <p class="sub">A strand goes through a sheath route and then over the edges of the joints it crosses. Each crossed joint adds wrap equal to its flexion. Curves show the fraction of servo pull that arrives, against joint flexion. Fingertip force assumes HLS3606M with a 5 mm spool, 7.5 mm drum and 60 mm lever.</p>
+  <div class="simgrid">
+    <div><div class="fig"><canvas></canvas></div><div class="legend" id="capleg"></div></div>
+    <div class="ctl">
+      <div class="btns" role="group" aria-label="Presets">
+        <button data-p="0.1,0.3" class="on">Now: nylon, PLA edges</button>
+        <button data-p="0.06,0.1">Improved: braid, PTFE, steel</button>
+      </div>
+      <label>Sheath μ <b data-o="ms" data-f="2"></b><input type="range" data-k="ms" min="0.02" max="0.3" step="0.01" value="0.1"></label>
+      <label>Sheath wrap <b data-o="ws" data-u="°"></b><input type="range" data-k="ws" min="0" max="360" step="5" value="50"></label>
+      <label>Edge μ <b data-o="me" data-f="2"></b><input type="range" data-k="me" min="0.05" max="0.4" step="0.01" value="0.3"></label>
+      <label>Joints crossed over edges <b data-o="nj"></b><input type="range" data-k="nj" min="0" max="3" step="1" value="2"></label>
+      <label>Flexion of each <b data-o="fl" data-u="°"></b><input type="range" data-k="fl" min="0" max="95" step="1" value="90"></label>
+      <div class="readout"><div>Pulling<b data-r="pull">–</b></div><div>Releasing ×<b data-r="rel">–</b></div><div>Tip force<b data-r="tip">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> with the "Now" preset, two joints at 90° and a 50° palm curve, you should see roughly a third of the pull arriving, like the 30 % in Tendra's research. Switch to "Improved": about two-thirds. Then set sheath wrap to 285° to feel what the thumb's IP strand goes through.</p>
+</section>
+
+<div class="col">
+<h2>Tendon materials</h2>
+<p>A tendon is a spring with stiffness <code>k = E·A / L</code>: Young's modulus times cross-section over length. Longer strands are softer. For fishing lines sold by break strength, the research estimates <code>E·A ≈ F_break / ε_break</code>. Four properties matter: stiffness, <b>creep</b> (slow lengthening under steady load), friction, and fatigue over small drums.</p>
+<div class="scroll"><table>
+<thead><tr><th>Material</th><th>Stiffness</th><th>Creep</th><th>Friction</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Nylon monofilament (V0, V1 now)</td><td>low: E·A about 300–450 N for 0.4 mm</td><td>high, and changes with humidity</td><td>medium</td><td>Cheap and easy to knot; makes every joint a soft, drifting spring.</td></tr>
+<tr><td>UHMWPE braid (Dyneema, Spectra)</td><td>high: E·A about 5 500 N for 50 lb</td><td>medium; low at light loads</td><td>very low</td><td>Most popular (Shadow, DLR, DexHand). Slippery knots: 50–80 % strength.</td></tr>
+<tr><td>Vectran</td><td>high</td><td>very low</td><td>medium</td><td>Halodi/1X patent and Aero Hand Open. Choose it if creep is the problem.</td></tr>
+<tr><td>Kevlar / aramid</td><td>high</td><td>low</td><td>medium–high</td><td>Poor bending fatigue on small drums. Avoid on 6 mm drums.</td></tr>
+<tr><td>Coated steel cable</td><td>very high</td><td>none</td><td>medium</td><td>Fatigues over small pulleys; needs drum Ø of about 20–40× cable Ø.</td></tr>
+</tbody></table></div>
+<p>The research recommendation: <b>8-carrier UHMWPE braid, 50 lb, about 0.36 mm</b> (for example PowerPro or Sufix 832), pre-stretched; <b>80 lb</b> on HLS joints where tendon force reaches about 118 N. About 15× stiffer than the current nylon.</p>
+<p>Protect knots with the capstan: wrap the line around an anchor post before tying, so the knot only sees <code>T·e^(−μθ)</code>. One and a half turns on PLA (μ ≈ 0.2) leaves about 15 % of the load on the knot.</p>
+
+<h2>Pretension, slack and lost motion</h2>
+<p>With both strands pretensioned to T₀, they act like two springs in parallel on the drum: the joint is twice as stiff as one strand. Push the joint, and one strand loses tension while the other gains. Once the load passes 2·T₀, the slack side goes limp and only one strand holds: stiffness halves. If creep has made the loop longer than its pretension can take up, there is <b>slack</b>: the joint flops through a dead zone with no force at all. That dead zone is <b>lost motion</b>, the tendon version of gear backlash.</p>
+</div>
+
+<section class="sim" id="pre">
+  <h3>Simulator: pretension, creep and lost motion</h3>
+  <p class="sub">An external load on the finger becomes a tendon-equivalent force (left: opening, right: closing). The curve shows how far the joint moves away from where the servo put it. Flat part in the middle: slack.</p>
+  <div class="simgrid">
+    <div><div class="fig"><canvas></canvas></div><div class="legend" id="preleg"></div></div>
+    <div class="ctl">
+      <div class="btns" role="group" aria-label="Material">
+        <button data-ea="375" class="on">Nylon 0.4 mono</button>
+        <button data-ea="5500">UHMWPE 50 lb</button>
+      </div>
+      <input type="hidden" data-k="ea" value="375">
+      <label>Strand length <b data-o="L" data-u=" mm"></b><input type="range" data-k="L" min="50" max="350" step="10" value="200"></label>
+      <label>Pretension T₀ <b data-o="T0" data-u=" N"></b><input type="range" data-k="T0" min="0" max="20" step="0.5" value="5"></label>
+      <label>Creep per strand <b data-o="c" data-u=" mm" data-f="2"></b><input type="range" data-k="c" min="0" max="3" step="0.05" value="0"></label>
+      <label>Drum radius <b data-o="r" data-u=" mm" data-f="1"></b><input type="range" data-k="r" min="4" max="10" step="0.5" value="6"></label>
+      <div class="readout"><div>Strand stiffness<b data-r="k">–</b></div><div>Joint stiffness<b data-r="kj">–</b></div><div>Error at 10 N<b data-r="e10">–</b></div><div>Dead zone<b data-r="dz">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) Nylon, 200 mm, 10 N: a large error, tens of degrees. Switch to braid: a few degrees. (2) With braid, add 0.3 mm of creep: pretension vanishes and a dead zone appears. With nylon, the same creep barely matters, because a soft line is forgiving. Stiff lines are precise but unforgiving: they need a fine tensioner.</p>
+</section>
+
+<div class="col">
+<h2>Tensioners and ratchet spools</h2>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Resolution</th><th>Pros and cons</th><th>Used by</th></tr></thead>
+<tbody>
+<tr><td>Split spool + friction clamp</td><td>continuous</td><td>Fine adjustment; can slip if under-tightened</td><td>Tendra research suggestion</td></tr>
+<tr><td>Ratchet spool with pawls</td><td>one tooth per click</td><td>Can't slip; steps may be too coarse for a stiff line unless there is some compliance</td><td>ORCA; Tendra's new forearm</td></tr>
+<tr><td>Spring tensioner</td><td>automatic</td><td>Takes up creep and geometry error; adds compliance</td><td>Prosthetics, DLR</td></tr>
+</tbody></table></div>
+<p>Tendra's new forearm uses an ORCA-style spool on each HLS3606M: a hub with a <b>30-tooth ratchet cup</b> and a tensioner with <b>three staggered flexure pawls</b>, so each click is 4°, about <b>0.45 mm</b> of strand at radius 6.5 mm. Staggering the pawls is a clever trick: three pawls offset by a third of a tooth give three times finer steps than the teeth alone. You just printed a test set; Exercise 3 asks whether 0.45 mm is fine enough.</p>
+<p>A good idea to test from the research: make the <b>flexor stiff</b> (it carries the grasp load) and give the <b>extensor a small series spring</b> (about 1–2 N/mm, 3–5 N preload). The loop then stays taut through creep and geometry errors without fine tuning.</p>
+
+<h2>The moment-arm matrix: how strands and joints talk</h2>
+<p>When joint j turns by Δq_j, strand i changes length by r_ij·Δq_j, where r_ij is that strand's moment arm about that joint. Collect all of them into a matrix R:</p>
+<div class="formula">Δl = R · Δq        τ = Rᵀ · f<small>Tendon excursions from joint motion, and joint torques from tendon tensions. The same matrix both ways: this is the tendon version of the Jacobian transpose you'll meet in Module 5.</small></div>
+<p>If a strand for the DIP crosses the MCP at 4 mm from its axis, it has r = 4 mm there: bending the MCP pulls on the DIP strand, and the DIP moves even though its servo didn't. That's <b>coupling</b>. If the strand crosses exactly on the MCP's axis, r = 0 and the joints are independent. That's why Tendra V1 routes every pass-through strand through the joint axes, and why the router in <code>hardware/cad/tendon_router.py</code> is the single source of truth for both the CAD channels and the MuJoCo tendons.</p>
+<figure>
+<img src="assets/img/2026-09-29-v0-fingers-three-quarter.jpg" alt="Tendra V0 printed thumb and index finger with tendon routing">
+<figcaption>Tendra V0's fingers. Look for where each strand touches a printed edge: every contact is a capstan loss and a stick-slip source.</figcaption>
+</figure>
+
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>Shadow Dexterous Hand</h4><p>20 forearm motors, about 40 Spectra (UHMWPE) tendons, an agonist–antagonist pair per spool, tendon-force sensing.</p><span class="tag"><a href="https://shadowrobot.com/wp-content/uploads/2025/09/shadow_dexterous_hand_e_technical_specification.pdf">Spec sheet (PDF)</a></span></div>
+  <div class="card"><h4>ORCA hand</h4><p>0.4 mm braided nylon, strands through the joint centres, ratchet-spool tensioning, joints that pop out under overload.</p><span class="tag"><a href="https://arxiv.org/abs/2504.04259">arXiv 2504.04259</a></span></div>
+  <div class="card"><h4>Aero Hand Open</h4><p>Braided Kevlar/Vectran, PIP–DIP coupled by a cable, and an open model of the cable transmission itself for simulation.</p><span class="tag"><a href="https://arxiv.org/abs/2608.28578">arXiv 2608.28578</a></span></div>
+  <div class="card"><h4>MM-Hand</h4><p>25 N fingertip force through 1 m Bowden sheaths: proof that remote actuation works if friction is managed.</p><span class="tag"><a href="https://arxiv.org/abs/2604.17245">arXiv 2604.17245</a></span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>A strand wraps 50° in PTFE (μ 0.06), then crosses two joints at 90° over polished steel (μ 0.1). What fraction arrives? And with PLA edges (μ 0.3) and nylon in PTFE (μ 0.1)?</summary><p>Improved: θ_sheath = 0.87 rad, θ_edges = 2 × 1.57 = 3.14 rad. e^(−0.06×0.87 − 0.1×3.14) = e^(−0.366) ≈ <b>0.69</b>. Now: e^(−0.1×0.87 − 0.3×3.14) = e^(−1.03) ≈ <b>0.36</b>. The same ≈ 2× gap as the research.</p></details>
+<details class="ex"><summary>Compute the stiffness of a 200 mm strand for nylon (E·A ≈ 375 N) and 50 lb braid (E·A ≈ 5 500 N). What joint stiffness does a pretensioned loop give on a 6 mm drum?</summary><p>Nylon: 375 / 200 = 1.9 N/mm. Braid: 27.5 N/mm. Joint stiffness = 2·k·r²: nylon 2 × 1 900 N/m × 0.006² = <b>0.14 N·m/rad</b>; braid 2 × 27 500 × 0.006² = <b>2.0 N·m/rad</b>, about the same as the servo's own position loop.</p></details>
+<details class="ex"><summary>Tendra's ratchet clicks 0.45 mm of strand. With braid of stiffness about 18 N/mm (a 300 mm forearm-to-finger strand), how much tension changes per click? Is that fine enough?</summary><p>0.45 × 18 ≈ <b>8 N per click</b>. That's coarse if you want T₀ ≈ 5 N. Options: put a little compliance in series (a soft extensor spring at 1–2 N/mm makes a click only about 0.5–1 N), or use the pawl stagger plus a final friction adjustment. Test it on the print set with a luggage scale.</p></details>
+<details class="ex"><summary>A DIP strand crosses the MCP 3 mm off axis. The MCP bends 80°. How far does the DIP strand get pulled, and how much does the DIP move on a 6 mm drum?</summary><p>Δl = 0.003 × 1.40 rad = 4.2 mm. Δq_DIP = 4.2 / 6 = 0.70 rad ≈ <b>40°</b> of unwanted motion (or a servo fighting it). This is why on-axis crossings matter.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="1"><div class="q">Two routes both turn 90°: one a sharp corner, one a wide arc. Same μ. Which loses more?</div><div class="opts">
+<button>The sharp corner</button><button>They lose the same</button><button>The wide arc, because it is longer</button></div>
+<p class="fb">The capstan loss depends only on μ and total angle. (A sharp corner can still damage the line or the guide.)</p></div>
+<div class="quiz" data-a="0"><div class="q">In Tendra's single-spool loop, what does a higher pretension cost?</div><div class="opts">
+<button>More friction drag, side load on the shaft and creep</button><button>More holding torque at the servo, all the time</button><button>Nothing, it is free stiffness</button></div>
+<p class="fb">The strand torques cancel at the spool, so pretension isn't a torque load, but it raises friction everywhere the strands bend.</p></div>
+<div class="quiz" data-a="2"><div class="q">Why is a stiff braid harder to tension than nylon?</div><div class="opts">
+<button>It is more slippery to knot</button><button>It creeps more</button><button>A tiny length error makes a big tension change</button></div>
+<p class="fb">Tension change = k·Δ. With k about 28 N/mm, 0.1 mm is about 3 N.</p></div>
+
+<div class="lab">
+<h3>Bench lab: measure μ and stretch (40 min)</h3>
+<ol>
+<li><b>Capstan test:</b> fix a PTFE tube in a 90° bend (or wrap the line 1–2 turns around a printed and a steel pin). Hang a known weight W on one end and pull slowly on the other with a luggage scale. Read T while pulling up (T_up) and letting down (T_down). μ = ln(T_up / W) / θ. The gap between T_up and T_down is your hysteresis.</li>
+<li>Repeat for nylon and braid, PTFE and printed PLA. Fill a table like the one above with your own μ values.</li>
+<li><b>Stretch test:</b> hang 1, 2, 4 kg on a 200 mm strand and measure the length with calipers. The slope is k. Leave 2 kg on overnight and measure again: that's creep.</li>
+<li>Test the ratchet print set: tension a strand click by click, and read the tension change per click.</li>
+<li>Log it in <code>research/log.md</code>. Your measured μ replaces the "about" numbers in the sim.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">10 min</span><span><a href="https://en.wikipedia.org/wiki/Capstan_equation">Capstan equation (Wikipedia)</a><span class="k">The derivation in a few lines. Do it yourself on paper once.</span></span></li>
+<li><span class="t">30 min</span><span>Tendra: <code>research/references/hands/tendon-mechanics.md</code><span class="k">Your own deep research: materials table, friction budget per route, tensioner options, bench tests (section 8).</span></span></li>
+<li><span class="t">45 min</span><span>Palli, G., PhD thesis on tendon-based actuation, University of Bologna. <a href="https://amsdottorato.unibo.it/id/eprint/341/1/GianlucaPalli_PhDthesis.pdf">PDF</a><span class="k">Tendon-sheath friction models and control. Read the modelling chapter only.</span></span></li>
+<li><span class="t">20 min</span><span>ORCA hand paper, <a href="https://arxiv.org/abs/2504.04259">arXiv 2504.04259</a><span class="k">Their tendon routing, ratchet tensioning and failure-proof joints. The closest design to yours.</span></span></li>
+<li><span class="t">10 min</span><span><a href="https://www.1x.tech/discover/neos-hands">1X: NEO's hands</a><span class="k">Low-ratio tendons as a design philosophy.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>Tendra uses N actuators with an antagonistic loop per spool, like Shadow and the 1X patent.</li>
+<li>Capstan: T_out = T_in·e^(−μθ). Total angle and μ decide the loss; losses multiply; the effect reverses with direction (hysteresis).</li>
+<li>The line touches only PTFE, polished metal or its own drum.</li>
+<li>Stiffness k = EA/L: braid is about 15× stiffer than nylon, more precise and less forgiving. Creep turns pretension into slack.</li>
+<li>Δl = R·Δq and τ = Rᵀ·f. On-axis crossings make R diagonal: no coupling.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  /* capstan route */
+  const root = document.getElementById("cap");
+  root.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-p]").forEach((x) => x.classList.toggle("on", x === b));
+    const [ms, me] = b.dataset.p.split(",");
+    root.querySelector('[data-k="ms"]').value = ms;
+    root.querySelector('[data-k="me"]').value = me;
+    root.run();
+  }));
+  T.legend(document.getElementById("capleg"), [{ c: "--c1", t: "your route" }, { c: "--c2", t: "now preset" }, { c: "--c3", t: "improved preset" }]);
+  const eff = (ms, ws, me, nj, fl) => Math.exp(-(ms * T.rad(ws) + me * nj * T.rad(fl)));
+  T.sim(root, (v) => {
+    const a = [], b = [], c = [];
+    for (let f = 0; f <= 95; f += 1) {
+      a.push([f, 100 * eff(v.ms, v.ws, v.me, v.nj, f)]);
+      b.push([f, 100 * eff(0.1, v.ws, 0.3, v.nj, f)]);
+      c.push([f, 100 * eff(0.06, v.ws, 0.1, v.nj, f)]);
+    }
+    const e = eff(v.ms, v.ws, v.me, v.nj, v.fl);
+    T.out(root, "pull", (e * 100).toFixed(0) + " %");
+    T.out(root, "rel", (1 / e).toFixed(2) + " ×");
+    T.out(root, "tip", ((0.59 / 0.005) * 0.0075 * e / 0.06).toFixed(1) + " N");
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: b, c: "--c2", dash: [5, 4] }, { d: c, c: "--c3", dash: [5, 4] }, { d: a, c: "--c1", w: 2.5 }],
+      x: [0, 95], y: [0, 100], xl: "flexion of crossed joints (°)", yl: "pull arriving (%)",
+      pts: [{ x: v.fl, y: e * 100, c: "--c1", r: 5 }],
+    });
+  });
+}
+{
+  /* pretension and lost motion */
+  const root = document.getElementById("pre");
+  root.querySelectorAll("[data-ea]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-ea]").forEach((x) => x.classList.toggle("on", x === b));
+    root.querySelector('[data-k="ea"]').value = b.dataset.ea;
+    root.run();
+  }));
+  T.legend(document.getElementById("preleg"), [{ c: "--c1", t: "joint deflection" }, { c: "--c4", t: "±10 N" }]);
+  T.sim(root, (v) => {
+    const k = v.ea / v.L;            /* N/mm */
+    const Te = v.T0 - k * v.c;       /* pretension left after creep */
+    const s = Te < 0 ? -Te / k : 0;  /* slack per strand, mm */
+    const x = (F) => {
+      if (Te >= 0) return Math.abs(F) <= 2 * Te ? F / (2 * k) : Math.sign(F) * (Math.abs(F) - Te) / k;
+      if (F === 0) return 0;
+      return Math.sign(F) * (s + Math.abs(F) / k);
+    };
+    const deg = (mm) => T.deg(mm / v.r);
+    const d = [];
+    for (let F = -20; F <= 20.001; F += 0.1) d.push([F, deg(x(+F.toFixed(2)))]);
+    T.out(root, "k", k.toFixed(1) + " N/mm");
+    T.out(root, "kj", (2 * k * 1000 * (v.r / 1000) ** 2).toFixed(2) + " N·m/rad");
+    T.out(root, "e10", deg(x(10)).toFixed(1) + "°");
+    T.out(root, "dz", "±" + deg(s).toFixed(1) + "°");
+    const ym = Math.max(5, deg(x(20)) * 1.05);
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d, c: "--c1", w: 2.5 }], x: [-20, 20], y: [-ym, ym],
+      xl: "external load as tendon force (N)", yl: "joint deflection (°)",
+      vl: [{ x: -10, c: "--c4" }, { x: 10, c: "--c4", label: "10 N" }],
+    });
+  });
+}
+</script>
+</body>
+</html>

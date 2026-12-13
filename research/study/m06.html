@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Feedback control and PID</title>
+<meta name="claude:search" content="Module 6 of the Tendra Hand study hub: feedback control and PID for a robot finger joint, with windup, derivative kick, sample rate, delay, deadband, backlash and cascaded loops. Includes a step-response simulator with tunable gains, presets and live rise time, overshoot and steady-state error.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Feedback control and PID</h1>
+    <p class="lede">A motor alone does not know where the finger is. Feedback closes the loop: measure, compare, correct, hundreds of times a second. PID is the controller inside almost every servo, including yours, and understanding it is the key to smooth motion.</p>
+    <p class="meta">Module 6 of 12 · about 75 minutes · control</p>
+  </div>
+  <div class="hero" aria-label="Block diagram of a PID feedback loop around a finger joint">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Feedback loop: target, error, P, I and D terms, saturation, joint, sensor feeding back</title>
+      <defs>
+        <marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
+      </defs>
+      <text x="8" y="90" font-size="13" font-weight="600">target r</text>
+      <line x1="14" y1="110" x2="56" y2="110" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <circle cx="68" cy="110" r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <text x="68" y="115" text-anchor="middle" font-size="15">Σ</text>
+      <text x="40" y="96" font-size="12">+</text>
+      <text x="74" y="138" font-size="12">−</text>
+      <line x1="80" y1="110" x2="112" y2="110" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <text x="84" y="102" font-size="12" fill="var(--c4)">e</text>
+      <line x1="114" y1="60" x2="114" y2="160" stroke="var(--ink)" stroke-width="2"/>
+      <line x1="114" y1="60" x2="130" y2="60" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <line x1="114" y1="110" x2="130" y2="110" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <line x1="114" y1="160" x2="130" y2="160" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <rect x="132" y="44" width="70" height="32" rx="8" fill="var(--c1)"/><text x="167" y="65" text-anchor="middle" font-size="13" fill="#fff">Kp·e</text>
+      <rect x="132" y="94" width="70" height="32" rx="8" fill="var(--c3)"/><text x="167" y="115" text-anchor="middle" font-size="13" fill="#fff">Ki·∫e</text>
+      <rect x="132" y="144" width="70" height="32" rx="8" fill="var(--c2)"/><text x="167" y="165" text-anchor="middle" font-size="13" fill="#fff">Kd·de/dt</text>
+      <line x1="202" y1="60" x2="226" y2="104" stroke="var(--ink)" stroke-width="2"/>
+      <line x1="202" y1="110" x2="222" y2="110" stroke="var(--ink)" stroke-width="2"/>
+      <line x1="202" y1="160" x2="226" y2="116" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="234" cy="110" r="12" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+      <text x="234" y="115" text-anchor="middle" font-size="15">Σ</text>
+      <line x1="246" y1="110" x2="262" y2="110" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <rect x="264" y="94" width="36" height="32" rx="6" fill="var(--bg)" stroke="var(--ink)"/>
+      <path d="M270 120 L278 120 L292 100 L296 100" fill="none" stroke="var(--c4)" stroke-width="2"/>
+      <text x="282" y="88" text-anchor="middle" font-size="11" fill="var(--ink2)">limit</text>
+      <line x1="300" y1="110" x2="316" y2="110" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <text x="306" y="102" font-size="12" fill="var(--c4)">u</text>
+      <rect x="318" y="86" width="70" height="48" rx="10" fill="var(--rule)"/>
+      <text x="353" y="107" text-anchor="middle" font-size="13">finger</text>
+      <text x="353" y="123" text-anchor="middle" font-size="13">joint</text>
+      <line x1="353" y1="134" x2="353" y2="236" stroke="var(--ink)" stroke-width="2"/>
+      <text x="346" y="176" font-size="13" font-weight="600" text-anchor="end">angle y</text>
+      <rect x="196" y="218" width="96" height="36" rx="8" fill="var(--bg3)" stroke="var(--rule)"/>
+      <text x="244" y="241" text-anchor="middle" font-size="13">sensor (pot)</text>
+      <line x1="353" y1="236" x2="294" y2="236" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <line x1="196" y1="236" x2="68" y2="236" stroke="var(--ink)" stroke-width="2"/>
+      <line x1="68" y1="236" x2="68" y2="124" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6)"/>
+      <text x="96" y="268" font-size="12" fill="var(--ink2)">Feedback: every few milliseconds the loop</text>
+      <text x="96" y="284" font-size="12" fill="var(--ink2)">measures, compares and corrects again.</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Explain open loop against closed loop, and draw a feedback loop.</li>
+    <li>Say what P, I and D each do, and what each costs.</li>
+    <li>Recognise windup, derivative kick, sample-rate trouble, delay, deadband, backlash and saturation in a step response, and fix them.</li>
+    <li>Tune a joint by hand, and know why textbook recipes are only a start for a tendon finger.</li>
+    <li>Read the PID-related registers of a Feetech servo, and understand cascaded loops (position, velocity, current).</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>V0's steppers run <b>open loop</b>: the ESP32 counts steps and hopes. V1's SCS0009 and the HLS3606M each have a PID loop inside, with P, D and I in registers 21–23 and a deadband in 26–27, and your firmware has not touched them yet. The Tendra research lists "P-only / low-D controller", "deadband" and "backlash" among the causes of jerky motion. This module is how you fix them on purpose, not by luck.</div>
+
+<h2>Open loop and closed loop</h2>
+<div class="two">
+<div>
+<p><b>Open loop</b>: send a command and trust the actuator. A stepper told "200 steps" turns 200 steps, unless a load makes it skip, and then it never knows. V0 works this way, which is why its homing is manual.</p>
+<p><b>Closed loop</b>: measure the result (a potentiometer or magnetic encoder on the output), compute the <b>error</b> <code>e = target − measured</code>, and drive the motor to shrink it. Disturbances, friction and loads get corrected automatically, as long as the sensor sees them.</p>
+</div>
+<div class="box" style="margin-top:0"><h4>The price of feedback</h4><p style="font-size:15px;margin:0">A loop can overshoot, ring or go unstable. Every delay in the loop (sampling, communication, filtering, a soft tendon) makes that more likely. Control engineering is mostly the art of getting the benefit of feedback without the instability.</p></div>
+</div>
+
+<h2>The three terms</h2>
+<div class="formula">u(t) = Kp·e(t) + Ki·∫e dt + Kd·de/dt<small>u is the motor command (torque, PWM or current). Each term looks at the error in a different time frame: now, the past and the future.</small></div>
+<div class="scroll"><table>
+<thead><tr><th>Term</th><th>Looks at</th><th>Acts like</th><th>Helps</th><th>Costs</th></tr></thead>
+<tbody>
+<tr><td><b>P</b> proportional</td><td>the present error</td><td>a spring pulling to the target, stiffness Kp</td><td>Faster response, stiffer joint</td><td>Overshoot and ringing when high; leaves a steady error under load</td></tr>
+<tr><td><b>I</b> integral</td><td>the accumulated past error</td><td>a slow hand that keeps pushing until the error is gone</td><td>Removes steady error from friction, gravity, tendon load</td><td>Overshoot, slow oscillation ("hunting"), windup</td></tr>
+<tr><td><b>D</b> derivative</td><td>how fast the error changes</td><td>a damper (shock absorber), damping Kd</td><td>Less overshoot, kills the ringing of the tendon spring</td><td>Amplifies sensor noise; a "kick" on setpoint jumps</td></tr>
+</tbody></table></div>
+
+<h3>Why P alone leaves an error</h3>
+<p>Suppose friction, gravity or the antagonist tendon's pretension needs a torque τ_load to hold the joint. With P only, the motor produces torque only if there is an error: <code>Kp·e = τ_load</code>, so the joint settles at <code>e = τ_load / Kp</code> short of the target. A stiffer Kp shrinks it but brings ringing. Coulomb friction is worse: any error smaller than <code>τ_friction / Kp</code> produces too little torque to move at all, so the joint stops anywhere inside that band. Integral action, or a feed-forward term that adds the known load torque, removes it.</p>
+
+<h3>Integral windup</h3>
+<p>The motor has a torque limit (saturation). On a big step the error stays large for a long time while the motor is already at full torque. The integral keeps growing ("winding up") even though it can't help. When the joint finally reaches the target, the huge integral pushes it far past and takes a long time to unwind: a big overshoot. <b>Anti-windup</b> stops the integrator while the output is saturated (conditional integration) and clamps it to the output range.</p>
+
+<h3>Derivative kick and noise</h3>
+<p>If the target jumps, de/dt is momentarily enormous, and so is the D term: a spike in the motor command, the <b>derivative kick</b>. The fix: take the derivative of the <em>measurement</em> instead of the error (same damping, no kick). And because differentiating amplifies sensor noise (a potentiometer jitters by a tick or two), the D term always gets a low-pass filter.</p>
+
+<h3>Time: sample rate and delay</h3>
+<p>A digital controller only looks every Ts seconds, and its command may arrive one or more samples late (bus traffic, a blocking read). Both act like delay, and delay eats your stability margin: the controller is correcting an error that is already old. A rule of thumb from digital control is to sample at least 10–20 times faster than the bandwidth you want. A finger loop that settles in about 50 ms wants a loop of 1 kHz or so, which is why it lives inside the servo, while the ESP32 streams goals at a slower rate.</p>
+
+<h3>Deadband and backlash</h3>
+<p>A <b>deadband</b> tells the controller to ignore errors smaller than a threshold. It stops buzzing at rest but leaves a band of positions where the joint just stays put, and at slow speeds it causes stick-slip: the error grows to the deadband, then the motor kicks. <b>Backlash</b> is the free play in gears (and slack in tendons): the motor turns but the output doesn't, until the gap closes. Inside a feedback loop with I action, backlash makes a <b>limit cycle</b>: the joint hunts back and forth across the gap forever.</p>
+</div>
+
+<section class="sim" id="pid">
+  <h3>Simulator: a PID-controlled finger joint</h3>
+  <p class="sub">A motor and a finger joint (two inertias) are linked through a stiff gearbox and tendon with backlash. The joint has Coulomb friction and a steady load torque. A digital PID with a torque limit of 0.25 N·m (about a V1 SCS0009 joint) measures the joint angle and drives the motor. The step comes at 0.05 s.</p>
+  <div class="simgrid">
+    <div>
+      <div class="fig" style="min-height:260px"><canvas id="pid-a"></canvas></div>
+      <div class="legend" id="pleg1"></div>
+      <div class="fig" style="min-height:150px;margin-top:10px"><canvas id="pid-b"></canvas></div>
+      <div class="legend" id="pleg2"></div>
+      <div class="readout" style="margin-top:10px">
+        <div>Rise time<b data-r="rise">–</b></div>
+        <div>Overshoot<b data-r="os">–</b></div>
+        <div>Settling (±2 %)<b data-r="set">–</b></div>
+        <div>Steady error<b data-r="sse">–</b></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="btns" role="group" aria-label="Presets">
+        <button data-pre="p">P only</button>
+        <button data-pre="pd" class="on">PD</button>
+        <button data-pre="pid">PID</button>
+        <button data-pre="wind">Windup</button>
+        <button data-pre="slow">Slow loop</button>
+        <button data-pre="servo">Hobby servo</button>
+      </div>
+      <label>Kp <b data-o="kp" data-u=" N·m/rad"></b><input type="range" id="p-kp" data-k="kp" min="0" max="10" step="0.1" value="4"></label>
+      <label>Ki <b data-o="ki" data-u=" N·m/(rad·s)"></b><input type="range" id="p-ki" data-k="ki" min="0" max="200" step="5" value="0"></label>
+      <label>Kd <b data-o="kd" data-u=" mN·m·s/rad"></b><input type="range" id="p-kd" data-k="kd" min="0" max="20" step="0.5" value="8"></label>
+      <label>Step size <b data-o="step" data-u="°"></b><input type="range" id="p-step" data-k="step" min="5" max="90" step="5" value="30"></label>
+      <label>Sample time Ts <b data-o="ts" data-u=" ms"></b><input type="range" id="p-ts" data-k="ts" min="0.5" max="20" step="0.5" value="1"></label>
+      <label>Extra delay <b data-o="dl" data-u=" samples"></b><input type="range" id="p-dl" data-k="dl" min="0" max="5" step="1" value="0"></label>
+      <label>Joint friction <b data-o="fc" data-u=" N·m"></b><input type="range" id="p-fc" data-k="fc" min="0" max="0.08" step="0.005" value="0.02" data-f="3"></label>
+      <label>Load torque <b data-o="ld" data-u=" N·m"></b><input type="range" id="p-ld" data-k="ld" min="0" max="0.1" step="0.005" value="0.03" data-f="3"></label>
+      <label>Backlash <b data-o="bl" data-u="°"></b><input type="range" id="p-bl" data-k="bl" min="0" max="3" step="0.1" value="0" data-f="1"></label>
+      <label>Deadband <b data-o="db" data-u="°"></b><input type="range" id="p-db" data-k="db" min="0" max="2" step="0.1" value="0" data-f="1"></label>
+      <label>Sensor noise <b data-o="nz" data-u="°"></b><input type="range" id="p-nz" data-k="nz" min="0" max="0.5" step="0.05" value="0" data-f="2"></label>
+      <label>D filter cut-off <b data-o="fcut" data-u=" Hz"></b><input type="range" id="p-fcut" data-k="fcut" min="10" max="1000" step="10" value="200"></label>
+      <label><input type="checkbox" id="p-aw" data-k="aw" checked> Anti-windup</label>
+      <label><input type="checkbox" id="p-dm" data-k="dm" checked> D on measurement (no kick)</label>
+      <label><input type="checkbox" id="p-dist" data-k="dist"> Push the finger at 0.35 s (+0.05 N·m)</label>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) <b>P only</b>: a little overshoot, and the joint stops short of the target by up to (load + friction) / Kp. (2) <b>PD</b>: D removes the overshoot, the error stays. (3) <b>PID</b>: the integral removes the error, even after the push at 0.35 s. (4) <b>Windup</b>: a 90° step overshoots by about 70 %; tick anti-windup on and it drops to a few percent. (5) Untick "D on measurement" and look at the spike in the command at the step. (6) <b>Slow loop</b> (10 ms plus one sample of delay): it rings badly. Lower Kp to about 0.3 and Kd to 0: it calms down, but now stops degrees short. A slow loop can't be both stable and stiff. (7) <b>Hobby servo</b>: deadband and backlash make it stop in a different place each time. Add sensor noise and lower the D filter to see the trade-off.</p>
+</section>
+
+<div class="col">
+<div class="box"><h4>What the simulator computes</h4>
+<p>Motor: <code>J_m·θ̈_m = u − b_m·θ̇_m − τ_t</code>, where b_m is the back-EMF damping of a voltage-driven motor (it also caps the top speed at about u_max / b_m ≈ 40 rad/s). Joint: <code>J_l·θ̈_l = τ_t − τ_load − τ_friction</code>. The transmission torque <code>τ_t = k·(θ_m − θ_l ∓ gap/2) + c·(θ̇_m − θ̇_l)</code> is zero inside the backlash gap. Coulomb friction is applied implicitly, so the joint can truly stick. The physics runs at 20 µs steps; the PID runs every Ts with optional extra delay, deadband, noise and a first-order D filter, and saturates at ±0.25 N·m. Inertias and stiffness are round "about right" numbers for a small finger, not measured Tendra values: Module 10's system identification is how you get the real ones.</p>
+</div>
+
+<h2>A PID you can put on the ESP32</h2>
+<p>This is the whole thing, with the two fixes that matter most: derivative on measurement with a low-pass filter, and anti-windup by conditional integration. Call it at a fixed rate from a timer, not from <code>loop()</code> whenever it happens to run.</p>
+<pre><code>struct Pid {
+  float kp, ki, kd;      // gains
+  float ts;              // sample time in s (fixed!)
+  float uMax;            // output limit (torque, PWM or current)
+  float dAlpha;          // D filter: ts / (ts + 1/(2*pi*fc))
+  float integ = 0, dState = 0, yPrev = 0;
+
+  float update(float target, float y) {
+    float e = target - y;
+    float dRaw = -(y - yPrev) / ts;          // derivative of the measurement: no kick
+    yPrev = y;
+    dState += dAlpha * (dRaw - dState);      // first-order low-pass on D
+    float uRaw = kp * e + integ + kd * dState;
+    float u = constrain(uRaw, -uMax, uMax);
+    // anti-windup: integrate only if we are not pushing further into the limit
+    bool saturated = (u != uRaw);
+    if (!saturated || (e > 0) != (uRaw > 0)) integ += ki * e * ts;
+    integ = constrain(integ, -uMax, uMax);
+    return u;
+  }
+  void reset(float y) { integ = 0; dState = 0; yPrev = y; }  // call when torque is enabled: no jump
+};</code></pre>
+<p>Note <code>reset(y)</code>: the Tendra firmware already sets the goal to the measured position before enabling torque. The same "bumpless" idea applies to the controller state.</p>
+
+<h2>Tuning by hand</h2>
+<ol>
+<li><b>Start safe:</b> low torque limit, Ki = 0, Kd = 0, a small step (10°).</li>
+<li><b>Raise Kp</b> until the response is quick with a little overshoot. If it rings, stop and back off by about a third.</li>
+<li><b>Add Kd</b> until the ringing is gone. If the motor buzzes or gets warm at rest, Kd is amplifying noise: lower it or lower the D filter cut-off.</li>
+<li><b>Add a little Ki</b> only if the steady error matters for the task. Watch for slow hunting, especially with backlash. Keep anti-windup on.</li>
+<li><b>Test the real cases:</b> small and large steps, both directions, with and without load, slow ramps. A finger that's great on 30° steps can stick-slip on 2° moves.</li>
+</ol>
+<p><b>Why not Ziegler–Nichols?</b> The classic recipe (raise P until steady oscillation, then set gains from that gain and period) was designed for process plants and aims for a quarter-amplitude decay, which means a lot of overshoot. It also assumes a linear plant; friction, backlash, deadband and tendon slack make a finger strongly nonlinear, so the "oscillation" depends on step size. Use it, if at all, as a first guess.</p>
+
+<h2>Cascaded loops: how good drives do it</h2>
+<p>Serious motor drives nest loops: an outer <b>position</b> loop outputs a velocity target, a middle <b>velocity</b> loop outputs a current (torque) target, and a fast inner <b>current</b> loop drives the motor's voltage. Each inner loop is several times faster than the one around it, so the outer loop sees an almost ideal actuator.</p>
+</div>
+<figure class="ill" style="max-width:900px;margin-inline:auto">
+<svg viewBox="0 0 860 170" role="img"><title>Cascaded position, velocity and current loops</title>
+<defs><marker id="ah6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>
+<text x="10" y="64" font-size="13">θ target</text>
+<line x1="10" y1="74" x2="80" y2="74" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6b)"/>
+<rect x="82" y="50" width="140" height="48" rx="10" fill="var(--c1)"/><text x="152" y="72" text-anchor="middle" font-size="14" fill="#fff">position loop</text><text x="152" y="89" text-anchor="middle" font-size="12" fill="#fff">slowest</text>
+<line x1="222" y1="74" x2="292" y2="74" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6b)"/><text x="232" y="64" font-size="12">ω target</text>
+<rect x="294" y="50" width="140" height="48" rx="10" fill="var(--c3)"/><text x="364" y="72" text-anchor="middle" font-size="14" fill="#fff">velocity loop</text><text x="364" y="89" text-anchor="middle" font-size="12" fill="#fff">faster</text>
+<line x1="434" y1="74" x2="504" y2="74" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6b)"/><text x="444" y="64" font-size="12">I target</text>
+<rect x="506" y="50" width="140" height="48" rx="10" fill="var(--c2)"/><text x="576" y="72" text-anchor="middle" font-size="14" fill="#fff">current loop</text><text x="576" y="89" text-anchor="middle" font-size="12" fill="#fff">fastest</text>
+<line x1="646" y1="74" x2="716" y2="74" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah6b)"/><text x="656" y="64" font-size="12">voltage</text>
+<rect x="718" y="50" width="120" height="48" rx="10" fill="var(--rule)"/><text x="778" y="79" text-anchor="middle" font-size="14">motor + joint</text>
+<path d="M778 98 V150 H152 V100" fill="none" stroke="var(--c1)" stroke-width="1.5" marker-end="url(#ah6b)"/>
+<path d="M760 98 V132 H364 V100" fill="none" stroke="var(--c3)" stroke-width="1.5" marker-end="url(#ah6b)"/>
+<path d="M742 98 V116 H576 V100" fill="none" stroke="var(--c2)" stroke-width="1.5" marker-end="url(#ah6b)"/>
+<text x="160" y="146" font-size="12" fill="var(--ink2)">angle</text>
+<text x="372" y="128" font-size="12" fill="var(--ink2)">speed</text>
+<text x="584" y="112" font-size="12" fill="var(--ink2)">current</text>
+</svg>
+<figcaption>The current loop is what makes "torque control" possible: current ≈ torque / k_t. A servo without a current sensor (the SCS0009) has no inner loop; the HLS3606M has one, which is why it offers a constant-current mode.</figcaption>
+</figure>
+
+<div class="col">
+<h2>What's inside your Feetech servos</h2>
+<p>A smart servo is a small motor, a gearbox, a position sensor and a microcontroller running a PID loop. You talk to its registers over the bus. For the SCS0009 (from the official memory table, as recorded in the Tendra research):</p>
+<div class="scroll"><table>
+<thead><tr><th class="n">Register</th><th>Name</th><th>What it does to the loop</th></tr></thead>
+<tbody>
+<tr><td class="n">21 / 22 / 23</td><td>P / D / I</td><td>The gains. P = stiffness (lower = softer finger), D = damping against the tendon spring's ringing, I = removes steady error under load (use very little)</td></tr>
+<tr><td class="n">24</td><td>Min startup force</td><td>A minimum drive to break static friction ("punch"). Too high kicks, too low sticks</td></tr>
+<tr><td class="n">26 / 27</td><td>CW / CCW deadband</td><td>The deadband from the simulator. Smaller = smoother slow tracking, maybe buzzing at rest</td></tr>
+<tr><td class="n">16</td><td>Max torque limit</td><td>The saturation. EEPROM: set once, don't rewrite per grasp</td></tr>
+<tr><td class="n">42 / 44 / 46</td><td>Goal position / time / speed</td><td>The streaming interface your ESP32 uses</td></tr>
+</tbody></table></div>
+<p>These are EEPROM registers: they survive power-off and wear out if rewritten constantly. Read the factory values first (an open question in the research), write them down, then change one at a time.</p>
+
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>LeRobot SO-100 arms</h4><p>The open-source community's main fix for jerky Feetech arms was <b>lowering the P gain</b> from the factory value: softer, smoother, at the cost of more steady error under load. Exactly the P trade-off above.</p><span class="tag"><a href="https://github.com/huggingface/lerobot/issues/673">LeRobot issue 673</a></span></div>
+  <div class="card"><h4>ORCA hand</h4><p>Runs Feetech HLS servos with a current limit (goal current register 44, protection current register 28): the inner current loop does the compliance, the position loop rides on top.</p><span class="tag"><a href="https://github.com/orcahand/orca_core/pull/101">orca_core PR 101</a></span></div>
+  <div class="card"><h4>Figure Helix 02</h4><p>A learned "System 0" controller at 1 kHz under slower vision-language layers: the same layering as cascaded loops, with a neural net in one of the layers.</p><span class="tag"><a href="https://www.figure.ai/news/helix-02">figure.ai: Helix 02</a></span></div>
+  <div class="card"><h4>Tendra V1 firmware today</h4><p>Goals go out every 20 ms (50 Hz) at a fixed goal speed, and the servo's own P/D/I/deadband are factory. The research ranks this "staircase" as the first jerkiness cause to fix (Module 7).</p><span class="tag">research/references/hands/actuators-and-control.md §2</span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>A joint has Kp = 2 N·m/rad (P only), a load torque of 0.03 N·m and friction of 0.02 N·m. Roughly how far short of the target can it stop?</summary><p>While approaching, the motor must beat load plus friction: e ≈ (0.03 + 0.02) / 2 = 0.025 rad ≈ <b>1.4°</b>. If it overshoots and comes back, friction now helps the load and it can stop as close as (0.03 − 0.02) / 2 = 0.005 rad ≈ 0.3°. Friction makes the final position depend on how the joint arrived. Check with the "P only" preset: the simulator lands between the two.</p></details>
+<details class="ex"><summary>Your loop runs at 50 Hz. What is the fastest loop bandwidth you should aim for, by the 10–20× rule?</summary><p>50 Hz / 10–20 = <b>2.5–5 Hz</b>, i.e. a response time of roughly 30–60 ms at best. That's why fast position loops belong inside the servo, and the 50 Hz ESP32 stream should send smooth targets rather than try to close the loop itself.</p></details>
+<details class="ex"><summary>A step of 60° with Ki large and no anti-windup overshoots by 40 %. Explain in one sentence why, and name two fixes.</summary><p>The motor saturates on the way, the integral keeps accumulating the large error, and that stored integral then drives the joint past the target. Fixes: anti-windup (conditional integration plus clamping), and smaller steps, i.e. a smooth trajectory (Module 7) so the error never gets large.</p></details>
+<details class="ex"><summary>A potentiometer reads with ±0.3° of noise and you sample at 1 kHz. If the D term used the raw difference, what derivative noise would it see?</summary><p>Two samples can differ by up to 0.6° in 1 ms: 0.6° / 0.001 s = <b>600 °/s</b> (about 10 rad/s) of fake speed. With Kd = 0.008 N·m·s/rad that is about 0.08 N·m of buzzing command, a third of the torque limit. Hence the D filter, and why magnetic encoders (less noise) matter.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="2"><div class="q">The finger stops 2° short of its target every time it carries a load. Which term fixes that?</div><div class="opts">
+<button>More D</button><button>A smaller deadband only</button><button>I (or a load feed-forward)</button></div>
+<p class="fb">Steady error under a constant load is P's weakness. The integral keeps adding torque until the error is zero; a feed-forward adds the known load torque directly.</p></div>
+<div class="quiz" data-a="0"><div class="q">What does "derivative on measurement" fix?</div><div class="opts">
+<button>The spike in the command when the target jumps</button><button>Integral windup</button><button>Steady-state error</button></div>
+<p class="fb">The target's jump never enters the derivative, so there is no kick. The damping on the real motion is the same.</p></div>
+<div class="quiz" data-a="1"><div class="q">You slow the controller from 1 ms to 10 ms per sample and the joint starts to ring. Best first fix?</div><div class="opts">
+<button>Raise Kp</button><button>Lower Kp (and Kd), or make the loop fast again</button><button>Raise Ki</button></div>
+<p class="fb">Sampling adds delay, and delay costs stability margin. Lower gains give a slower loop that tolerates the delay; the real fix is running the loop fast.</p></div>
+
+<div class="lab">
+<h3>Bench lab: a real step response (45 min)</h3>
+<p>Before flashing any firmware change, run the <code>firmware-safety-reviewer</code> agent. Keep the torque limit low and the finger free to move. Nothing moves at boot.</p>
+<ol>
+<li>Wire one HLS3606M (or an SCS0009) on the bench, joint disconnected or on a test spool with a light load.</li>
+<li>Read and log the factory values of the PID and deadband registers (21–27 on the SCS0009; the HLS has its own table, the <code>HLSCL</code> class).</li>
+<li>Command a 30° step and log present position as fast as the bus allows (aim for 100 Hz or more, sync read where available). Plot it with matplotlib.</li>
+<li>Measure rise time, overshoot, settling and steady error, the same four numbers as the simulator.</li>
+<li>Change one gain (for example P down by 30 %), repeat, compare. Then try 2° steps to see deadband effects.</li>
+<li>Log the plots and values in <code>research/log.md</code>. These numbers are what you need for Module 10's system identification of the MuJoCo actuator.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">1.5 h</span><span><a href="https://www.mathworks.com/videos/series/understanding-pid-control.html">MATLAB Tech Talks: Understanding PID Control</a> (Brian Douglas)<span class="k">Seven parts of about 12 minutes: what PID is, anti-windup, beyond a simple derivative, tuning. The best single start.</span></span></li>
+<li><span class="t">1.5 h</span><span><a href="https://www.youtube.com/@BrianBDouglas/playlists">Brian Douglas, Control Systems Lectures</a> (channel playlists)<span class="k">Short classic lectures on feedback, Bode plots and stability margins. Pick 8–10 videos.</span></span></li>
+<li><span class="t">1 h</span><span><a href="https://www.youtube.com/playlist?list=PLMrJAkhIeNNR20Mz-VpzgfQs5zrYi085m">Steve Brunton, Control Bootcamp</a>, first ~10 videos<span class="k">The state-space view: eigenvalues, stability, controllability. The next level after PID.</span></span></li>
+<li><span class="t">45 min</span><span>Tim Wescott, "PID Without a PhD" (<a href="http://wescottdesign.com/articles/pid/pidWithoutAPhd.pdf">original PDF</a>; if it does not load, search the title)<span class="k">Practical embedded PID from an industry engineer. Old link, use with care.</span></span></li>
+<li><span class="t">1 h</span><span>Brett Beauregard, "Improving the Beginner's PID" (<a href="https://www.datsi.fi.upm.es/docencia/DMC/guia_pid/improving-the-beginners-pid-introduction">mirror</a>; <a href="http://brettbeauregard.com/blog/2011/04/improving-the-beginners-pid-introduction">original</a>)<span class="k">Builds the Arduino PID library step by step: sample time, derivative kick, windup, bumpless transfer. Directly what you'll write.</span></span></li>
+<li><span class="t">deep</span><span>Åström and Murray, <a href="https://www.cds.caltech.edu/~murray/amwiki/">Feedback Systems</a> (free), chapters 1–3 and 10–11<span class="k">The textbook. Chapter 10 is PID control, chapter 11 frequency-domain design.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>Feedback corrects what open loop can't see, at the cost of possible overshoot and instability.</li>
+<li>P is a spring, D a damper, I a patient push. P alone leaves error = load / Kp.</li>
+<li>Always: derivative on measurement with a filter, anti-windup, a fixed sample time, bumpless start.</li>
+<li>Delay and slow sampling eat stability. Fast loops go inside the servo; the ESP32 should feed them smooth targets.</li>
+<li>Friction, backlash and deadband make a finger nonlinear: tune on the real cases, small steps included.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  const root = document.getElementById("pid");
+  const ca = document.getElementById("pid-a"), cb = document.getElementById("pid-b");
+  T.legend(document.getElementById("pleg1"), [{ c: "--c2", t: "target" }, { c: "--c1", t: "joint angle" }, { c: "--c3", t: "motor side" }]);
+  T.legend(document.getElementById("pleg2"), [{ c: "--c4", t: "command u (N·m), limit ±0.25" }]);
+  const PRE = {
+    p: { kp: 2, ki: 0, kd: 0, step: 30, ts: 1, dl: 0, fc: 0.02, ld: 0.03, bl: 0, db: 0, nz: 0, fcut: 200, aw: true, dm: true, dist: false },
+    pd: { kp: 4, ki: 0, kd: 8, step: 30, ts: 1, dl: 0, fc: 0.02, ld: 0.03, bl: 0, db: 0, nz: 0, fcut: 200, aw: true, dm: true, dist: false },
+    pid: { kp: 4, ki: 60, kd: 8, step: 30, ts: 1, dl: 0, fc: 0.02, ld: 0.03, bl: 0, db: 0, nz: 0, fcut: 200, aw: true, dm: true, dist: true },
+    wind: { kp: 4, ki: 150, kd: 3, step: 90, ts: 1, dl: 0, fc: 0.02, ld: 0.03, bl: 0, db: 0, nz: 0, fcut: 200, aw: false, dm: true, dist: false },
+    slow: { kp: 4, ki: 0, kd: 3, step: 30, ts: 10, dl: 1, fc: 0.02, ld: 0.03, bl: 0, db: 0, nz: 0, fcut: 200, aw: true, dm: true, dist: false },
+    servo: { kp: 4, ki: 60, kd: 2, step: 10, ts: 1, dl: 0, fc: 0.03, ld: 0.03, bl: 1.5, db: 0.6, nz: 0.15, fcut: 150, aw: true, dm: true, dist: false },
+  };
+  root.querySelectorAll("[data-pre]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-pre]").forEach((x) => x.classList.toggle("on", x === b));
+    const p = PRE[b.dataset.pre];
+    Object.keys(p).forEach((k) => {
+      const el = root.querySelector(`[data-k="${k}"]`);
+      if (!el) return;
+      if (el.type === "checkbox") el.checked = p[k]; else el.value = p[k];
+    });
+    root.run();
+  }));
+
+  /* seeded gaussian noise so runs are repeatable */
+  function rng(seed) {
+    let s = seed;
+    return () => {
+      s = (s * 16807) % 2147483647; const u1 = s / 2147483647;
+      s = (s * 16807) % 2147483647; const u2 = s / 2147483647;
+      return Math.sqrt(-2 * Math.log(u1 + 1e-12)) * Math.cos(2 * Math.PI * u2);
+    };
+  }
+
+  T.sim(root, (v) => {
+    const Jm = 2e-5, Jl = 1e-5, k = 5, c = 2 * 0.15 * Math.sqrt(k * Jl), bm = 0.006;
+    const uMax = 0.25, dt = 2e-5, Tend = 0.6, tStep = 0.05, tDist = 0.35;
+    const r1 = T.rad(v.step), gap = T.rad(v.bl) / 2, db = T.rad(v.db), nz = T.rad(v.nz);
+    const Ts = v.ts / 1000, nTs = Math.max(1, Math.round(Ts / dt));
+    const kd = v.kd / 1000;
+    const alpha = Ts / (Ts + 1 / (2 * Math.PI * v.fcut));
+    const noise = rng(12345);
+    let thm = 0, wm = 0, thl = 0, wl = 0;
+    let integ = 0, dState = 0, yPrev = 0, ePrev = 0, u = 0;
+    const queue = [];
+    const pa = [], pm = [], pr = [], pu = [];
+    const every = 30;
+    let i = 0;
+    for (let t = 0; t < Tend; t += dt, i++) {
+      const r = t >= tStep ? r1 : 0;
+      if (i % nTs === 0) {
+        const y = thl + nz * noise();
+        let e = r - y;
+        if (Math.abs(e) < db) e = 0;
+        const dRaw = v.dm ? -(y - yPrev) / Ts : (e - ePrev) / Ts;
+        yPrev = y; ePrev = e;
+        dState += alpha * (dRaw - dState);
+        const uRaw = v.kp * e + integ + kd * dState;
+        const uc = T.clamp(uRaw, -uMax, uMax);
+        if (v.aw) {
+          if (uc === uRaw || (e > 0) !== (uRaw > 0)) integ += v.ki * e * Ts;
+          integ = T.clamp(integ, -uMax, uMax);
+        } else {
+          integ += v.ki * e * Ts;
+        }
+        queue.push(uc);
+        u = queue.length > v.dl ? queue.shift() : 0;
+      }
+      /* transmission with backlash */
+      const d = thm - thl;
+      let tt = 0;
+      if (d > gap) tt = k * (d - gap) + c * (wm - wl);
+      else if (d < -gap) tt = k * (d + gap) + c * (wm - wl);
+      wm += ((u - tt - bm * wm) / Jm) * dt;
+      thm += wm * dt;
+      /* joint with implicit Coulomb friction */
+      const load = v.ld + (v.dist && t >= tDist ? 0.05 : 0);
+      const wFree = wl + ((tt - load) / Jl) * dt;
+      const fImp = (v.fc / Jl) * dt;
+      wl = Math.abs(wFree) <= fImp ? 0 : wFree - Math.sign(wFree) * fImp;
+      thl += wl * dt;
+      if (i % every === 0) {
+        pa.push([t, T.deg(thl)]); pm.push([t, T.deg(thm)]); pr.push([t, T.deg(r)]); pu.push([t, u]);
+      }
+    }
+    /* metrics on the step (before the disturbance if on) */
+    const tEnd = v.dist ? tDist : Tend;
+    const seg = pa.filter((p) => p[0] >= tStep && p[0] < tEnd);
+    const S = v.step;
+    let t10 = null, t90 = null, peak = -Infinity;
+    seg.forEach(([t, y]) => {
+      if (t10 === null && y >= 0.1 * S) t10 = t;
+      if (t90 === null && y >= 0.9 * S) t90 = t;
+      peak = Math.max(peak, y);
+    });
+    let tSet = null;
+    for (let j = seg.length - 1; j >= 0; j--) { if (Math.abs(seg[j][1] - S) > 0.02 * S) { tSet = seg[j][0]; break; } }
+    const tail = seg.slice(Math.floor(seg.length * 0.9));
+    const sse = S - tail.reduce((s, p) => s + p[1], 0) / Math.max(1, tail.length);
+    T.out(root, "rise", t10 !== null && t90 !== null ? ((t90 - t10) * 1000).toFixed(0) + " ms" : "never");
+    T.out(root, "os", peak > S ? (((peak - S) / S) * 100).toFixed(0) + " %" : "0 %");
+    const settled = tSet === null ? 0 : tSet - tStep;
+    T.out(root, "set", tSet !== null && tSet >= tEnd - 0.02 ? "not settled" : (settled * 1000).toFixed(0) + " ms");
+    T.out(root, "sse", sse.toFixed(2) + "°");
+    const ymax = Math.max(S * 1.6, ...pa.map((p) => p[1])), ymin = Math.min(-S * 0.15, ...pa.map((p) => p[1]));
+    T.plot(ca, {
+      series: [{ d: pr, c: "--c2", dash: [5, 4] }, { d: pm, c: "--c3", w: 1.2 }, { d: pa, c: "--c1", w: 2.5 }],
+      x: [0, Tend], y: [Math.max(ymin, -S * 2), Math.min(ymax, S * 3)], xl: "time (s)", yl: "angle (°)",
+      vl: v.dist ? [{ x: tDist, c: "--c4", label: "push" }] : [],
+    });
+    T.plot(cb, {
+      series: [{ d: pu, c: "--c4", w: 1.5 }], x: [0, Tend], y: [-0.3, 0.3], xl: "time (s)", yl: "u (N·m)",
+      hl: [{ y: uMax, c: "--c2" }, { y: -uMax, c: "--c2" }],
+    });
+  });
+}
+</script>
+</body>
+</html>

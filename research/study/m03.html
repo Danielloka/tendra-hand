@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Actuators</title>
+<meta name="claude:search" content="Module 3 of the Tendra Hand study hub: how robot hand actuators work. DC motor equations, torque-speed curves, gearboxes and reflected inertia, steppers like the 28BYJ-48, hobby and smart bus servos such as the Feetech SCS0009 and HLS3606M, brushless motors with field-oriented control, quasi-direct drive and series elastic actuators. Includes a motor curve simulator and a backdrivability simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Actuators</h1>
+    <p class="lede">The motor decides what your hand can ever feel. A tiny fast motor behind a big gearbox is strong but numb; a bigger motor with little gearing can feel a touch through its own current. This module is about that trade.</p>
+    <p class="meta">Module 3 of 12 · about 70 minutes · motors</p>
+  </div>
+  <div class="hero" aria-label="Cutaway of a smart servo: motor, gear train, sensor and control board">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Inside a smart servo: DC motor, gear train, position sensor, control board and bus</title>
+      <rect x="30" y="70" width="340" height="170" rx="18" fill="var(--rule)" opacity=".6"/>
+      <rect x="50" y="150" width="90" height="70" rx="12" fill="var(--c2)"/>
+      <text x="95" y="182" text-anchor="middle" font-size="13" fill="#fff" font-weight="600">DC motor</text>
+      <text x="95" y="200" text-anchor="middle" font-size="11" fill="#fff">fast, weak</text>
+      <g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5">
+        <circle cx="160" cy="130" r="12"/><circle cx="160" cy="130" r="26" fill="none" stroke-dasharray="3 3"/>
+        <circle cx="214" cy="118" r="10"/><circle cx="214" cy="118" r="30" fill="none" stroke-dasharray="3 3"/>
+        <circle cx="272" cy="126" r="9"/><circle cx="272" cy="126" r="34" fill="none" stroke-dasharray="3 3"/>
+        <circle cx="320" cy="110" r="22" fill="var(--bg3)"/>
+      </g>
+      <path d="M95 150 L160 130" stroke="var(--ink)" stroke-width="2"/>
+      <text x="214" y="82" text-anchor="middle" font-size="12" fill="var(--ink2)">gear train, about 1:205 to 1:416</text>
+      <text x="320" y="114" text-anchor="middle" font-size="11">horn</text>
+      <rect x="290" y="170" width="62" height="34" rx="6" fill="var(--c3)"/>
+      <text x="321" y="192" text-anchor="middle" font-size="11" fill="#fff">sensor</text>
+      <path d="M320 132 L320 170" stroke="var(--c3)" stroke-width="2" stroke-dasharray="4 3"/>
+      <rect x="160" y="186" width="110" height="40" rx="6" fill="var(--blue)"/>
+      <text x="215" y="210" text-anchor="middle" font-size="12" fill="#fff" font-weight="600">control board</text>
+      <path d="M290 188 L270 200" stroke="var(--c3)" stroke-width="2"/>
+      <path d="M160 206 L140 196" stroke="var(--blue)" stroke-width="2"/>
+      <path d="M215 226 L215 270 L380 270" stroke="var(--c5)" stroke-width="3" fill="none"/>
+      <text x="376" y="262" text-anchor="end" font-size="12" fill="var(--c5)" font-weight="600">serial bus: ID, goal, load</text>
+      <text x="30" y="40" font-size="15" font-weight="700">A smart servo is a whole control system</text>
+      <text x="30" y="58" font-size="12" fill="var(--ink2)">motor + gears + sensor + its own PID loop, in 23 × 12 mm</text>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Use the DC motor equations to predict stall torque, no-load speed, peak power and heat.</li>
+    <li>Explain what a gearbox does to torque, speed, friction and inertia (the N² rule), and what "backdrivable" means.</li>
+    <li>Explain how a stepper works, why the 28BYJ-48 loses steps, and what microstepping fixes.</li>
+    <li>Read a smart-servo datasheet and memory table: modes, goal current, torque limit, load.</li>
+    <li>Place BLDC + FOC, quasi-direct drive and series elastic actuators on the map, and say when each is worth it.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>V0 runs on 28BYJ-48 steppers, V1 was drawn for SCS0009 servos, and the new forearm uses 16 × HLS3606M. Each step up adds force <em>and</em> sensing. Knowing what is inside lets you use the HLS3606M's current mode properly, which is your first real force control.</div>
+
+<h2>The brushed DC motor in two equations</h2>
+<p>A DC motor is a coil in a magnetic field. Current through the coil makes torque; spinning the coil makes a voltage that fights the supply (the <b>back-EMF</b>). Everything follows from two lines:</p>
+<div class="formula">τ = k_t · I        V = I·R + k_e · ω<small>In SI units k_t (N·m/A) equals k_e (V·s/rad). R is the coil resistance. Ignore inductance for now; it matters for fast current changes.</small></div>
+<p>Solve for torque against speed and you get a straight line:</p>
+<div class="formula">τ(ω) = τ_stall · (1 − ω/ω_0)    τ_stall = k_t·V/R    ω_0 = V/k_e<small>Stall torque at zero speed, no-load speed at zero torque. Mechanical power τ·ω is a parabola, highest at half speed: P_max = τ_stall·ω_0 / 4.</small></div>
+<p>Three things to remember: <b>torque is current</b> (so measuring current measures torque), <b>speed is voltage</b> (so a lower supply means a slower hand), and <b>at stall all power is heat</b> (I²R, Module 1).</p>
+</div>
+
+<section class="sim" id="motor">
+  <h3>Simulator: motor and gearbox curves</h3>
+  <p class="sub">A generic coreless micro motor (k_t = 2.5 mN·m/A, R = 3 Ω) behind a gearbox. With the defaults it behaves close to an HLS3606M (about 0.59 N·m stall, about 111 rpm). The current limit is what a smart servo or driver adds.</p>
+  <div class="simgrid">
+    <div><div class="fig tall"><canvas></canvas></div><div class="legend" id="motleg"></div></div>
+    <div class="ctl">
+      <label>Supply voltage <b data-o="V" data-u=" V" data-f="1"></b><input type="range" data-k="V" min="3" max="8.4" step="0.1" value="6"></label>
+      <label>Gear ratio <b data-o="N" data-u=" : 1"></b><input type="range" data-k="N" min="5" max="500" step="5" value="205"></label>
+      <label>Gear efficiency <b data-o="eta" data-u=" %"></b><input type="range" data-k="eta" min="30" max="100" step="5" value="60"></label>
+      <label>Current limit <b data-o="Ilim" data-u=" A" data-f="1"></b><input type="range" data-k="Ilim" min="0.2" max="3" step="0.1" value="3"></label>
+      <div class="readout"><div>Stall torque<b data-r="ts">–</b></div><div>No-load speed<b data-r="w0">–</b></div><div>Peak power<b data-r="pm">–</b></div><div>Heat at stall<b data-r="ph">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> (1) Drop the voltage from 6 V to 4.8 V: both stall torque and speed fall by 20 %, so power falls by 36 %. That's why V1 needs a stiff 6 V supply. (2) Double the gear ratio: torque doubles, speed halves, power stays the same. (3) Set the current limit to 0.5 A: the curve gets a flat top. That flat top <em>is</em> force control: the servo pushes with a set torque and no more.</p>
+</section>
+
+<div class="col">
+<h2>Gearboxes: force for speed, and a hidden cost</h2>
+<p>A gear ratio N multiplies torque by N (minus losses) and divides speed by N. Micro motors spin at 10 000–30 000 rpm and make a few mN·m, so a hand needs ratios of 100–400. But a gearbox has three hidden costs:</p>
+<ul>
+<li><b>Friction.</b> Each gear stage loses a few percent. A 4-stage spur train might keep 60–80 %. Friction also makes the output stick-slip (Module 1).</li>
+<li><b>Backlash.</b> Gaps between teeth give a dead zone when the direction reverses. The SCS0009 datasheet says ≤ 0.5°.</li>
+<li><b>Reflected inertia.</b> The motor's rotor looks N² times heavier from the output. With N = 205 that's 42 000 ×. A tiny rotor becomes heavier than the whole finger.</li>
+</ul>
+<div class="formula">J_felt = J_finger + N² · J_rotor        τ_backdrive ≈ N · τ_friction,motor / η<small>To push a geared joint back by hand you must spin the motor N times faster and overcome its friction N times amplified.</small></div>
+<p>A joint you can push back easily is <b>backdrivable</b>. That matters for three reasons: it is safe when it hits something, it can feel contact through motor current (because external force reaches the motor), and it absorbs impacts instead of breaking gears. 1X calls high-ratio hands "mechanically numb" for this reason.</p>
+</div>
+
+<section class="sim" id="bd">
+  <h3>Simulator: how gearing hides the outside world</h3>
+  <p class="sub">A finger (20 g at 40 mm, about 3.2 × 10⁻⁵ kg·m²) on a micro motor (rotor about 1 × 10⁻⁸ kg·m², friction about 0.3 mN·m). Blue: how many times heavier the finger feels than it is. Red: the fingertip push (60 mm lever) needed to backdrive the joint.</p>
+  <div class="simgrid">
+    <div><div class="fig"><canvas></canvas></div><div class="legend" id="bdleg"></div></div>
+    <div class="ctl">
+      <label>Gear ratio <b data-o="N" data-u=" : 1"></b><input type="range" data-k="N" min="1" max="450" step="1" value="205"></label>
+      <label>Rotor inertia <b data-o="Jm" data-u=" × 10⁻⁸ kg·m²" data-f="1"></b><input type="range" data-k="Jm" min="0.2" max="5" step="0.1" value="1"></label>
+      <label>Motor friction <b data-o="tf" data-u=" mN·m" data-f="1"></b><input type="range" data-k="tf" min="0.1" max="2" step="0.1" value="0.3"></label>
+      <div class="readout"><div>Felt inertia ×<b data-r="ji">–</b></div><div>Push to backdrive<b data-r="fb">–</b></div><div>Gear stages<b data-r="st">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> compare N = 6 (an MIT-Cheetah-like quasi-direct drive), N = 15 (1X's upper range), N = 205 (HLS3606M) and N = 416 (SCS0009). At high ratios the finger "feels" heavier than a hammer, and a 1–3 N poke can't move it: the motor never notices a gentle touch.</p>
+</section>
+
+<div class="col">
+<h2>Stepper motors: the V0 engine</h2>
+<p>A stepper has many magnetic teeth. Energising the coils in sequence pulls the rotor one tooth (a <b>step</b>) at a time, so position is known by counting steps, with no sensor. That's <b>open loop</b>: fine until the load is bigger than the torque available, then the rotor slips a step and the count is wrong forever. That's a <b>missed step</b>.</p>
+<div class="two">
+<div>
+<h3>The 28BYJ-48 in V0</h3>
+<ul>
+<li>Unipolar, 5 V, about 50 Ω per coil phase, so about 100 mA per coil.</li>
+<li>32 full steps per motor turn, then a gearbox of about 64:1 (more exactly about 63.7:1), so about <b>2048 full steps</b> (about 4096 half-steps) per output turn.</li>
+<li>Pull-in torque about 0.03 N·m. Practical top speed about 10–15 rpm.</li>
+<li>Gear backlash is large, often a degree or more at the output.</li>
+</ul>
+</div>
+<div>
+<h3>The ULN2003 driver</h3>
+<ul>
+<li>Seven Darlington switches: it can only turn each coil fully on or off.</li>
+<li>No current control: coil current = V / R. As speed rises, coil inductance stops the current reaching its value, so <b>torque falls with speed</b>.</li>
+<li>No microstepping, no stall detection.</li>
+<li>Darlingtons drop about 1 V, so the motor sees less than 5 V.</li>
+</ul>
+</div>
+</div>
+<p><b>Microstepping</b> drives the two coils with sine and cosine currents instead of on/off, so the rotor sits between steps. Motion gets much smoother and quieter, though each microstep's position is not exactly accurate under load. It needs a current-chopping driver for bipolar motors, such as a Trinamic TMC2209 (StealthChop mode is the silent one). A 28BYJ-48 can be converted to bipolar by cutting the trace to its red common wire, a well-known hobby modification.</p>
+<div class="warn"><b>Safety, always:</b> Tendra firmware sets every motor output LOW first thing in <code>setup()</code>, and a stepper never moves before a command. A stalled stepper still draws full coil current and gets hot.</div>
+
+<h2>Hobby servos and smart bus servos</h2>
+<p>A <b>hobby servo</b> is a DC motor, a gear train, a potentiometer on the output and a small board that runs a position loop. It reads a pulse (1–2 ms every 20 ms) as the goal angle. Problems for a hand: the pot wears and is noisy, there is a <b>deadband</b> (it ignores small errors so it doesn't buzz), and you can't read anything back.</p>
+<p>A <b>smart bus servo</b> (Feetech SCS/STS/HLS, Dynamixel) puts many on one wire. Each has an ID and a memory table of registers: goal position, goal speed, acceleration, torque limit, P/I/D gains, and feedback like present position, load, voltage and temperature. The bus is half-duplex UART: one line, talk then listen.</p>
+<div class="scroll"><table>
+<thead><tr><th></th><th>SCS0009 (V1 design)</th><th>HLS3606M (new forearm)</th></tr></thead>
+<tbody>
+<tr><td>Stall torque at 6 V</td><td>0.226 N·m</td><td>0.59 N·m</td></tr>
+<tr><td>Gear ratio</td><td>1:416</td><td>1:205</td></tr>
+<tr><td>Motor</td><td>iron core</td><td>coreless</td></tr>
+<tr><td>Position sensor</td><td>10-bit carbon pot, 300°, about 100 000 cycle life</td><td>12-bit magnetic, 360°, multi-turn</td></tr>
+<tr><td>Force sensing</td><td>none: "load" is the PWM duty</td><td>current feedback</td></tr>
+<tr><td>Modes</td><td>position</td><td>0 position, 1 constant speed, 2 constant current ("constant force")</td></tr>
+<tr><td>Force registers</td><td>torque limit (reg 16), P gain (reg 21)</td><td>goal current reg 44 (6.5 mA/unit), protection current reg 28</td></tr>
+<tr><td>Output spline</td><td>20 teeth, 3.95 mm</td><td>25 teeth, 4.95 mm</td></tr>
+</tbody></table></div>
+<p>Register numbers are from the ORCA hand code and Tendra's research. Check them against the HLS memory table before writing firmware: the SCS, STS and HLS tables differ, and mixing them is a classic bug.</p>
+<p>Why "load is PWM duty" is not force: PWM duty is what the servo <em>commands</em>, roughly voltage. At speed, much of that voltage goes to back-EMF, not torque. Only at standstill is duty roughly proportional to current and torque. Current, by contrast, is torque directly (k_t·I), minus gear friction.</p>
+
+<h2>Brushless motors and field-oriented control</h2>
+<p>A <b>brushless DC (BLDC)</b> motor has magnets on the rotor and three coil phases on the stator. Electronics switch the phases instead of brushes. <b>Field-oriented control (FOC)</b> measures the phase currents and the rotor angle, transforms them into a rotating frame aligned with the magnets (the Clarke and Park transforms), and controls two numbers: <b>I_q</b>, the current that makes torque, and <b>I_d</b>, kept at zero. The result: smooth, quiet, precisely controlled torque at any speed, down to standstill.</p>
+<figure class="ill">
+<svg viewBox="0 0 640 140" role="img"><title>FOC control chain</title>
+<g font-size="12" text-anchor="middle">
+<rect x="10" y="40" width="110" height="50" rx="10" fill="var(--bg3)" stroke="var(--rule)"/><text x="65" y="62">torque goal</text><text x="65" y="78" fill="var(--ink2)">I_q*, I_d* = 0</text>
+<rect x="150" y="40" width="100" height="50" rx="10" fill="var(--blue)"/><text x="200" y="70" style="fill:#fff">PI current</text>
+<rect x="280" y="40" width="100" height="50" rx="10" fill="var(--bg3)" stroke="var(--rule)"/><text x="330" y="62">inverse Park</text><text x="330" y="78" fill="var(--ink2)">+ SVPWM</text>
+<rect x="410" y="40" width="90" height="50" rx="10" fill="var(--c2)"/><text x="455" y="70" style="fill:#fff">3 phases</text>
+<rect x="530" y="40" width="100" height="50" rx="10" fill="var(--bg3)" stroke="var(--rule)"/><text x="580" y="62">BLDC +</text><text x="580" y="78">encoder</text>
+<path d="M120 65h28M250 65h28M380 65h28M500 65h28" stroke="var(--ink)" stroke-width="2"/>
+<path d="M580 92 v26 H200 v-26" fill="none" stroke="var(--c3)" stroke-width="2"/>
+<text x="390" y="134" fill="var(--c3)">measured currents + rotor angle → Clarke and Park → I_q, I_d</text>
+</g></svg>
+<figcaption>FOC turns a three-phase motor into a clean "torque knob". The inner current loop typically runs at 10–40 kHz.</figcaption>
+</figure>
+<p>BLDC + FOC is the route to <b>quasi-direct drive (QDD)</b>: a strong motor with a low ratio (about 6–15:1). The MIT Cheetah team called it a <b>proprioceptive actuator</b>: no force sensor needed, because the low ratio lets external forces show up in the motor current. 1X's hand uses the same idea at 5–15:1 through tendons. The price: per-joint drivers, encoders, heat and size. For Tendra the research suggests one BLDC test joint later, not a whole hand.</p>
+
+<h2>Series elastic actuators</h2>
+<p>Put a spring of known stiffness between the motor and the load, and measure how much it stretches: force = k × stretch. That is a <b>series elastic actuator (SEA)</b>, from Pratt and Williamson (1995). You get a cheap, accurate force sensor, shock protection, and stable contact. You lose some bandwidth (the spring is soft, so fast moves ring) and some position precision.</p>
+<p>A tendon is already a spring. With nylon mono it is an <em>accidental</em> SEA you didn't measure. With stiff braid plus a deliberate soft spring on the extensor only (an idea in Tendra's tendon research), you choose where the compliance lives.</p>
+
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>LEAP Hand</h4><p>16 × Dynamixel XC330-M288-T. Popular in research because of current-based position control: go to a pose, but never push harder than a set current.</p><span class="tag"><a href="https://leaphand.com">leap-hand.github.io</a></span></div>
+  <div class="card"><h4>Aero Hand Open</h4><p>7 × HLS3606M drive 16 joints through Kevlar/Vectran cables, about 12 N per finger. Your servo, proven.</p><span class="tag"><a href="https://arxiv.org/abs/2608.28578">arXiv 2608.28578</a></span></div>
+  <div class="card"><h4>MIT Cheetah actuator</h4><p>Large-diameter BLDC, about 6:1 planetary, current as force sense. The paper that named "proprioceptive actuation".</p><span class="tag"><a href="https://dspace.mit.edu/handle/1721.1/119863">MIT DSpace</a></span></div>
+  <div class="card"><h4>1X NEO hand</h4><p>Forearm motors at 5–15:1 through tendons, all joints backdrivable and force-controlled, up to 45 N at the fingertip.</p><span class="tag"><a href="https://www.1x.tech/discover/neos-hands">1x.tech</a></span></div>
+</div>
+<figure>
+<img src="assets/img/2026-09-29-v0-forearm-motors-spools.jpg" alt="Tendra V0 forearm with 28BYJ-48 stepper motors and printed spools">
+<figcaption>Tendra V0's forearm: 28BYJ-48 steppers with printed spools. Open loop, high backlash, no force sense: the starting point of the actuator ladder.</figcaption>
+</figure>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>A motor has k_t = 2.5 mN·m/A and R = 3 Ω. At 6 V, what are the motor's stall current, stall torque and no-load speed (rpm)?</summary><p>Stall current = 6/3 = 2 A. Stall torque = 0.0025 × 2 = 5 mN·m. No-load ω = 6/0.0025 = 2400 rad/s ≈ <b>22 900 rpm</b>. Through 205:1 at 60 %: 0.62 N·m and about 112 rpm.</p></details>
+<details class="ex"><summary>An HLS3606M's goal current register uses 6.5 mA per unit. What value gives about 30 % of the 1.3 A stall current, and roughly what fingertip force with the V1 HLS geometry (5 mm spool, 7.5 mm drum, 90 %, 60 mm lever)?</summary><p>0.3 × 1.3 A = 0.39 A → 390 / 6.5 = <b>60 units</b>. Torque ≈ 30 % of 0.59 = 0.18 N·m. Tendon force 0.18/0.005 = 35 N; joint torque 35 × 0.0075 × 0.9 = 0.24 N·m; tip ≈ <b>4 N</b>. Real numbers will differ: friction in the gear and the k_t curve near zero speed. Measure it.</p></details>
+<details class="ex"><summary>V0's 28BYJ-48 has about 2048 full steps per output turn and a 10 mm spool. How much tendon per step? Is that the precision of the fingertip?</summary><p>Circumference 62.8 mm / 2048 ≈ <b>0.031 mm per step</b>. No: backlash (about 1°+ = about 0.2 mm of tendon), nylon stretch (millimetres) and friction are far bigger than a step. Resolution is not accuracy (Module 10).</p></details>
+<details class="ex"><summary>Why does a servo report a higher "load" when it moves fast with no object, even though the force is small?</summary><p>On SCS servos, load is PWM duty. Fast motion needs high voltage to beat back-EMF, so duty is high while current (torque) is modest. Only current is torque.</p></details>
+<details class="ex"><summary>Reflected inertia: a rotor of 1 × 10⁻⁸ kg·m² through 205:1. How does it compare with the finger (3.2 × 10⁻⁵)?</summary><p>205² × 1 × 10⁻⁸ = 4.2 × 10⁻⁴ kg·m², about <b>13 ×</b> the finger. When the fingertip hits something, the motor's spinning mass hits it too: impact forces are dominated by the motor, not the finger.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="2"><div class="q">Why is a low gear ratio good for force sensing?</div><div class="opts">
+<button>The motor runs cooler</button><button>The motor is lighter</button><button>Outside forces reach the motor with little friction in the way, so they show up in its current</button></div>
+<p class="fb">This is proprioception: the motor itself becomes a force sensor.</p></div>
+<div class="quiz" data-a="0"><div class="q">A 28BYJ-48 is asked to lift too much at high speed. What happens?</div><div class="opts">
+<button>It misses steps and the firmware's position count becomes wrong</button><button>It slows down but keeps its position</button><button>The ULN2003 lowers the current to protect it</button></div>
+<p class="fb">Open loop: nothing measures the real position. Torque falls with speed, so overload plus speed means lost steps.</p></div>
+<div class="quiz" data-a="1"><div class="q">Which HLS3606M mode gives you a set squeeze force?</div><div class="opts">
+<button>Mode 0, position</button><button>Mode 2, constant current</button><button>Mode 1, constant speed</button></div>
+<p class="fb">Constant current ≈ constant torque, minus gear friction. Position mode with a current limit is the other common way (LEAP, ORCA).</p></div>
+
+<div class="lab">
+<h3>Bench lab: characterise one HLS3606M (40 min)</h3>
+<ol>
+<li>Mount one HLS3606M with a 60 mm arm on the horn. Power it from a bench supply at 6 V with the current shown.</li>
+<li>In constant-current mode, set the goal current to 20, 40, 60, 80 units. For each, press the arm onto a kitchen scale and read the force. Plot force against goal current: the slope is your k_t × N × η, the intercept shows gear friction.</li>
+<li>Now push the arm back by hand with torque off, then in mode 2 at a small goal current. Feel the difference. Is it backdrivable?</li>
+<li>Read present current while the arm moves freely, then while it holds against the scale. Compare with "load".</li>
+<li>Have the firmware-safety-reviewer agent review any firmware before you flash it, and keep the protection current set.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">30 min</span><span>Lynch &amp; Park, <i>Modern Robotics</i>, section 8.9 "Actuation, gearing and friction". <a href="https://hades.mech.northwestern.edu/images/2/25/MR-v2.pdf">Free PDF</a> · <a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics_Videos">videos</a><span class="k">Motor curves, gearing and reflected inertia, with robot examples.</span></span></li>
+<li><span class="t">20 min</span><span><a href="https://docs.simplefoc.com/foc_theory">SimpleFOC: FOC theory</a><span class="k">Clarke, Park and SVPWM with clear figures. Read before you buy a gimbal motor.</span></span></li>
+<li><span class="t">10 min</span><span><a href="https://www.ti.com/video/6296584406001">Texas Instruments: Field-Oriented Control (video)</a> · <a href="https://www.youtube.com/watch?v=xB_4KB72res">How do servo motors work? (video)</a><span class="k">Two short visual explanations.</span></span></li>
+<li><span class="t">40 min</span><span>Wensing, Wang, Seok, Otten, Lang, Kim (2017), "Proprioceptive actuator design in the MIT Cheetah: impact mitigation and high-bandwidth physical interaction for dynamic legged robots", <i>IEEE T-RO</i> 33(3). <a href="https://doi.org/10.1109/TRO.2016.2640183">doi</a> · <a href="https://dspace.mit.edu/handle/1721.1/119863">open copy</a><span class="k">Read the introduction and the actuator design section.</span></span></li>
+<li><span class="t">30 min</span><span>Pratt &amp; Williamson, "Series Elastic Actuators", MIT AI Lab. <a href="https://dspace.mit.edu/handle/1721.1/6776">MIT DSpace</a><span class="k">Short and readable. The idea behind most force-controlled robots since.</span></span></li>
+<li><span class="t">15 min</span><span><a href="https://www.analog.com/en/app-notes/an-015.html">Analog Devices AN-015: StealthChop</a><span class="k">How a modern stepper driver makes microsteps silent.</span></span></li>
+<li><span class="t">10 min</span><span><a href="https://github.com/orcahand/orca_core/pull/101">ORCA hand: HLS current-limit fix</a> · Tendra: <code>research/references/hands/actuators-and-control.md</code> §1<span class="k">Real code using HLS goal and protection current; and your full actuator comparison table.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>τ = k_t·I and V = IR + k_e·ω: torque is current, speed is voltage, stall is heat.</li>
+<li>Gearing multiplies torque by N but friction and inertia by N and N²: high ratios make a hand strong and numb.</li>
+<li>Steppers are open loop; overload means missed steps. Microstepping needs a current-controlled driver.</li>
+<li>Smart servos are complete control loops; read the memory table. Only current is force; "load" on SCS is PWM duty.</li>
+<li>BLDC + FOC + low ratio = proprioceptive, backdrivable joints (1X, MIT Cheetah). SEAs measure force with a spring.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  /* DC motor + gearbox curves */
+  const root = document.getElementById("motor");
+  T.legend(document.getElementById("motleg"), [{ c: "--c1", t: "output torque (N·m)" }, { c: "--c3", t: "power (W ÷ 2)" }, { c: "--c4", t: "current (A)" }]);
+  T.sim(root, (v) => {
+    const kt = 0.0025, R = 3, eta = v.eta / 100;
+    const w0 = v.V / kt;
+    const Istall = Math.min(v.V / R, v.Ilim);
+    const wOut0 = w0 / v.N;
+    const tq = [], pw = [], cur = [];
+    let pm = 0;
+    for (let i = 0; i <= 200; i++) {
+      const wo = (wOut0 * i) / 200, wm = wo * v.N;
+      const I = Math.min((v.V - kt * wm) / R, v.Ilim);
+      const t = kt * I * v.N * eta;
+      const rpm = (wo * 60) / (2 * Math.PI);
+      tq.push([rpm, t]); cur.push([rpm, I]);
+      const p = t * wo; pm = Math.max(pm, p); pw.push([rpm, p / 2]);
+    }
+    const rpm0 = (wOut0 * 60) / (2 * Math.PI);
+    T.out(root, "ts", (kt * Istall * v.N * eta).toFixed(2) + " N·m");
+    T.out(root, "w0", rpm0.toFixed(0) + " rpm");
+    T.out(root, "pm", pm.toFixed(2) + " W");
+    T.out(root, "ph", (Istall ** 2 * R).toFixed(1) + " W");
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: cur, c: "--c4", dash: [5, 4] }, { d: pw, c: "--c3" }, { d: tq, c: "--c1", w: 2.5 }],
+      x: [0, Math.max(rpm0, 1)], y: [0, Math.max(1.2, kt * Istall * v.N * eta * 1.1, Istall * 1.1)],
+      xl: "output speed (rpm)", yl: "N·m · W/2 · A",
+      hl: [{ y: 0.59, c: "--c2", label: "HLS3606M datasheet stall 0.59 N·m" }],
+    });
+  });
+}
+{
+  /* backdrivability */
+  const root = document.getElementById("bd");
+  T.legend(document.getElementById("bdleg"), [{ c: "--c1", t: "felt inertia ÷ finger inertia (÷ 10)" }, { c: "--c4", t: "fingertip push to backdrive (N)" }]);
+  const Jf = 3.2e-5, Lv = 0.06;
+  const stages = (N) => Math.max(1, Math.ceil(Math.log(N) / Math.log(6) - 1e-9));
+  T.sim(root, (v) => {
+    const Jm = v.Jm * 1e-8, tf = v.tf / 1000;
+    const ji = [], fb = [];
+    for (let N = 1; N <= 450; N += 2) {
+      const eta = 0.9 ** stages(N);
+      ji.push([N, (Jf + N * N * Jm) / Jf / 10]);
+      fb.push([N, (tf * N) / eta / Lv]);
+    }
+    const eta = 0.9 ** stages(v.N);
+    const r = (Jf + v.N * v.N * Jm) / Jf, f = (tf * v.N) / eta / Lv;
+    T.out(root, "ji", r.toFixed(1) + " ×");
+    T.out(root, "fb", f.toFixed(2) + " N");
+    T.out(root, "st", String(stages(v.N)));
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: ji, c: "--c1", w: 2.5 }, { d: fb, c: "--c4", w: 2.5 }],
+      x: [1, 450], y: [0, Math.max(8, r / 10 * 1.1, f * 1.1)], xl: "gear ratio N", yl: "× ÷ 10   ·   N",
+      vl: [{ x: v.N, c: "--c2", label: "N = " + v.N }],
+      pts: [{ x: v.N, y: r / 10, c: "--c1" }, { x: v.N, y: f, c: "--c4" }],
+    });
+  });
+}
+</script>
+</body>
+</html>

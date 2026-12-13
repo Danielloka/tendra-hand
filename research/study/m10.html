@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Precision and calibration</title>
+<meta name="claude:search" content="Module 10 of the Tendra Hand study hub: accuracy, repeatability and resolution for a tendon-driven robot hand, with backlash, hysteresis, compliance, calibration and system identification. Includes a backlash and hysteresis loop simulator, a target-shooting accuracy simulator and a step-response model fitter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/study.css">
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+  <div>
+    <h1>Precision and calibration</h1>
+    <p class="lede">A hand that goes to a different place every time cannot thread a needle or learn from data. Precision means knowing every source of error, measuring it, and removing what you can.</p>
+    <p class="meta">Module 10 of 12 · about 50 minutes · precision</p>
+  </div>
+  <div class="hero" aria-label="Drawing of four targets showing accuracy and repeatability">
+    <svg viewBox="0 0 400 300" role="img">
+      <title>Accurate and repeatable, repeatable only, accurate only, neither</title>
+      <defs><g id="tg"><circle r="52" fill="var(--bg)" stroke="var(--rule)" stroke-width="2"/><circle r="34" fill="none" stroke="var(--rule)" stroke-width="2"/><circle r="16" fill="var(--bg3)" stroke="var(--rule)" stroke-width="2"/></g></defs>
+      <use href="#tg" x="100" y="84"/><use href="#tg" x="300" y="84"/><use href="#tg" x="100" y="216"/><use href="#tg" x="300" y="216"/>
+      <g fill="var(--blue)">
+        <circle cx="98" cy="82" r="4"/><circle cx="103" cy="86" r="4"/><circle cx="101" cy="80" r="4"/><circle cx="96" cy="87" r="4"/>
+        <circle cx="322" cy="66" r="4"/><circle cx="327" cy="70" r="4"/><circle cx="320" cy="72" r="4"/><circle cx="326" cy="63" r="4"/>
+        <circle cx="76" cy="200" r="4"/><circle cx="122" cy="206" r="4"/><circle cx="96" cy="240" r="4"/><circle cx="110" cy="188" r="4"/>
+        <circle cx="270" cy="196" r="4"/><circle cx="334" cy="200" r="4"/><circle cx="318" cy="246" r="4"/><circle cx="296" cy="236" r="4"/>
+      </g>
+      <g font-size="12" text-anchor="middle">
+        <text x="100" y="152">accurate + repeatable</text>
+        <text x="300" y="152">repeatable, biased</text>
+        <text x="100" y="284">accurate on average</text>
+        <text x="300" y="284">neither</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<div class="col">
+<div class="goals">
+  <h3>After this module you can</h3>
+  <ul>
+    <li>Tell accuracy, repeatability and resolution apart, and say which one calibration can fix.</li>
+    <li>Explain backlash, hysteresis, deadband, compliance and thermal drift, and where each lives in a tendon finger.</li>
+    <li>Write an error budget for one joint.</li>
+    <li>Calibrate a joint (offset, scale, direction) and identify a simple model from a step test, to make the simulator match the real hand.</li>
+  </ul>
+</div>
+
+<div class="why"><b>Why this matters for Tendra</b>Tendra homes manually: every joint straight is <code>q = 0</code>, and the physical motor direction for "positive" must be checked per motor. Antagonistic tendon loops add backlash and stretch, and the servo measures the spool, not the joint. Your AI plans (sim-to-real, learning from demos) only work if the real hand goes where the simulated one does.</div>
+
+<h2>Three words people mix up</h2>
+<ul>
+<li><b>Resolution</b>: the smallest change you can command or measure. SCS0009: 0.29°. HLS3606M: 0.088°.</li>
+<li><b>Repeatability</b>: if you send the same command ten times, how close together the results land (the spread).</li>
+<li><b>Accuracy</b>: how close the average lands to where you asked (the bias).</li>
+</ul>
+<p>The key fact: <b>calibration fixes bias, not spread</b>. A repeatable but biased joint can be corrected in software with one offset. A joint that lands somewhere different each time needs mechanical fixes (less friction, less backlash, stiffer tendons) or feedback from a sensor at the joint. Robot arms are often specified by repeatability because it is the harder one; 1X quotes ±0.2 mm for the NEO hand.</p>
+</div>
+
+<section class="sim" id="tgt">
+  <h3>Simulator: accuracy and repeatability</h3>
+  <p class="sub">Twenty fingertip positions for the same command. Bias moves the cloud, spread grows it. Press Calibrate to subtract the measured mean.</p>
+  <div class="simgrid">
+    <div><div class="fig"><svg></svg></div></div>
+    <div class="ctl">
+      <label>Bias (systematic error) <b data-o="b" data-u=" mm"></b><input type="range" data-k="b" min="0" max="5" step="0.1" value="2.5"></label>
+      <label>Spread (random error) <b data-o="s" data-u=" mm"></b><input type="range" data-k="s" min="0.1" max="3" step="0.1" value="0.6"></label>
+      <label><input type="checkbox" data-k="cal"> Calibrate (subtract mean offset)</label>
+      <div class="readout"><div>Accuracy (mean error)<b data-r="acc">–</b></div><div>Repeatability (±2σ)<b data-r="rep">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> high bias, low spread, then tick Calibrate: the cloud jumps to the centre. Now raise the spread and calibrate again: nothing improves. That is why repeatability is the number to fight for mechanically.</p>
+</section>
+
+<div class="col">
+<h2>Where the errors come from in a tendon finger</h2>
+<figure class="ill">
+<svg viewBox="0 0 640 210" role="img"><title>Error sources along the chain from command to fingertip</title>
+<g font-size="12">
+<rect x="10" y="60" width="100" height="54" rx="10" fill="var(--c2)"/><text x="60" y="92" text-anchor="middle" fill="#fff">servo</text>
+<rect x="140" y="60" width="100" height="54" rx="10" fill="var(--bg)" stroke="var(--rule)"/><text x="190" y="92" text-anchor="middle">spool</text>
+<rect x="270" y="60" width="120" height="54" rx="10" fill="var(--bg)" stroke="var(--blue)" stroke-width="2"/><text x="330" y="92" text-anchor="middle">tendon + sheath</text>
+<rect x="420" y="60" width="90" height="54" rx="10" fill="var(--bg)" stroke="var(--rule)"/><text x="465" y="92" text-anchor="middle">joint</text>
+<rect x="540" y="60" width="90" height="54" rx="10" fill="var(--c3)" opacity=".85"/><text x="585" y="92" text-anchor="middle" fill="#fff">fingertip</text>
+<path d="M110 87h30M240 87h30M390 87h30M510 87h30" stroke="var(--ink2)" stroke-width="2"/>
+<text x="60" y="138" text-anchor="middle" fill="var(--c4)">deadband</text><text x="60" y="154" text-anchor="middle" fill="var(--c4)">gear backlash</text><text x="60" y="170" text-anchor="middle" fill="var(--c4)">pot noise</text>
+<text x="190" y="138" text-anchor="middle" fill="var(--c4)">spline play</text><text x="190" y="154" text-anchor="middle" fill="var(--c4)">radius error</text>
+<text x="330" y="138" text-anchor="middle" fill="var(--c4)">stretch under load</text><text x="330" y="154" text-anchor="middle" fill="var(--c4)">slack in the loop</text><text x="330" y="170" text-anchor="middle" fill="var(--c4)">friction → hysteresis</text><text x="330" y="186" text-anchor="middle" fill="var(--c4)">creep over weeks</text>
+<text x="465" y="138" text-anchor="middle" fill="var(--c4)">pin clearance</text><text x="465" y="154" text-anchor="middle" fill="var(--c4)">coupling error</text>
+<text x="585" y="138" text-anchor="middle" fill="var(--c4)">link length</text><text x="585" y="154" text-anchor="middle" fill="var(--c4)">skin compliance</text>
+<text x="10" y="34" font-size="14" font-weight="600">Every link in the chain adds its own error.</text>
+</g></svg>
+</figure>
+<h3>Backlash and deadband</h3>
+<p><b>Backlash</b> is free play: when the motor reverses, it turns a little before the output moves. In a gearbox it comes from gaps between teeth (SCS0009 datasheet: ≤ 0.5°). In a tendon loop it comes from slack: if the closing and opening strands are not both tight, reversing first takes up the slack. <b>Deadband</b> is a band of position error the servo's own loop ignores so it does not buzz; inside it, the servo just stops.</p>
+<h3>Hysteresis</h3>
+<p><b>Hysteresis</b> means the output depends on the direction you came from. Plot joint angle against command while sweeping up and down and you get a loop, not a line. In a tendon finger it comes from friction in the sheaths (Module 4's capstan effect): pulling one way, friction holds the tendon back; pulling the other way, it holds it back the other way. Stretch under load adds to it.</p>
+<h3>Compliance under load</h3>
+<p>The tendon is a spring. More load means more stretch means more angle error: <code>Δθ = F / (k · r)</code>. Module 1's example: 40 N on a 20 N/mm tendon with a 6 mm drum gives about 19°. Pretension, stiffer braid and shorter tendons all help.</p>
+<h3>Thermal drift</h3>
+<p>Servos warm up when they hold force; plastic parts and nylon tendons grow and soften with heat, and magnet strength changes with temperature. Expect a joint to settle a little differently after ten minutes of work than when cold. Test both.</p>
+</div>
+
+<section class="sim" id="bl">
+  <h3>Simulator: backlash and hysteresis loop</h3>
+  <p class="sub">The command sweeps from −40° to +40° and back. A slack tendon loop gives backlash; sheath friction and tendon stretch give hysteresis. The black dashed line is perfect tracking.</p>
+  <div class="simgrid">
+    <div><div class="fig tall"><canvas></canvas></div><div class="legend" id="blleg"></div></div>
+    <div class="ctl">
+      <label>Backlash (slack) <b data-o="bl" data-u="°"></b><input type="range" data-k="bl" min="0" max="10" step="0.5" value="3"></label>
+      <label>Friction torque <b data-o="fr" data-u=" mN·m"></b><input type="range" data-k="fr" min="0" max="60" step="2" value="20"></label>
+      <label>Tendon stiffness (rotary) <b data-o="k" data-u=" mN·m/°"></b><input type="range" data-k="k" min="1" max="40" step="1" value="8"></label>
+      <label>External load <b data-o="ld" data-u=" mN·m"></b><input type="range" data-k="ld" min="0" max="60" step="2" value="0"></label>
+      <div class="readout"><div>Loop width<b data-r="w">–</b></div><div>Worst error<b data-r="e">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> set friction to 0 and you see pure backlash: a flat step at each reversal. Set backlash to 0: friction divided by stiffness gives a smooth loop. Make the tendon stiffer and watch the loop shrink. This is the plot to draw for each real joint in the bench lab.</p>
+</section>
+
+<div class="col">
+<h2>The error budget</h2>
+<p>An <b>error budget</b> lists every source, its size, and how it adds up. Independent random errors add as a root-sum-square, <code>√(e₁² + e₂² + …)</code>; systematic ones add directly. Then you spend your effort on the biggest line. An illustrative budget for one finger joint (made-up but plausible sizes; measure your own):</p>
+<div class="scroll"><table>
+<thead><tr><th>Source</th><th>Type</th><th class="n">Size (°)</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Sensor resolution (SCS0009)</td><td>random</td><td class="n">0.15</td><td>12-bit HLS3606M</td></tr>
+<tr><td>Gear backlash (≤ 0.5° datasheet)</td><td>direction-dependent</td><td class="n">0.5</td><td>preload by pretension</td></tr>
+<tr><td>Tendon slack in the loop</td><td>direction-dependent</td><td class="n">2</td><td>pretension, ratchet spools</td></tr>
+<tr><td>Stretch under load</td><td>load-dependent</td><td class="n">3</td><td>stiffer braid, compensate from load</td></tr>
+<tr><td>Zero offset after manual homing</td><td>systematic</td><td class="n">2</td><td>calibration jig or hard-stop homing</td></tr>
+</tbody></table></div>
+<p>The message is typical: <b>the tendon, not the sensor, dominates</b>. A better encoder on the spool does little if the tendon stretches.</p>
+
+<h2>Calibration</h2>
+<p>For each joint, find three numbers that map the servo reading to the joint angle: <code>q = sign · scale · (raw − offset)</code>.</p>
+<ul>
+<li><b>Offset</b>: the raw reading at <code>q = 0</code>. Tendra homes manually: put every joint straight and record. A printed jig that holds the finger straight makes this repeatable.</li>
+<li><b>Direction</b>: the sign that makes positive mean closing. CLAUDE.md says to verify it per motor during calibration, because mirrored mounting flips it.</li>
+<li><b>Scale</b>: degrees of joint per degree of servo, set by the spool-to-drum ratio. Check it at a second known angle (a 90° printed square).</li>
+</ul>
+<p><b>Automatic homing to hard stops</b> is the alternative: the ORCA hand drives each joint gently to its mechanical limits, detects the stop from current, and derives offset and range. It needs current sensing, which the HLS3606M brings.</p>
+<h3>Measuring the real joint angle</h3>
+<p>Calibration needs a ground truth. Options from cheap to good: a protractor and photo; a phone camera with printed <b>ArUco markers</b> on each link (OpenCV detects their pose, giving joint angles to about a degree); a small joint-angle magnet sensor (Tendra's staged sensing plan). The sim gives perfect angles, which is why you compare the two.</p>
+
+<h2>System identification: making the sim match</h2>
+<p><b>System identification</b> means measuring how the real joint responds, then fitting a model. The simplest test: a step command, logged at 100 Hz. Many servo joints look like a first-order system with a delay:</p>
+<div class="formula">y(t) = A · (1 − e^(−(t − d)/τ))   for t &gt; d<small>A is the final angle, τ the time constant (time to reach 63 %), d the dead time. If the response overshoots, fit a second-order model with ω_n and ζ instead (Module 1).</small></div>
+<p>Then tune the MuJoCo actuator (gain, damping, armature, friction) until the simulated step matches. This is not optional for learning: the LEAP Hand community found policies failed on hardware until the simulated position gains matched the real servo (<a href="https://github.com/google-deepmind/mujoco_playground/issues/302">MuJoCo Playground issue 302</a>).</p>
+</div>
+
+<section class="sim" id="sid">
+  <h3>Simulator: fit a model to a step test</h3>
+  <p class="sub">Grey dots are a "measured" noisy step response with hidden parameters. Move the sliders until the blue model fits. Press New data for another joint.</p>
+  <div class="simgrid">
+    <div><div class="fig"><canvas></canvas></div><div class="legend" id="sidleg"></div></div>
+    <div class="ctl">
+      <label>Final angle A <b data-o="A" data-u="°"></b><input type="range" data-k="A" min="20" max="80" step="1" value="50"></label>
+      <label>Time constant τ <b data-o="tau" data-u=" ms"></b><input type="range" data-k="tau" min="10" max="300" step="5" value="100"></label>
+      <label>Dead time d <b data-o="d" data-u=" ms"></b><input type="range" data-k="d" min="0" max="100" step="5" value="20"></label>
+      <div class="btns"><button type="button" id="newdata">New data</button><button type="button" id="autofit">Show best fit</button></div>
+      <div class="readout"><div>Fit error (RMS)<b data-r="rms">–</b></div></div>
+    </div>
+  </div>
+  <p class="try"><b>Try:</b> fit by hand first: dead time sets where the curve leaves zero, τ sets how bent it is, A sets the top. Then press Show best fit. In the lab you do the same with <code>scipy.optimize.curve_fit</code>.</p>
+</section>
+
+<div class="col">
+<h2>Real-world examples</h2>
+<div class="cards">
+  <div class="card"><h4>ORCA hand</h4><p>Tendon-driven, 17 DOF, auto-calibrates by driving joints to hard stops; ratchet spools set tendon tension. The closest open-source relative of Tendra.</p><span class="tag"><a href="https://arxiv.org/abs/2504.04259">arXiv 2504.04259</a></span></div>
+  <div class="card"><h4>Aero Hand Open</h4><p>Published an open simulation model of its cable transmission plus an identified actuation map; its RL policy runs on the real hand with no fine-tuning. System ID done right.</p><span class="tag"><a href="https://arxiv.org/abs/2608.28578">arXiv 2608.28578</a></span></div>
+  <div class="card"><h4>LEAP Hand in MuJoCo Playground</h4><p>A sim-to-real gap traced to servo gains not matching the model: the classic lesson that the actuator model matters as much as the geometry.</p><span class="tag"><a href="https://github.com/google-deepmind/mujoco_playground/issues/302">GitHub issue 302</a></span></div>
+  <div class="card"><h4>1X NEO</h4><p>Quotes ±0.2 mm, with low-ratio, backdrivable tendon drives. Low friction means small hysteresis, which makes that precision reachable.</p><span class="tag"><a href="https://www.1x.tech/discover/neos-hands">1x.tech</a></span></div>
+</div>
+
+<h2>Exercises</h2>
+<details class="ex"><summary>A joint lands 3° past the target every time, within ±0.3°. Is it accurate? Repeatable? What do you do?</summary><p>Repeatable but not accurate. Fix it in software: subtract a 3° offset (or correct the scale if the error grows with angle).</p></details>
+<details class="ex"><summary>A tendon loop has 0.4 mm of slack on a 6 mm drum. How big is the backlash?</summary><p>θ = s / r = 0.4 / 6 = 0.067 rad ≈ <b>3.8°</b>. Pretension the loop until the slack is gone.</p></details>
+<details class="ex"><summary>Friction torque in the sheaths is 20 mN·m and the rotary tendon stiffness is 10 mN·m per degree. How wide is the hysteresis loop?</summary><p>The joint lags by friction / stiffness = 2° in each direction, so the loop is about <b>4° wide</b>. Halve friction or double stiffness to halve it.</p></details>
+<details class="ex"><summary>Random errors of 0.15°, 0.5° and 2° are independent. What is the combined error?</summary><p>√(0.15² + 0.5² + 2²) = √(0.0225 + 0.25 + 4) ≈ <b>2.07°</b>. The biggest term dominates; the small ones barely matter.</p></details>
+<details class="ex"><summary>A step test reaches 63 % of its final value 80 ms after the response starts, and starts 15 ms after the command. Give d and τ.</summary><p>Dead time d = 15 ms; time constant τ = 80 ms.</p></details>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-a="0"><div class="q">Which error can a one-time calibration remove?</div><div class="opts">
+<button>A constant offset (bias)</button><button>Random scatter between repeats</button><button>Friction that changes with speed</button></div>
+<p class="fb">Calibration subtracts what is the same every time. Scatter needs mechanical fixes or joint-side feedback.</p></div>
+<div class="quiz" data-a="2"><div class="q">The joint angle depends on whether you approached from above or below. This is</div><div class="opts">
+<button>Quantisation</button><button>Thermal drift</button><button>Hysteresis (and backlash)</button></div>
+<p class="fb">Direction-dependent error is hysteresis; a flat dead zone at reversal is backlash.</p></div>
+<div class="quiz" data-a="1"><div class="q">Why does the MuJoCo actuator model need system identification before training a policy?</div><div class="opts">
+<button>To make the hand look right</button><button>So the simulated joints respond with the same speed, delay and stiffness as the real servos</button><button>Because MuJoCo needs it to run</button></div>
+<p class="fb">A policy learns the dynamics it trains on. If the sim servo is faster or stiffer than the real one, the policy fails on hardware.</p></div>
+
+<div class="lab">
+<h3>Bench lab: map one joint (40 min)</h3>
+<ol>
+<li>Print a straight jig and a 90° square. Home the index MCP with the jig; record the raw servo reading (offset). Move to 90° on the square; record the reading (scale). Check the sign.</li>
+<li>Sweep the joint slowly from −20° to +80° and back in 5° steps. At each step, photograph the finger (or use an ArUco marker) and measure the real angle. Plot real against commanded: you will see your hysteresis loop.</li>
+<li>Repeat 10 times at one angle, approaching from the same side, for repeatability.</li>
+<li>Do a 40° step at 100 Hz logging and fit <code>A, τ, d</code> with <code>scipy.optimize.curve_fit</code>. Run the same step in MuJoCo and compare.</li>
+<li>Log offset, scale, loop width, repeatability and the fitted model in <code>research/log.md</code>.</li>
+</ol>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="res">
+<li><span class="t">30 min</span><span><a href="https://arxiv.org/abs/2504.04259">ORCA hand paper</a><span class="k">Read the calibration and tendon-tensioning sections.</span></span></li>
+<li><span class="t">30 min</span><span><a href="https://arxiv.org/abs/2608.28578">Aero Hand Open</a><span class="k">How a tendon hand models and identifies its own transmission for sim-to-real.</span></span></li>
+<li><span class="t">15 min</span><span><a href="https://github.com/google-deepmind/mujoco_playground/issues/302">MuJoCo Playground issue 302</a><span class="k">A real debugging thread about sim-to-real gains on the LEAP Hand.</span></span></li>
+<li><span class="t">20 min</span><span>Tendra: <code>research/references/hands/tendon-mechanics.md</code><span class="k">Pretension, tensioners and stretch for your own tendons.</span></span></li>
+</ul>
+
+<div class="take">
+<h3>Key takeaways</h3>
+<ul>
+<li>Resolution, repeatability and accuracy are different. Calibration fixes bias, not spread.</li>
+<li>In a tendon finger the tendon dominates the error: slack (backlash), friction (hysteresis), stretch (compliance).</li>
+<li>Write an error budget and attack the biggest line.</li>
+<li>Calibrate offset, scale and direction for every joint, against a real ground truth.</li>
+<li>Identify the joint's dynamics and make the sim match before trusting anything learned in it.</li>
+</ul>
+</div>
+<div id="donebar"></div>
+</div>
+</main>
+<script src="assets/study.js"></script>
+<script>
+{
+  const root = document.getElementById("tgt");
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) * 1.41; };
+  T.sim(root, (v) => {
+    seed = 11;
+    const svg = root.querySelector("svg");
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    const cx = W / 2, cy = H / 2, sc = Math.min(W, H) / 16;
+    const p = [];
+    for (let i = 0; i < 20; i++) p.push([v.b * 0.8 + gauss() * v.s, -v.b * 0.6 + gauss() * v.s]);
+    const mx = p.reduce((a, q) => a + q[0], 0) / 20, my = p.reduce((a, q) => a + q[1], 0) / 20;
+    if (v.cal) p.forEach((q) => { q[0] -= mx; q[1] -= my; });
+    const ax = p.reduce((a, q) => a + q[0], 0) / 20, ay = p.reduce((a, q) => a + q[1], 0) / 20;
+    const sd = Math.sqrt(p.reduce((a, q) => a + (q[0] - ax) ** 2 + (q[1] - ay) ** 2, 0) / 20);
+    T.out(root, "acc", Math.hypot(ax, ay).toFixed(2) + " mm");
+    T.out(root, "rep", "±" + (2 * sd).toFixed(2) + " mm");
+    const rings = [6, 4, 2].map((r) => `<circle cx="${cx}" cy="${cy}" r="${r * sc}" fill="${r === 2 ? "var(--bg3)" : "var(--bg)"}" stroke="var(--rule)" stroke-width="2"/>`).join("");
+    const dots = p.map((q) => `<circle cx="${cx + q[0] * sc}" cy="${cy - q[1] * sc}" r="5" fill="var(--blue)" opacity=".8"/>`).join("");
+    svg.innerHTML = rings + `<path d="M${cx - 8} ${cy}h16M${cx} ${cy - 8}v16" stroke="var(--ink)" stroke-width="1.5"/>` + dots +
+      `<circle cx="${cx + ax * sc}" cy="${cy - ay * sc}" r="7" fill="none" stroke="var(--c4)" stroke-width="2.5"/>` +
+      `<text x="12" y="22" font-size="13" fill="var(--ink2)">rings every 2 mm · red circle = mean</text>`;
+  });
+}
+{
+  const root = document.getElementById("bl");
+  T.legend(document.getElementById("blleg"), [{ c: "--c1", t: "joint angle" }, { c: "--ink", t: "perfect tracking" }]);
+  T.sim(root, (v) => {
+    const pts = [];
+    let q = -40 - v.bl / 2, worst = 0;
+    const lagF = v.fr / v.k, lagL = v.ld / v.k;
+    const cmds = [];
+    for (let c = -40; c <= 40; c += 0.25) cmds.push(c);
+    for (let c = 40; c >= -40; c -= 0.25) cmds.push(c);
+    for (let c = -40; c <= 0; c += 0.25) cmds.push(c);
+    /* play operator: the joint follows the command only when the command leaves a band of width (backlash + 2 × friction lag);
+       an external load opposing closing shifts it down */
+    const half = v.bl / 2 + lagF;
+    let up = { mn: Infinity, mx: -Infinity }, dn = { mn: Infinity, mx: -Infinity };
+    let prev = cmds[0];
+    cmds.forEach((c, i) => {
+      if (c - q > half) q = c - half;
+      else if (q - c > half) q = c + half;
+      const out = q - lagL;
+      pts.push([c, out]);
+      if (i > 20) worst = Math.max(worst, Math.abs(out - c));
+      if (Math.abs(c) < 0.13) (c >= prev ? up : dn).mn = out;
+      prev = c;
+    });
+    const width = 2 * half;
+    T.out(root, "w", width.toFixed(1) + "°");
+    T.out(root, "e", worst.toFixed(1) + "°");
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: [[-40, -40], [40, 40]], c: "--ink", w: 1, dash: [5, 4] }, { d: pts, c: "--c1", w: 2.5 }],
+      x: [-42, 42], y: [-50, 50], xl: "command (°)", yl: "joint angle (°)",
+    });
+  });
+}
+{
+  const root = document.getElementById("sid");
+  T.legend(document.getElementById("sidleg"), [{ c: "--c2", t: "measured (noisy)" }, { c: "--c1", t: "your model" }]);
+  let seed = 3, hid = {};
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const model = (t, A, tau, d) => (t < d ? 0 : A * (1 - Math.exp(-(t - d) / tau)));
+  let data = [];
+  const make = () => {
+    hid = { A: 25 + Math.round(rnd() * 50), tau: 30 + Math.round(rnd() * 200), d: 5 * Math.round(rnd() * 16) };
+    data = [];
+    for (let t = 0; t <= 600; t += 10) data.push([t, model(t, hid.A, hid.tau, hid.d) + (rnd() - 0.5) * 3]);
+  };
+  make();
+  const rmsOf = (A, tau, d) => Math.sqrt(data.reduce((a, [t, y]) => a + (y - model(t, A, tau, d)) ** 2, 0) / data.length);
+  root.querySelector("#newdata").addEventListener("click", () => { make(); root.run(); });
+  root.querySelector("#autofit").addEventListener("click", () => {
+    let best = [1e9];
+    for (let A = 20; A <= 80; A += 1) for (let tau = 10; tau <= 300; tau += 5) for (let d = 0; d <= 100; d += 5) {
+      const r = rmsOf(A, tau, d); if (r < best[0]) best = [r, A, tau, d];
+    }
+    root.querySelector('[data-k="A"]').value = best[1];
+    root.querySelector('[data-k="tau"]').value = best[2];
+    root.querySelector('[data-k="d"]').value = best[3];
+    root.run();
+  });
+  T.sim(root, (v) => {
+    const fit = [];
+    for (let t = 0; t <= 600; t += 2) fit.push([t, model(t, v.A, v.tau, v.d)]);
+    T.out(root, "rms", rmsOf(v.A, v.tau, v.d).toFixed(2) + "°");
+    T.plot(root.querySelector("canvas"), {
+      series: [{ d: fit, c: "--c1", w: 2.5 }],
+      pts: data.map(([x, y]) => ({ x, y, c: "--c2", r: 3 })),
+      x: [0, 600], y: [-5, 85], xl: "time (ms)", yl: "angle (°)",
+    });
+  });
+}
+</script>
+</body>
+</html>

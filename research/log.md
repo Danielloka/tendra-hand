@@ -4,6 +4,40 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-13: Wrist: lead-screw rod drive, slim like 1X (cable wrist saved as tag `wrist-tray-deck-v1`)
+
+Owner: "almost every other hand's wrist doesn't seem visible; 1X's is super slim. The fingers have max 12 N, so the
+wrist needn't handle much." Options shown (bigger motor, linear actuators, lead screws, keep cables); owner chose
+**A: lead screws**, then asked why the actuators had to be 105 mm (they don't: stroke vs. lever trade-off brought
+them to ~82 mm), and chose **"corners under the wrist"** for their place.
+
+Design (`hardware/cad/wrist/`):
+- Each wrist HLS3606M (17/18) lies across the forearm right under the joint (shaft up at x ±25.5, top z −102, case
+  inward), in the gap between the front and back halves of the hand's sheath fan (≥ 1.2 mm from every sheath). It
+  turns a **T8 lead-8 screw** (82 mm) directly: coupler on the horn (torque only), MR128ZZ in the module's bearing
+  plate takes the push, a collar on top. A brass flange nut moves a carriage; an **M3 ball link** on the carriage
+  and a printed **U-joint** at the palm's front corner join them with an M3 threaded rod.
+- Both nuts the same way = flex, opposite = dev (like the cable wrist, without strands, pulleys or crossings).
+  Nut 64 N continuous / 153 N at a 60 % torque limit (η 0.55). Everyday range (±30° / −15…+10°): flex ≥ 1.23 / 2.96
+  N·m, dev ≥ 3.73 N·m; ≥ 60°/s flex, ≥ 25°/s dev; ~6 screw turns over the range (home straight at power-up).
+- The kinematics model the U-joint exactly (pin 2 sits 4.5 mm below pin 1; the rod runs from pin 2).
+- **Lesson:** the first grip point (27, −12, +4) passed every numeric check but the CAD found the rod head 3.5 mm
+  inside the flex lug's bearing boss at full extension: with deviation the palm swings sideways over the ball and
+  the rod leans in up to 44°. Searched again with the lug as an obstacle: **(±31.5, −14, 0)** with a slimmer Ø5.5
+  M3 head boss keeps ≥ 1.0 mm. Price: the flex lever shrinks at the far corners of the hard-stop rectangle (0.37 N·m
+  continuous there, was a 0.6 target; ~1.4 N·m peak still moves the hand). Gain: **no firmware envelope needed**
+  any more, nothing collides anywhere up to the hard stops.
+- The module's carriage guide strip had to stop at z −28 (the rod heads dip to −25.4 above it when flexed); the
+  carriage's flat back face on the full-height back wall keeps it from turning.
+
+Forearm: the wrist servos left the bay (slots AW/BW gone), so the bay is 117 mm tall again and the forearm is
+**247 mm** from the wrist centre to the bottom (was 260). The transition is open at its sides for the two actuator
+modules (their outer walls close it) and has a post on the lane plate for the servos' inner tabs.
+
+Checks: 101 CAD tests pass (new rod-drive tests in `test_wrist.py`, `test_fan_leaves_room_for_the_wrist_servos`);
+`wrist.py`: all parts valid, 15 poses up to the hard stops interference-free (rods, U-joints, carriages, modules,
+servos, palm chassis), stops OK, sanity OK, fan gaps ≥ 1.17 mm.
+
 ## 2026-12-13: Forearm top split into an open tray and a deck plate (assembly access)
 
 Owner asked how the wrist is actually assembled and knotted. Measured it: everything that has to be touched inside

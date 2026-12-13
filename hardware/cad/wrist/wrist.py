@@ -1,16 +1,19 @@
-"""Tendra Hand wrist (cable drive, 2026-12-11): CadQuery build, exports and checks.
+"""Tendra Hand wrist (lead-screw rod drive, 2026-12-13): CadQuery build, exports and checks.
 
     uv run --no-project --with cadquery --with numpy --with shapely python hardware/cad/wrist/wrist.py [--quick]
 
-A hollow cardan (dev outer about Y, flex inner about X) moved by two HLS3606M in the hand-servo bay through four
-strands (2:1 tackle round a dowel at each palm corner, see wrist_params section 6). Builds every part in the wrist
-frame (origin = wrist centre W, V1 world axes), exports them shifted by W (so they line up with the palm in the V1
-world frame) to out/:
+A hollow cardan (dev outer about Y, flex inner about X) moved by two push-pull rods, one at each front corner of the
+palm (a printed U-joint on the flex lug's ear: pin 1 an M3 screw, pin 2 a 2 mm aluminium pin). Each rod ends in an
+M3 ball link on a carriage that a T8 (lead 8) brass nut drives up and down; the lead screw sits straight on the
+horn of an HLS3606M lying across the forearm right under the joint (servos 17/18), one actuator module per side.
+Both nuts the same way = flex, opposite = dev (wrist_params section 6, kinematics.py). Builds every part in the
+wrist frame (origin = wrist centre W, V1 world axes), exports them shifted by W to out/:
     <part>.step / .stl     one per printed part, in its own build pose (q = 0)
     wrist_assembly.step    everything incl. bought parts as simple solids (git-ignored)
     wrist_summary.json     numbers + check results
-Checks: solid validity, interference over the pose grid (incl. the palm chassis STEP and the eight strand legs),
-hard stops, and a sanity test that a forced overlap is reported. --quick: 3 x 2 poses instead of 5 x 3, no STL.
+Checks: solid validity, interference over the pose grid up to the hard stops (incl. the palm chassis STEP, the
+rods, carriages and the drive stack), hard stops, the hand's sheath fan against the modules, and a sanity test that
+a forced overlap is reported. --quick: 3 x 2 poses instead of 5 x 3, no STL.
 """
 
 from __future__ import annotations
@@ -264,54 +267,36 @@ def pocket_box():
     w = P.POCKET_WALL
     return xi, xi + w, yi0, yi1, y0 - w, y1 + w, P.CLAMP_Z[0] - P.POCKET_FLOOR
 
+LUG_PLATE_OUT = (
+    26.8  # |x| of the palm lug's top plate (the palm bolts at x 23.4 + insert + 1.2 wall)
+)
+LUG_HALF_Y = 10.5  # the lug body's y half width (the palm bolts at y +-8)
+
 
 def lug_profile(s: int):
-    """The flex lug on side s (palm frame): the bearing part (x 19.4..24.4: round end around the pin + top plate)
-    and the 8 mm thick top plate and fork arms (x 19.4..27.4)."""
+    """The flex lug on side s (palm frame): the bearing part (x 19.4..24.4: round end around the pin, a body up to
+    the top plate), the top plate (palm bolts) and, at the front corner, the ear that holds pin 1 of the rod's
+    U-joint (round boss around ROD_P on the lug's outer face, joined to the body)."""
     x0, x1 = P.PALM_LUG_X
-    xo = P.PALM_LUG_OUT_X
     zt = P.FLANGE_Z[1]
-    ya, rb = P.ANCHOR_Y, P.FORK_BOSS_R
     xa, xb = sorted((s * x0, s * x1))
-    xa2, xb2 = sorted((s * x0, s * xo))
-    near = fuse(cyl_x(xa, xb, 0, 0, P.LUG_R), box(xa, xb, -12.0, 12.0, 0.0, zt))
-    far = [box(xa2, xb2, -ya - rb, ya + rb, P.FLANGE_Z[0], zt)]  # top plate (palm bolts)
-    for sy in (-1, 1):
-        far.append(box(xa2, xb2, *sorted((sy * (ya - rb), sy * (ya + rb))), 0.0, zt))  # fork arm
-        far.append(cyl_x(xa2, xb2, sy * ya, P.ANCHOR_Z, rb))  # fork end round the dowel
-    return fuse(near, *far)
-
-
-def fork_slot(s: int, sy: int):
-    """The cut that makes one anchor fork (palm frame): the slot for the pulley and the strand (up over it), a fan below the dowel for the legs' front/back swing, and the sideways flare of the cheek faces. Kept
-    out of the lug's bearing boss (r 8.5 round the pin)."""
-    ya, za = sy * P.ANCHOR_Y, P.ANCHOR_Z
-    half = P.FORK_GAP / 2
-    xa, xb = s * P.ANCHOR_X - half, s * P.ANCHOR_X + half
-    rw = P.BRG[1] / 2 + 0.4
-    R = P.FORK_BOSS_R + 10.0
-    fan = [(ya, za)] + [
-        (ya + R * math.sin(math.radians(a)), za - R * math.cos(math.radians(a)))
-        for a in np.linspace(-P.FORK_FAN_DEG, P.FORK_FAN_DEG, 15)
-    ]
-    slot = fuse(
-        prism("x", xa, xb, fan),
-        box(xa, xb, ya - rw, ya + rw, za - 1.0, za + P.FORK_SLOT_TOP),  # the pulley + the wrap over it
+    xp0, xp1 = sorted((s * x0, s * LUG_PLATE_OUT))
+    _, py, pz = P.ROD_P
+    return fuse(
+        cyl_x(xa, xb, 0, 0, P.LUG_R),
+        box(xa, xb, -LUG_HALF_Y, LUG_HALF_Y, 0.0, zt),
+        box(xp0, xp1, -LUG_HALF_Y, LUG_HALF_Y, P.FLANGE_Z[0], zt),
+        cyl_x(xa, xb, py, pz, P.U_EAR_R),
+        box(xa, xb, py, 0.0, pz, zt),
     )
-    z0 = za - P.ANCHOR_PIN_D / 2 - 0.3  # flare starts under the pulley
-    t = math.tan(math.radians(P.FORK_FLARE_DEG))
-    h = 14.0
-    flare = prism("y", ya - R, ya + R,
-                  [(xa, z0), (xb, z0), (xb + h * t, z0 - h), (xa - h * t, z0 - h)])  # fmt: skip
-    slot = fuse(slot, flare.intersect(prism("x", xa - h, xb + h, fan)))
-    return slot.cut(cyl_x(s * (P.PALM_LUG_X[0] - 1), s * (P.PALM_LUG_OUT_X + 1), 0, 0, 8.5))
 
 
 def make_flange():
     """Palm flange in the palm frame, one print: the clamp pocket (floor with 32 holes) in the ring opening, two
     bridges (|y| <= BRIDGE_HALF_Y, z 9.5..15, over the ring's flex bosses) to the flex lugs; each lug has the
     MR84ZZ seat (from the inner face, shoulder outside with the key hole), the stop slot, two palm-bolt inserts on its
-    top plate and two anchor forks (MR84ZZ pulley on an M4 set screw)."""
+    top plate and the ear for the rod's U-joint (pin 1: an M3 screw thread-formed 5 mm into it, a 0.5 mm boss on
+    the inner race-like land spaces the cross block off the lug)."""
     xi, xo, yi0, yi1, yo0, yo1, zf = pocket_box()
     zt = P.FLANGE_Z[1]
     bh = P.BRIDGE_HALF_Y
@@ -324,6 +309,10 @@ def make_flange():
             box(*sorted((s * xi, s * xo)), -bh, bh, zf, zt)
         )  # pocket wall up to the bridge
         parts.append(lug_profile(s))
+        x1 = P.PALM_LUG_X[1]
+        parts.append(
+            cyl_x(*sorted((s * (x1 - 0.01), s * P.U_BLOCK["x"][0])), P.ROD_P[1], P.ROD_P[2], 3.0)
+        )  # spacer boss: pin 1 threads through it into the lug
     f = fuse(*parts)
     f = f.cut(box(-xi, xi, yi0, yi1, P.CLAMP_Z[0], zt + 1))  # the pocket
     for c in K.bundle_cells():
@@ -339,29 +328,208 @@ def make_flange():
         slot = prism("x", sx0 - 0.01, sx0 + P.STOP_SLOT_DEPTH + 0.01,
                      arc_slot_pts(P.STOP_PIN_R, P.FLEX_STOP[0], P.FLEX_STOP[1], P.STOP_PIN_D / 2 + 0.15))  # fmt: skip
         f = f.cut(slot)
-        for sy in (-1, 1):
-            f = f.cut(fork_slot(s, sy))
-            ya, za, xa = sy * P.ANCHOR_Y, P.ANCHOR_Z, s * P.ANCHOR_X
-            for k in (-1, 1):  # spacers on the pulley's inner race
-                xc = xa + k * (P.FORK_GAP / 2 - P.FORK_SPACER / 2)
-                f = f.fuse(cyl_x(xc - P.FORK_SPACER / 2 - 0.01, xc + P.FORK_SPACER / 2 + 0.01, ya, za, P.BRG_RACE_R))
-            xo = s * P.PALM_LUG_OUT_X
-            f = f.cut(cyl_x(*sorted((xo + s * 0.1, xo - s * (P.ANCHOR_SCREW_L + 0.5))), ya, za, 3.4 / 2))  # set screw
+        xe = (
+            s * P.U_BLOCK["x"][0]
+        )  # pin 1: M3 thread-formed (2.5 hole) through the spacer boss into the lug
+        f = f.cut(
+            cyl_x(
+                *sorted((xe + s * 0.1, xe - s * (P.U_BLOCK["x"][0] - P.PALM_LUG_X[1] + 5.0))),
+                P.ROD_P[1],
+                P.ROD_P[2],
+                1.25,
+            )
+        )
     return f.clean()
 
 
 # =====================================================================================================
-# forearm side: two dev lugs, the frame (deck, walls, strand stops, comb plate), the front cover
+# the rod's U-joint (built in local frames, posed with kinematics.u_frames)
 # =====================================================================================================
-LUG_FOOT_X = 13.0
+def _block_u(s: int) -> tuple[float, float]:
+    """The cross block's extent along pin 1, measured from A along the palm's +X axis."""
+    a, b = sorted((s * P.U_BLOCK["x"][0], s * P.U_BLOCK["x"][1]))
+    return a - s * P.ROD_P[0], b - s * P.ROD_P[0]
+
+
+def make_block(s: int):
+    """Cross block, local frame (u along pin 1 = palm +X, v along pin 2, w down from pin 1 toward pin 2): turns on
+    pin 1 (3.3 bore on the M3 shank) and on pin 2 (2.15 bore, the pin is pressed into the head)."""
+    u0, u1 = _block_u(s)
+    hw, d = P.U_BLOCK["half_w"], P.U_PIN2_DZ
+    rb = P.U_BLOCK["below_pin2"]  # round under pin 2: the rod head's bridge turns round it at a constant gap
+    blk = fuse(box(u0, u1, -hw, hw, -P.U_BLOCK["top"], d), cyl((0, -hw, d), (0, hw, d), rb).intersect(box(u0, u1, -hw, hw, d - 0.01, d + rb)))
+    blk = blk.cut(cyl((u0 - 1, 0, 0), (u1 + 1, 0, 0), 3.3 / 2))
+    blk = blk.cut(cyl((0, -hw - 1, d), (0, hw + 1, d), (P.U_PIN2_D + 0.15) / 2))
+    return blk.clean()
+
+
+def make_head():
+    """Rod head, local frame (a = across, b along pin 2, c down the rod from pin 2): a clevis round the block on
+    pin 2 (pressed in), a bridge under the block, and a boss with the M3 thread for the rod (turn the rod to set
+    its length)."""
+    h = P.U_HEAD
+    hw = P.U_BLOCK["half_w"]
+    bi, bo = hw + h["gap"], hw + h["gap"] + h["cheek_t"]
+    c_bridge = P.U_BLOCK["below_pin2"] + 0.6
+    parts = [box(-h["half_x"], h["half_x"], sb * bi, sb * bo, -2.2, c_bridge) for sb in (-1, 1)]
+    parts.append(box(-h["half_x"], h["half_x"], -bo, bo, c_bridge, c_bridge + 2.0))
+    parts.append(cyl((0, 0, c_bridge + 1.0), (0, 0, c_bridge + 2.0 + h["boss_l"]), h["boss_r"]))
+    hd = fuse(*parts)
+    hd = hd.cut(cyl((0, -bo - 1, 0), (0, bo + 1, 0), (P.U_PIN2_D - 0.05) / 2))
+    hd = hd.cut(
+        cyl((0, 0, c_bridge + 3.0), (0, 0, c_bridge + 2.0 + h["boss_l"] + 0.1), 1.25)
+    )  # M3 tap (2.5)
+    return hd.clean()
+
+
+def pin1_screw(s: int):
+    """Pin 1 (palm frame): an M3 x 12 socket screw, thread-formed into the lug's ear, its shank through the block."""
+    _, py, pz = P.ROD_P
+    x0, x1 = P.U_BLOCK["x"]
+    shank = cyl_x(*sorted((s * (x1 - 12.0 + 0.01), s * x1)), py, pz, 1.5)
+    head = cyl_x(*sorted((s * x1, s * (x1 + 3.0))), py, pz, 2.75)
+    return fuse(shank, head)
+
+
+HEAD_ROD_C = (
+    P.U_BLOCK["below_pin2"] + 0.6 + 3.5
+)  # the rod starts this far down from pin 2 (inside the boss thread)
+
+
+def rod_parts(s: int, flex: float, dev: float, blk, head):
+    """The posed U-joint and rod of side s: block, head + rod + ball-link cup (one rigid body), pin 2, pin 1 screw."""
+    u = K.u_frames(s, flex, dev)
+    out = {}
+    out["block"] = frame_to(blk, u["A"], u["x1"], u["e2"], u["e3"])
+    rod = u["rod"]
+    a_ax = np.cross(u["e2"], rod)
+    hd = frame_to(head, u["c2"], a_ax, u["e2"], rod)
+    bl = P.BALL_LINK
+    b = u["B"]
+    cup_r, cup_top = bl["cup_d"] / 2, bl["cup_l"] - bl["cup_d"] / 2
+    cup = cyl(b + rod * cup_r, b - rod * cup_top, cup_r)
+    cup = cup.cut(cq.Solid.makeSphere(bl["ball_d"] / 2 + 0.05, V(*b)))
+    cup = cup.cut(
+        cyl(b, b + np.array([0, 9.0, 0]), 1.75)
+    )  # the stud's way out (toward the carriage, +y)
+    r0 = u["c2"] + rod * HEAD_ROD_C
+    r1 = b - rod * (cup_top - 1.0)
+    out["rod"] = fuse(hd, cyl(r0, r1, P.ROD_D / 2 - 0.01), cup)
+    hw = P.U_BLOCK["half_w"] + P.U_HEAD["gap"] + P.U_HEAD["cheek_t"]
+    out["pin2"] = cyl(u["c2"] - u["e2"] * hw, u["c2"] + u["e2"] * hw, P.U_PIN2_D / 2)
+    out["pin1"] = palm_pose(pin1_screw(s), flex, dev)
+    return out
+
+
+# =====================================================================================================
+# forearm side: two dev lugs, the forearm top, the two actuator modules and their moving parts
+# =====================================================================================================
+LUG_FOOT_X = 12.5
 LUG_FOOT_T = 4.0
-LUG_BOLT_X = 10.5
+LUG_BOLT_X = 9.0
+def hull_prism(points_xy, z0, z1, grow):
+    poly = MultiPoint([tuple(map(float, p)) for p in points_xy]).convex_hull.buffer(
+        grow, quad_segs=4
+    )
+    return prism("z", z0, z1, list(poly.exterior.coords)[:-1])
+
+
+def bundle_keepout(z0: float, z1: float, slabs: int = 4):
+    """Where the free sheaths pass between z0 and z1 over the pose grid: the hull per slab, + tube radius + 1 mm."""
+    zs = np.linspace(z0, z1, slabs + 1)
+    tubes = [K.bundle_tubes(f, d).reshape(-1, 3) for f, d in K.grid(7, 5)]
+    out = []
+    for za, zb in zip(zs[:-1], zs[1:]):
+        pts = []
+        for t in tubes:
+            pts += t[(t[:, 2] > za - 2) & (t[:, 2] < zb + 2)][:, :2].tolist()
+        if pts:
+            out.append(hull_prism(pts, za - 0.1, zb + 0.1, P.TUBE_OD / 2 + 1.0))
+    return out
+
+
+def rod_zone(s: int, z0: float):
+    """The free space a rod and its ball link sweep in front of the module (x mirrored for the left side)."""
+    yf = P.SHELL_Y[0] + 1.2  # the front wall is 1.2 thick where the ball links pass
+    return box(
+        s * P.MODULE_CUT[0], s * (P.SHELL_HALF_X - P.SHELL_T), yf, P.MODULE_CUT[2] + 0.01, z0, 10.0
+    )
+
+
+def module_cut(s: int):
+    x0, x1, y0, y1, z0, z1 = P.MODULE_CUT
+    return box(s * x0, s * x1, y0, y1, z0, z1)
+
+
+BACK_COL = (
+    15.3,
+    21.0,
+)  # y of the forearm top's back corner columns (the modules screw into them along y)
+MODULE_SCREWS_BACK = [
+    (24.0, -45.0),
+    (33.0, -60.0),
+]  # (|x|, z) of the 2 M3 per module into the back column
+MODULE_SCREWS_FOOT = [
+    (34.3, -11.4),
+    (34.3, 11.4),
+]  # (|x|, y) of the 2 M3 per module down into the lane plate
+
+
+def make_forearm_top():
+    """Forearm top, one print (upside down on the lug pads... or on its back face): the comb plate as its bottom
+    (interface to the bay), the front and back walls, the side walls in front of and behind the modules, two back
+    corner columns (the modules screw into them), and two pads that carry the dev lugs. Open at the sides for the
+    actuator modules and, in front of them, for the rods."""
+    X, t = P.SHELL_HALF_X, P.SHELL_T
+    yf, yb = P.SHELL_Y
+    zb0, zb1 = P.FRAME_Z_BOTTOM, P.Z_COMB
+    zt0, zt1 = P.TOP_DECK_Z
+    parts = [
+        box(-X, X, yf, yb, zb0, zb1),
+        box(-X, X, yf, yf + t, zb1 - 0.01, zt1),
+        box(-X, X, yb - t, yb, zb1 - 0.01, zt1),
+    ]
+    for s in (-1, 1):
+        parts.append(box(*sorted((s * (X - t), s * X)), yf, P.MODULE_CUT[2] - 0.3, zb1 - 0.01, zt1))
+        parts.append(box(*sorted((s * (X - t), s * X)), P.MODULE_CUT[3] + 0.3, yb, zb1 - 0.01, zt1))
+        parts.append(
+            box(
+                *sorted((s * P.MODULE_CUT[0], s * (X - t + 0.01))),
+                BACK_COL[0],
+                yb - t + 0.01,
+                zb1 - 0.01,
+                zt0,
+            )
+        )
+    for sd in (-1, 1):
+        y0, y1 = sorted((sd * 15.0, sd * (yb - t + 0.01 if sd > 0 else -(yf + t) + 0.01)))
+        parts.append(box(-LUG_FOOT_X, LUG_FOOT_X, y0, y1, zt0, zt1))
+        parts.append(box(-LUG_FOOT_X, LUG_FOOT_X, y0, y1, zb1 - 0.01, zt0 + 0.01).cut(
+            box(-LUG_FOOT_X + t, LUG_FOOT_X - t, y0 - 1, y1 + 1, zb1 - 1, zt0 - 3.0)))  # fmt: skip
+    f = fuse(*parts)
+    for k in bundle_keepout(zb1 - 0.5, zt1 + 0.5):
+        f = f.cut(k)
+    for s in (-1, 1):
+        f = f.cut(module_cut(s)).cut(rod_zone(s, zb0 - 1))
+    for c in K.bundle_cells():
+        f = f.cut(cyl_z(zb0 - 0.1, zb1 + 0.1, c[0], c[1], P.COMB_HOLE / 2))
+    for bx, by in P.INTERFACE_BOLTS:
+        f = f.cut(cyl_z(zb0 - 0.1, zb0 + P.INSERT_M3[1], bx, by, P.INSERT_M3[0] / 2))
+    for side in (-1, 1):  # dev lug bolts from below through the pads
+        for x in (-LUG_BOLT_X, LUG_BOLT_X):
+            f = f.cut(cyl_z(zb1 - 1, zt1 + 0.1, x, side * sum(P.FORE_LUG_Y) / 2, P.M3_CLEAR / 2))
+    for s in (-1, 1):  # module screws: M3 inserts along y into the back columns
+        for x, z in MODULE_SCREWS_BACK:
+            f = f.cut(
+                cyl_y(BACK_COL[0] - 0.1, BACK_COL[0] + P.INSERT_M3[1], s * x, z, P.INSERT_M3[0] / 2)
+            )
+    return f.clean()
 
 
 def make_lug(side: int):
     """Dev lug on side `side` (+1 back, -1 front), forearm frame: MR84ZZ seat from the inner face (shoulder outside
-    with the key hole), stop slot on the inner
-    face, a widened foot with two M3 inserts from below (bolts come up through the deck)."""
+    with the key hole), stop slot on the inner face, a widened foot with two M3 inserts from below (bolts come up
+    through the forearm top's pad)."""
     y0, y1 = P.FORE_LUG_Y
     ya, yb = sorted((side * y0, side * y1))
     zd = P.TOP_DECK_Z[1]
@@ -369,7 +537,7 @@ def make_lug(side: int):
     prof = [(-ft, zd), (ft, zd), (ft, zd + LUG_FOOT_T), (hx, zd + LUG_FOOT_T + 9.0), (hx, P.FORE_LUG_TOP),
             (-hx, P.FORE_LUG_TOP), (-hx, zd + LUG_FOOT_T + 9.0), (-ft, zd + LUG_FOOT_T)]  # fmt: skip
     lug = prism("y", ya, yb, prof)
-    b = P.BRG  # MR84ZZ from the inner face onto a shoulder, key access hole through it
+    b = P.BRG
     lug = lug.cut(cyl_y(side * (y0 - 0.1), side * (y0 + b[2]), 0, 0, (b[1] + P.PRESS) / 2))
     lug = lug.cut(cyl_y(side * (y0 - 0.1), side * (y1 + 0.1), 0, 0, (P.PIN_D + 0.4) / 2))
     sy0 = y0 if side > 0 else -y0 - P.STOP_SLOT_DEPTH
@@ -380,7 +548,7 @@ def make_lug(side: int):
             sy0 - 0.01,
             sy0 + P.STOP_SLOT_DEPTH + 0.01,
             arc_slot_pts(P.STOP_PIN_R, lo, hi, P.STOP_PIN_D / 2 + 0.15),
-        )  # fmt: skip
+        )
     )
     for x in (-LUG_BOLT_X, LUG_BOLT_X):
         lug = lug.cut(
@@ -389,240 +557,206 @@ def make_lug(side: int):
     return lug.clean()
 
 
-def hull_prism(points_xy, z0, z1, grow):
-    poly = MultiPoint([tuple(map(float, p)) for p in points_xy]).convex_hull.buffer(
-        grow, quad_segs=4
-    )
-    return prism("z", z0, z1, list(poly.exterior.coords)[:-1])
+# ---------------------------------------------------------------------------------------------------------------
+# actuator module (right side; the left one is its mirror image)
+# ---------------------------------------------------------------------------------------------------------------
+SX, SY = P.SCREW_XY
+CAR = P.CARRIAGE
+WALL_IN_Y = (
+    CAR["half_y"] + 0.2
+)  # the carriage runs between the back wall and the front strip (+-0.2)
+WALL_OUT_Y = WALL_IN_Y + 2.2
+FRONT_STRIP_TOP = -28.0  # the rod heads dip to z -25.4 here when flexed; the back wall alone keeps the carriage from
+# turning (a turn either way pushes one of its back corners into the wall), the strip only helps lower down
+FRONT_STRIP_X0 = (
+    SX + P.BALL_LINK["cup_d"] / 2 + 1.0 + 3.0
+)  # the front wall only outside the rod's cup
+PLATE_Z = (P.BEARING_Z[0] - 2.3, P.BEARING_Z[1])  # bearing plate (MR128ZZ seat from the top)
+PLATE_X0 = SX - P.MR128[1] / 2 - 2.0
+MODULE_BOTTOM = -129.8  # stands on the bay's lane plate (z -130)
+SHELF = (
+    SX + P.HLS_X0 * -1 + 0.4,
+    -6.5,
+    6.5,
+)  # outer tab shelf: from past the case end outward, y range
+TAB_HOLE_X = (
+    SX - P.HLS_HOLE_X[0],
+    SX - P.HLS_HOLE_X[1],
+)  # outer / inner tab hole x (the case points inward)
+SCREW_TOP = -14.0
+SCREW_BOTTOM = P.COUPLER_Z[0] + 2.7  # inside the coupler
 
 
-def deck_bundle_opening():
-    """Hull of every sheath where it crosses the deck (pose grid), + tube radius + 1 mm."""
-    z0, z1 = P.TOP_DECK_Z
-    pts = []
-    for f, d in K.grid(7, 5):
-        t = K.bundle_tubes(f, d).reshape(-1, 3)
-        pts += t[(t[:, 2] > z0 - 2) & (t[:, 2] < z1 + 2)][:, :2].tolist()
-    return hull_prism(pts, z0 - 0.1, z1 + 0.1, P.TUBE_OD / 2 + 1.0)
+def carriage_bottom(ball_z: float) -> float:
+    return ball_z - (CAR["h"] - CAR["plate_t"] / 2)
 
 
-def deck_strand_slots():
-    """One slot per strand leg: the hull of where it crosses the deck over the range, + 1.2 mm."""
-    z0, z1 = P.TOP_DECK_Z
-    out = []
-    for c in K.CORNERS:
-        for leg in (0, 1):
-            pts = [K.strand_xy_at(c, f, d, z, leg) for f, d in K.grid(9, 7) for z in (z0, z1)]
-            out.append(hull_prism(pts, z0 - 0.1, z1 + 0.1, P.WRIST_STRAND_D / 2 + 1.0))
-    return out
-
-
-def obox(cxy, u, a0, a1, b, z0, z1):
-    """Box aligned to the horizontal unit vector u: from a0 to a1 along u, +-b across, z0..z1, about cxy."""
-    u3 = np.array([u[0], u[1], 0.0])
-    n3 = np.array([-u[1], u[0], 0.0])
-    return frame_to(box(a0, a1, -b, b, z0, z1), (cxy[0], cxy[1], 0.0), u3, n3, (0.0, 0.0, 1.0))
-
-
-def crossing_rail(c):
-    """Corner c's crossing (forearm frame): the rail (a bar along the track, RAIL_HALF across, comb top .. RAIL_TOP) and its
-    cuts: two idler pockets open at the top, their M3 axle holes across the rail, the track slot (open at the top,
-    the strand is laid in), the strand hole through the shoulder under idler 2 and the sheath bore from below."""
-    x = K.crossing(c)
-    u, n = x["u"], np.array([-x["u"][1], x["u"][0]])
-    D, B = P.IDLER[1], P.IDLER[2]
-    ca, cl = P.POCKET_CLEAR[1], P.POCKET_CLEAR[0] / 2
-    L = x["length"]
-    rail = obox(x["s"], u, -P.RAIL_END, L + P.RAIL_END, P.RAIL_HALF, P.Z_COMB - 0.01, P.RAIL_TOP)
-    cuts = []
-    for key, zc in (("i1", P.Z_IDLER1), ("i2", P.Z_IDLER2)):
-        p = x[key]
-        ztop = max(P.RAIL_TOP + 0.1, zc + D / 2 + P.POCKET_CLEAR[0])  # past the bearing's top (a rail at the wall)
-        cuts.append(obox(p, u, -D / 2 - ca, D / 2 + ca, B / 2 + cl, zc - D / 2 - P.POCKET_CLEAR[0], ztop))
-        w = P.RAIL_HALF + 0.1
-        cuts.append(cyl((*(p - n * w), zc), (*(p + n * w), zc), 2.5 / 2))  # M3 set screw, thread-formed
-        q, a, L = K.idler_access(c, key)  # access hole along the axle to the outside (screw in, key)
-        cuts.append(cyl((*(q[:2] + a * P.RAIL_HALF), zc), (*(q[:2] + a * (L + 0.5)), zc), P.ACCESS_HOLE / 2))
-    cuts.append(obox(x["s"], u, 0.0, L, P.TRACK_SLOT[0] / 2, P.Z_TRACK - P.TRACK_SLOT[1] / 2, P.RAIL_TOP + 0.1))
-    e = x["e"]
-    zs = P.SHEATH_SHOULDER_Z
-    cuts.append(cyl_z(zs - 1.6, zs + 0.1, e[0], e[1], P.STOP_HOLE / 2))
-    cuts.append(cyl_z(P.FRAME_Z_BOTTOM - 0.1, zs - 1.5, e[0], e[1], P.SHEATH_BORE_W / 2))
-    return rail, cuts
-
-
-def dead_adjuster(c):
-    """Corner c's dead-end anchor (forearm frame): a block from the drop point out to the y wall with an open-top
-    strand slot (bell at the drop point), the 2 mm pin hole across it (through the side wall, or from the box's
-    middle for DEAD_PIN_INWARD corners), a solid bridge with the 0.9 strand hole and the open-top knot pit behind
-    it. Returns (block, cuts)."""
-    g = K.dead_layout(c)
-    d, xw, yw, ry, rz, zc, xk, y0, yb, yp = (g[k] for k in ("d", "xw", "yw", "ry", "rz", "zc", "xk", "y0", "yb", "yp"))
-    sx, sy = c
-    rd = P.DEAD_ROD[0]
-    blk = box(g["x_in"], sx * (xw + 0.01), d[1] - sy * 2.5, yw + sy * 0.01, P.Z_COMB - 0.01, P.STOP_TOP_Z)
-    zt = P.STOP_TOP_Z
-    w = P.DEAD_SLOT_W / 2
-    cuts = [
-        box(d[0] - w, d[0] + w, d[1] - sy * w, y0, zc - 0.6, zt + 0.1),  # the drop and the run under the pin
-        box(min(d[0], xk) - w, max(d[0], xk) + w, ry, y0, zc - 0.6, zt + 0.1),  # the jog to the bridge hole
-        cyl_y(y0 - sy * 0.1, yb + sy * 0.1, xk, zc, P.DEAD_STRAND_HOLE / 2),  # through the bridge
-    ]
-    pw, _, pd = P.DEAD_PIT
-    cuts.append(box(xk - pw / 2, xk + pw / 2, yb, yp, zc - pd, zt + 0.1))  # knot pit, open at the top
-    bd, bh = P.STOP_BELL
-    cuts.append(cq.Solid.makeCone(P.STOP_HOLE / 2, bd / 2, bh, V(d[0], d[1], zt - bh + 0.001), V(0, 0, 1)))
-    # the bell's full width up to the rail top: the rail ends stand 2.5 above the deck beside the hole
-    cuts.append(cq.Solid.makeCylinder(bd / 2, P.RAIL_TOP + 0.2 - zt + 0.01, V(d[0], d[1], zt - 0.01), V(0, 0, 1)))
-    a0, a1 = dead_pin_span(c)
-    hole = (a0 - sx * 0.1, sx * (P.SHELL_HALF_X + 0.1)) if c not in P.DEAD_PIN_INWARD else (a0 - sx * 0.1, a1 + sx * 0.1)
-    cuts.append(cyl_x(*sorted(hole), ry, rz, rd / 2 - 0.05))
-    return blk, cuts
-
-
-def dead_pin_span(c) -> tuple[float, float]:
-    """x from .. to of corner c's 2 mm turning pin (DEAD_PIN_L long): flush 0.3 inside the side wall's outer face,
-    or for DEAD_PIN_INWARD corners 0.15 inside the block's inner face (pushed in from the box's middle)."""
-    g = K.dead_layout(c)
-    sx = c[0]
-    if tuple(c) in P.DEAD_PIN_INWARD:
-        a0 = g["x_in"] + sx * 0.15
-        return a0, a0 + sx * P.DEAD_PIN_L
-    a1 = sx * (P.SHELL_HALF_X - 0.3)
-    return a1 - sx * P.DEAD_PIN_L, a1
-
-
-def dead_knot(c):
-    """Corner c's stopper knot (display and checks): a 1.8 mm ball on the strand in the pit, against the bridge."""
-    g = K.dead_layout(c)
-    r = P.DEAD_KNOT[0] / 2
-    return cq.Solid.makeSphere(r, V(g["xk"], g["yb"] + c[1] * (r + 0.05), g["zc"]))
-
-
-def make_frame():
-    """Forearm top frame (the tray), one print (on its back face): comb plate as the bottom (interface to the bay),
-    back and side walls, the low front band, four corner posts (deck + front-cover inserts), the four crossings and
-    dead-end anchors. Open at the top (2026-12-13, owner: the deck is a separate plate, so every bearing pocket,
-    track and knot pit can be reached from above while the wrist tendons go in)."""
-    X, t = P.SHELL_HALF_X, P.SHELL_T
-    yf, yb = P.SHELL_Y
-    zb0, zb1 = P.FRAME_Z_BOTTOM, P.Z_COMB
-    zt0, zt1 = P.TOP_DECK_Z
+def make_module():
+    """Right actuator module, one print (on its outer face): the outer wall (the forearm's side surface), the back
+    wall and a front strip that guide the carriage, the bearing plate (MR128ZZ from the top) and the shelf for the
+    servo's outer tab. The servo's inner tab screws to the post on the bay's lane plate."""
+    X, t = P.SHELL_HALF_X, P.MODULE_WALL
+    xw = X - t
+    zt = P.MODULE_TOP_Z
     parts = [
-        box(-X, X, yf, yb, zb0, zb1),
-        box(-X, X, yb - t, yb, zb1 - 0.01, zt0),
-        box(-X, X, yf, yf + t, zb1 - 0.01, P.FRONT_BAND_TOP),
+        box(xw, X, -WALL_OUT_Y, WALL_OUT_Y, MODULE_BOTTOM, zt),
+        box(PLATE_X0 - 1.5, X, WALL_IN_Y, WALL_OUT_Y, PLATE_Z[0], zt),
+        box(FRONT_STRIP_X0, X, -WALL_OUT_Y, -WALL_IN_Y, PLATE_Z[0], FRONT_STRIP_TOP),  # low: the U-joint passes over it
+        box(PLATE_X0, X, -WALL_OUT_Y, WALL_OUT_Y, *PLATE_Z),
+        box(
+            SHELF[0],
+            xw + 0.01,
+            SHELF[1],
+            SHELF[2],
+            P.SERVO_TOP_Z + P.HLS_TAB_Z[0] - 4.0,
+            P.SERVO_TOP_Z + P.HLS_TAB_Z[0],
+        ),
+        box(
+            SHELF[0],
+            xw + 0.01,
+            -WALL_OUT_Y,
+            WALL_OUT_Y,
+            P.SERVO_TOP_Z + P.HLS_TAB_Z[0] - 4.0,
+            PLATE_Z[0] + 0.01,
+        ).cut(
+            box(
+                SHELF[0] - 2,
+                xw - 0.5,
+                -WALL_IN_Y,
+                WALL_IN_Y,
+                P.SERVO_TOP_Z + P.HLS_TAB_Z[0] + 0.01,
+                PLATE_Z[0] - 0.5,
+            )
+        ),  # fmt: skip
     ]
-    for s in (-1, 1):
-        parts.append(box(*sorted((s * (X - t), s * X)), yf, yb, zb1 - 0.01, zt0))
-        for y0, y1 in ((yf, yf + COVER_POST[1]), (yb - COVER_POST[1], yb)):  # corner posts: deck insert on top
-            parts.append(box(*sorted((s * (X - t - COVER_POST[0]), s * (X - t + 0.01))), y0, y1,
-                             P.FRONT_BAND_TOP - 0.01, zt0))  # fmt: skip
-    cuts = []
-    for x, z in cover_bolts():  # front cover: one M3 insert per front post, from the front
-        cuts.append(cyl_y(yf - 0.1, yf + P.INSERT_M3[1], x, z, P.INSERT_M3[0] / 2))
-    for x, y in deck_bolts():  # deck: an M3 insert down into each post's top
-        cuts.append(cyl_z(zt0 - P.INSERT_M3[1], zt0 + 0.1, x, y, P.INSERT_M3[0] / 2))
-    for c in K.CORNERS:
-        rail, cs = crossing_rail(c)
-        blk, cs2 = dead_adjuster(c)
-        parts += [rail, blk]
-        cuts += cs + cs2
-    f = fuse(*parts)
-    for c in K.bundle_cells():
-        f = f.cut(cyl_z(zb0 - 0.1, zb1 + 0.1, c[0], c[1], P.COMB_HOLE / 2))
-    for cu in cuts:
-        f = f.cut(cu)
-    for bx, by in P.INTERFACE_BOLTS:
-        f = f.cut(cyl_z(zb0 - 0.1, zb0 + P.INSERT_M3[1], bx, by, P.INSERT_M3[0] / 2))
-    return f.clean()
+    for y in (-1, 1):  # feet for the 2 screws down into the lane plate
+        parts.append(
+            box(
+                SHELF[0],
+                xw + 0.01,
+                *sorted((y * 8.0, y * WALL_OUT_Y)),
+                MODULE_BOTTOM,
+                MODULE_BOTTOM + 5.0,
+            )
+        )
+    m = fuse(*parts)
+    m = m.cut(cyl_z(P.BEARING_Z[0], P.BEARING_Z[1] + 0.1, SX, SY, (P.MR128[1] + P.PRESS) / 2))
+    m = m.cut(cyl_z(PLATE_Z[0] - 0.1, P.BEARING_Z[0] + 0.1, SX, SY, 4.7))
+    for y in (-P.HLS_TAB_HOLE_Y, P.HLS_TAB_HOLE_Y):  # outer tab: 2 x M2 self-tapping (1.6 pilot)
+        m = m.cut(cyl_z(P.SERVO_TOP_Z + P.HLS_TAB_Z[0] - 4.1, P.SERVO_TOP_Z + P.HLS_TAB_Z[0] + 0.1, TAB_HOLE_X[0], y, 0.8))
+    m = m.cut(
+        cyl_z(MODULE_BOTTOM - 0.1, MODULE_BOTTOM + 5.1, *MODULE_SCREWS_FOOT[0], P.M3_CLEAR / 2)
+    )
+    m = m.cut(
+        cyl_z(MODULE_BOTTOM - 0.1, MODULE_BOTTOM + 5.1, *MODULE_SCREWS_FOOT[1], P.M3_CLEAR / 2)
+    )
+    for x, z in MODULE_SCREWS_BACK:
+        m = m.cut(cyl_y(WALL_IN_Y - 0.1, WALL_OUT_Y + 0.1, x, z, P.M3_CLEAR / 2))
+    return m.clean()
 
 
-def make_deck():
-    """The top deck, a separate plate (printed flat): bundle opening, one slot per strand leg, the dev lugs' 4 M3
-    bolts (from below, into the lugs' inserts) and 4 countersunk M3 screws down into the corner posts. It rests on
-    the walls and posts; the strands press the cardan onto it, so the screws only hold it in place."""
-    X = P.SHELL_HALF_X
-    yf, yb = P.SHELL_Y
-    zt0, zt1 = P.TOP_DECK_Z
-    f = box(-X, X, yf, yb, zt0, zt1).cut(deck_bundle_opening())
-    for sl in deck_strand_slots():
-        f = f.cut(sl)
-    for side in (-1, 1):
-        for x in (-LUG_BOLT_X, LUG_BOLT_X):
-            f = f.cut(cyl_z(zt0 - 0.1, zt1 + 0.1, x, side * sum(P.FORE_LUG_Y) / 2, P.M3_CLEAR / 2))
-    hd = DECK_SCREW_HEAD
-    for x, y in deck_bolts():
-        f = f.cut(cyl_z(zt0 - 0.1, zt1 + 0.1, x, y, P.M3_CLEAR / 2))
-        f = f.cut(cq.Solid.makeCone(P.M3_CLEAR / 2, hd / 2 + 0.2, (hd - P.M3_CLEAR) / 2 + 0.2,
-                                    V(x, y, zt1 - (hd - P.M3_CLEAR) / 2 - 0.2 + 0.001), V(0, 0, 1)))  # fmt: skip
-    return f.clean()
+def make_carriage():
+    """Carriage (built at z = 0 = its bottom): a plate under the nut's flange (2 M3 down into inserts... the flange's
+    holes), a sleeve round the nut body, and an M3 insert in the plate's front face for the ball stud."""
+    h, pt = CAR["h"], CAR["plate_t"]
+    c = fuse(
+        box(SX - CAR["half_x"], SX + CAR["half_x"], -CAR["half_y"], CAR["half_y"], h - pt, h),
+        cyl_z(0.0, h - pt + 0.01, SX, SY, CAR["body_r"]),
+    )
+    c = c.cut(cyl_z(-0.1, h + 0.1, SX, SY, (P.NUT["body_d"] + 0.2) / 2))
+    for a in (45.0, 225.0):  # 2 of the flange's 4 holes: M3 inserts
+        x, y = (
+            SX + P.NUT["pcd"] / 2 * math.cos(math.radians(a)),
+            SY + P.NUT["pcd"] / 2 * math.sin(math.radians(a)),
+        )
+        c = c.cut(cyl_z(h - P.INSERT_M3[1], h + 0.1, x, y, P.INSERT_M3[0] / 2))
+    zb = h - pt / 2
+    c = c.cut(
+        cyl_y(-CAR["half_y"] - 0.1, -CAR["half_y"] + P.INSERT_M3[1], SX, zb, P.INSERT_M3[0] / 2)
+    )
+    return c.clean()
 
 
-def deck_keepouts(palm_parts, step: float = 4.0, margin: float = 1.0):
-    """The palm-side parts posed over the range wherever they dip near the top deck; the frame is cut by each copy
-    and by it moved down by the margin."""
-    zt = P.TOP_DECK_Z[1]
+def make_coupler():
+    """Coupler on the servo horn: 4 M2 screws in the horn stand up as pins in slip holes (torque only, no axial
+    load into the servo), the screw clamped by 2 M3 set screws, a boss up to the MR128ZZ's inner race."""
+    z0, z1 = P.COUPLER_Z
+    zd = z1 - 2.6  # the disc stays under the bearing plate's shoulder (0.6 gap); a boss reaches the inner race
+    c = fuse(cyl_z(z0, zd, SX, SY, 7.5), cyl_z(zd - 0.01, P.BEARING_Z[0], SX, SY, 4.4))
+    c = c.cut(cyl_z(SCREW_BOTTOM - 0.3, P.BEARING_Z[0] + 0.1, SX, SY, (P.SCREW["d"] + 0.1) / 2))
+    c = c.cut(cyl_z(z0 - 0.1, z0 + 2.6, SX, SY, 3.8))  # the horn's hub
+    for k in range(4):
+        a = math.radians(22.5 + 90 * k)
+        c = c.cut(cyl_z(z0 - 0.1, z0 + 3.0, SX + 6.0 * math.cos(a), SY + 6.0 * math.sin(a), 1.15))
+    zs = (z0 + 2.6 + zd) / 2
+    for a in (0.0, 90.0):
+        d = np.array([math.cos(math.radians(a)), math.sin(math.radians(a)), 0])
+        c = c.cut(cyl((SX, SY, zs) + d * 3.0, (SX, SY, zs) + d * 8.0, 1.25))
+    return c.clean()
+
+
+def make_collar():
+    z0, z1 = P.COLLAR_Z
+    c = fuse(cyl_z(z0, z1, SX, SY, 7.0), cyl_z(P.BEARING_Z[1], z0 + 0.01, SX, SY, 5.0))
+    c = c.cut(cyl_z(P.BEARING_Z[1] - 0.1, z1 + 0.1, SX, SY, (P.SCREW["d"] + 0.1) / 2))
+    c = c.cut(cyl((SX, SY, (z0 + z1) / 2), (SX + 8.0, SY, (z0 + z1) / 2), 1.25))
+    return c.clean()
+
+
+def servo_model():
+    """HLS3606M (right module), shaft up at (SX, SY), case pointing inward (-x): case, tabs, horn."""
+    zt = P.SERVO_TOP_Z
+    x0, x1 = SX - P.HLS_X1, SX - P.HLS_X0  # case x range (long end inward)
+    hw = P.HLS["W"] / 2
+    case = box(x0, x1, -hw, hw, zt - P.HLS["H"], zt)
+    tx0, tx1 = SX - P.HLS_TAB_X[1], SX - P.HLS_TAB_X[0]
+    tabs = box(tx0, tx1, -hw, hw, zt + P.HLS_TAB_Z[0], zt + P.HLS_TAB_Z[1])
+    horn = fuse(cyl_z(zt + P.HORN_Z0, zt + P.HORN_DISC_TOP, SX, SY, P.HORN["d"] / 2),
+                cyl_z(zt + P.HORN_Z0, zt + P.HORN_HUB_TOP, SX, SY, P.HORN["hub_d"] / 2))  # fmt: skip
+    return fuse(case, tabs), horn
+
+
+def drive_static():
+    """The parts that stay put (right side): servo, horn, coupler, MR128ZZ, collar, lead screw."""
+    sv, horn = servo_model()
+    b = P.MR128
+    brg = cyl_z(*P.BEARING_Z, SX, SY, b[1] / 2).cut(
+        cyl_z(P.BEARING_Z[0] - 1, P.BEARING_Z[1] + 1, SX, SY, b[0] / 2)
+    )
+    screw = cyl_z(SCREW_BOTTOM, SCREW_TOP, SX, SY, P.SCREW["d"] / 2)
+    return {"servo": sv, "horn": horn, "bearing_mr128": brg, "lead_screw": screw}
+
+
+def nut_model():
+    """Brass flange nut at z = 0 = carriage bottom: flange on top of the carriage plate, body down in the sleeve."""
+    h = CAR["h"]
+    n = fuse(cyl_z(h, h + P.NUT["flange_t"], SX, SY, P.NUT["flange_d"] / 2),
+             cyl_z(h + P.NUT["flange_t"] - P.NUT["l"], h + 0.01, SX, SY, P.NUT["body_d"] / 2))  # fmt: skip
+    return n.cut(cyl_z(-5, h + 10, SX, SY, P.SCREW["d"] / 2))
+
+
+def ball_stud(ball_z: float):
+    """Ball (at the rod's ball centre) and its M3 stud into the carriage's front insert (right side)."""
+    b = np.array([SX, P.ROD_B_DY, ball_z])
+    ball = cq.Solid.makeSphere(P.BALL_LINK["ball_d"] / 2, V(*b))
+    stud = cyl(b, (SX, -CAR["half_y"] + 4.0, ball_z), 1.5)
+    return fuse(ball, stud)
+def keepouts(shape, step: float = 4.0, margin: float = 1.0, zmax: float = -5.0):
+    """A palm-side shape posed over the hard-stop rectangle wherever it dips below zmax; each copy and the copy
+    moved down by the margin (a forearm-side part is cut by them)."""
     fl = np.unique(np.r_[np.arange(P.FLEX_STOP[0], P.FLEX_STOP[1], step), P.FLEX_STOP[1]])
     dv = np.unique(np.r_[np.arange(P.DEV_STOP[0], P.DEV_STOP[1], step), P.DEV_STOP[1]])
     out = []
     for f in fl:
         for d in dv:
-            g = palm_pose(palm_parts, f, d)
-            if g.BoundingBox().zmin < zt + margin:
+            g = palm_pose(shape, f, d)
+            if g.BoundingBox().zmin < zmax:
                 out += [g, g.translate(V(0, 0, -margin))]
     return out
 
 
-COVER_POST = (6.0, 7.0)  # corner posts inside the 4 corners (x, y from the outer face), from the front band's top to the deck
-DECK_SCREW_HEAD = 6.0  # M3 countersunk head (90 deg), sunk flush into the deck
-
-
-def cover_bolts():
-    """(x, z) of the front cover's 2 M3 screws: into heat-set inserts in the two front corner posts, low enough to
-    pass under the deck screws' inserts."""
-    xp = P.SHELL_HALF_X - P.SHELL_T - COVER_POST[0] / 2
-    return [(s * xp, P.FRONT_BAND_TOP + 3.0) for s in (-1, 1)]
-
-
-def deck_bolts():
-    """(x, y) of the deck's 4 countersunk M3 screws, down into inserts in the corner posts' tops."""
-    xp = P.SHELL_HALF_X - P.SHELL_T - COVER_POST[0] / 2
-    yf, yb = P.SHELL_Y
-    yp = COVER_POST[1] / 2  # post centre: 1.5 mm of post round the 4 mm insert
-    return [(s * xp, y) for s in (-1, 1) for y in (yf + yp, yb - yp)]
-
-
-def make_front_cover():
-    X = P.SHELL_HALF_X
-    yf = P.SHELL_Y[0]
-    c = box(-X, X, yf - P.SHELL_T, yf, P.FRONT_BAND_TOP, P.TOP_DECK_Z[1])
-    for x, z in cover_bolts():
-        c = c.cut(cyl_y(yf - P.SHELL_T - 0.1, yf + 0.1, x, z, P.M3_CLEAR / 2))
-    return c.clean()
-
-
-# =====================================================================================================
-# strands (for the checks and the assembly)
-# =====================================================================================================
-def corner_tag(c) -> str:
-    return f"{'R' if c[0] > 0 else 'L'}{'B' if c[1] > 0 else 'F'}"
-
-
-def strand_legs(flex: float, dev: float, trim_palm: float = 4.5, trim_stop: float = 0.5):
-    """name -> thin cylinder for each of the 8 legs, posed; trimmed near the dowel (it runs in the fork gap there)
-    and just above the stop."""
-    rp = K.r_palm(flex, dev)
-    out = {}
-    for c in K.CORNERS:
-        tag = corner_tag(c)
-        for leg, (p, s) in zip(("live", "dead"), K.legs(c)):
-            a = rp @ p
-            u = (s - a) / np.linalg.norm(s - a)
-            a1 = a + u * trim_palm
-            s1 = s - u * (trim_stop / max(1e-6, -u[2]))
-            out[f"strand_{tag}_{leg}"] = cyl(a1, s1, P.WRIST_STRAND_D / 2)
-    return out
+def mirror_side(shape, s: int):
+    return shape if s > 0 else mirror_x(shape)
 
 
 # =====================================================================================================
@@ -649,7 +783,9 @@ class Builder:
         self.flange = make_flange().cut(self.ring_sweep_palm).clean()
         self.clamp = {k: v.cut(self.ring_sweep_palm) for k, v in make_clamp_plates().items()}
         self.lugs = {sd: make_lug(sd).cut(self.ring_sweep_fore) for sd in (1, -1)}
-        if self.palm is not None:  # notch the dev lug tops where the palm heel passes at the flex stops
+        if (
+            self.palm is not None
+        ):  # notch the dev lug tops where the palm heel passes at the flex stops
             clip = self.palm.intersect(box(-16, 16, -32, 32, -12, 30))
             for sd in (1, -1):
                 for f in np.arange(44.0, P.FLEX_STOP[1] + 2.01, 2.0):
@@ -657,24 +793,30 @@ class Builder:
                         g = palm_pose(clip, -sd * f, d)
                         self.lugs[sd] = self.lugs[sd].cut(g).cut(g.translate(V(0, 0, -0.5)))
         self.lugs = {sd: v.clean() for sd, v in self.lugs.items()}
-        self.frame = make_frame()
-        self.deck = make_deck()
-        swing = self.flange.intersect(
-            box(-40, 40, -40, 40, -40, 6.0)
-        )  # only the low part can reach the deck
-        for k in deck_keepouts(swing):
-            self.frame = self.frame.cut(k)
-            self.deck = self.deck.cut(k)
-        self.frame = self.frame.clean()
-        self.deck = max(self.deck.clean().Solids(), key=lambda x: x.Volume())  # drop hairline crumbs (< 0.1 mm3)
-        # the bundle opening and the palm keepouts leave between them
-        self.front = make_front_cover()
+        self.blocks = {s: make_block(s) for s in K.SIDES}
+        self.head = make_head()
+        self.top = make_forearm_top()
+        mod = make_module()
+        self.modules = {s: mirror_side(mod, s) for s in K.SIDES}
+        for k in keepouts(self.flange):  # the whole flange: with dev its top corners reach z -15 too
+            self.top = self.top.cut(k)
+            for s in K.SIDES:
+                self.modules[s] = self.modules[s].cut(k)
+        self.top = self.top.clean()
+        self.modules = {s: v.clean() for s, v in self.modules.items()}
+        car, cpl, col, nut = make_carriage(), make_coupler(), make_collar(), nut_model()
+        stat = drive_static()
+        self.carriage = {s: mirror_side(car, s) for s in K.SIDES}
+        self.nut = {s: mirror_side(nut, s) for s in K.SIDES}
+        self.coupler = {s: mirror_side(cpl, s) for s in K.SIDES}
+        self.collar = {s: mirror_side(col, s) for s in K.SIDES}
+        self.static = {s: {k: mirror_side(v, s) for k, v in stat.items()} for s in K.SIDES}
         self.stop_pins = ring_stop_pins()
         print(f"  parts built in {time.time() - t0:.0f} s")
 
     def pose(self, flex: float, dev: float, solids: str = "check"):
-        """Dict name -> shape in the forearm frame. solids='check': parts (+ strands inside the working envelope);
-        'all': + bought parts."""
+        """Dict name -> shape in the forearm frame. solids='check': the printed parts and the moving drive parts;
+        'all': + every bought part."""
         out = {"wrist_ring": ring_pose(self.ring, dev)}
         for k, v in self.stop_pins.items():
             out[k] = ring_pose(v, dev)
@@ -682,18 +824,32 @@ class Builder:
         out["clamp_stack"] = palm_pose(fuse(*self.clamp.values()), flex, dev)
         out["dev_lug_B"] = self.lugs[1]
         out["dev_lug_F"] = self.lugs[-1]
-        out["forearm_frame"] = self.frame
-        out["forearm_deck"] = self.deck
-        out["front_cover"] = self.front
-        if K.in_envelope(flex, dev):
-            out.update(strand_legs(flex, dev))
+        out["forearm_top"] = self.top
+        for s in K.SIDES:
+            t = "R" if s > 0 else "L"
+            out[f"module_{t}"] = self.modules[s]
+            bz = K.ball_z(s, flex, dev)
+            dz = V(0, 0, carriage_bottom(bz))
+            out[f"carriage_{t}"] = self.carriage[s].translate(dz)
+            out[f"nut_{t}"] = self.nut[s].translate(dz)
+            out[f"ball_stud_{t}"] = mirror_side(ball_stud(bz), s)
+            rp = rod_parts(s, flex, dev, self.blocks[s], self.head)
+            out[f"u_block_{t}"] = rp["block"]
+            out[f"rod_{t}"] = rp["rod"]
+            out[f"u_pin2_{t}"] = rp["pin2"]
+            out[f"u_pin1_{t}"] = rp["pin1"]
+            out[f"coupler_{t}"] = self.coupler[s]
+            out[f"collar_{t}"] = self.collar[s]
+            out[f"lead_screw_{t}"] = self.static[s]["lead_screw"]
+            out[f"servo_{t}"] = self.static[s]["servo"]
+            out[f"horn_{t}"] = self.static[s]["horn"]
+            out[f"bearing_mr128_{t}"] = self.static[s]["bearing_mr128"]
         if solids == "all":
             out.update(self.bought(flex, dev))
         return out
 
     def bought(self, flex, dev):
-        """Bought parts, posed: MR84ZZ in the lugs on M4 set screws in the ring, the tackle pulleys (MR84ZZ on M4
-        set screws), the crossing idlers (MR63ZZ on M3 set screws), the 2 mm aluminium dead-end pins."""
+        """The cardan's bought parts, posed: MR84ZZ in the lugs on M4 set screws in the ring."""
         out = {}
         b = P.BRG
         r4 = P.PIN_D / 2
@@ -705,33 +861,20 @@ class Builder:
         ox, oy = P.RING_OUT
         for s, n in ((1, "R"), (-1, "L")):
             x0, y0 = P.PALM_LUG_X[0], P.FORE_LUG_Y[0]
-            e = P.CARDAN_SCREW_L - P.LUG_GAP - b[2]  # set screw: this far into the ring, the rest across + in the bearing
-            out["axle_flex_" + n] = ring_pose(cyl_x(*sorted((s * (ox - e), s * (x0 + b[2]))), 0, 0, r4), dev)
-            out["bearing_flex_" + n] = palm_pose(race("x", *sorted((s * x0, s * (x0 + b[2]))), 0, 0, b[0], b[1]), flex, dev)
+            e = P.CARDAN_SCREW_L - P.LUG_GAP - b[2]
+            out["axle_flex_" + n] = ring_pose(
+                cyl_x(*sorted((s * (ox - e), s * (x0 + b[2]))), 0, 0, r4), dev
+            )
+            out["bearing_flex_" + n] = palm_pose(
+                race("x", *sorted((s * x0, s * (x0 + b[2]))), 0, 0, b[0], b[1]), flex, dev
+            )
             tag = "B" if s > 0 else "F"
-            out["axle_dev_" + tag] = ring_pose(cyl_y(*sorted((s * (oy - e), s * (y0 + b[2]))), 0, 0, r4), dev)
-            out["bearing_dev_" + tag] = race("y", *sorted((s * y0, s * (y0 + b[2]))), 0, 0, b[0], b[1])
-            for sy in (-1, 1):
-                t = f"{n}{'B' if sy > 0 else 'F'}"
-                xa, ya, za = s * P.ANCHOR_X, sy * P.ANCHOR_Y, P.ANCHOR_Z
-                out["pulley_" + t] = palm_pose(race("x", xa - b[2] / 2, xa + b[2] / 2, ya, za, b[0], b[1]), flex, dev)
-                xo = s * P.PALM_LUG_OUT_X
-                out["pulley_axle_" + t] = palm_pose(cyl_x(*sorted((xo, xo - s * P.ANCHOR_SCREW_L)), ya, za, r4), flex, dev)
-        for c in K.CORNERS:
-            t = corner_tag(c)
-            x = K.crossing(c)
-            u, nn = x["u"], np.array([-x["u"][1], x["u"][0]])
-            for key, zc in (("i1", P.Z_IDLER1), ("i2", P.Z_IDLER2)):
-                q = x[key]
-                hb = P.IDLER[2] / 2
-                ring_ = cyl((*(q - nn * hb), zc), (*(q + nn * hb), zc), P.IDLER[1] / 2).cut(
-                    cyl((*(q - nn * 2), zc), (*(q + nn * 2), zc), P.IDLER[0] / 2))
-                out[f"idler_{key}_{t}"] = ring_
-                hs = P.IDLER_SCREW_L / 2
-                out[f"idler_axle_{key}_{t}"] = cyl((*(q - nn * hs), zc), (*(q + nn * hs), zc), P.IDLER[0] / 2)
-            g = K.dead_layout(c)
-            out[f"dead_pin_{t}"] = cyl_x(*sorted(dead_pin_span(c)), g["ry"], g["rz"], P.DEAD_ROD[0] / 2)
-            out[f"dead_knot_{t}"] = dead_knot(c)
+            out["axle_dev_" + tag] = ring_pose(
+                cyl_y(*sorted((s * (oy - e), s * (y0 + b[2]))), 0, 0, r4), dev
+            )
+            out["bearing_dev_" + tag] = race(
+                "y", *sorted((s * y0, s * (y0 + b[2]))), 0, 0, b[0], b[1]
+            )
         return out
 
 
@@ -772,22 +915,28 @@ def overlap(a, b) -> float:
 
 
 GROUPS = {  # rigid bodies; pairs inside one body are not checked
-    "palm": ["palm_flange", "clamp_stack", "palm_chassis"],
-    "ring": [
-        "wrist_ring",
-        "stop_pin_flex_R",
-        "stop_pin_flex_L",
-        "stop_pin_dev_B",
-        "stop_pin_dev_F",
-    ],
-    "fore": ["dev_lug_B", "dev_lug_F", "forearm_frame", "forearm_deck", "front_cover"],
+    "palm": ["palm_flange", "clamp_stack", "palm_chassis", "u_pin1_R", "u_pin1_L"],
+    "ring": ["wrist_ring", "stop_pin_flex_R", "stop_pin_flex_L", "stop_pin_dev_B", "stop_pin_dev_F"],
+    "fore": ["dev_lug_B", "dev_lug_F", "forearm_top", "module_R", "module_L", "bearing_mr128_R", "bearing_mr128_L"],
 }
-STRAND_TOL = 0.002  # mm3: a strand is 0.4 mm thick, so any real overlap counts
+for _t in ("R", "L"):
+    GROUPS["rod_" + _t] = ["rod_" + _t, "u_pin2_" + _t]  # pin 2 is pressed into the rod head
+    GROUPS["carriage_" + _t] = ["carriage_" + _t, "nut_" + _t, "ball_stud_" + _t]
+    GROUPS["screw_" + _t] = ["coupler_" + _t, "collar_" + _t, "lead_screw_" + _t, "horn_" + _t]  # turns as one
+# the parts that sit on each other by design (zero-gap contacts are fine, but a boolean can report a sliver)
+TOUCH = {
+    frozenset(p)
+    for t in ("R", "L")
+    for p in (
+        ("servo_" + t, "horn_" + t),
+        ("servo_" + t, "fore"),  # the outer tab on the module's shelf
+        ("fore", "screw_" + t),  # the MR128ZZ (pressed into the module) on the screw
+        ("carriage_" + t, "screw_" + t),
+    )
+}
 
 
 def body_of(name):
-    if name.startswith("strand_"):
-        return name
     for g, names in GROUPS.items():
         if name in names:
             return g
@@ -799,9 +948,10 @@ def interference(parts: dict, threshold: float = 0.05):
     hits = []
     for i, a in enumerate(names):
         for b in names[i + 1 :]:
-            if body_of(a) == body_of(b) or (a.startswith("strand_") and b.startswith("strand_")):
+            ga, gb = body_of(a), body_of(b)
+            if ga == gb:
                 continue
-            th = STRAND_TOL if "strand_" in a + b else threshold
+            th = 0.5 if frozenset((ga, gb)) in TOUCH else threshold
             v = overlap(parts[a], parts[b])
             if v > th or math.isnan(v):
                 hits.append((a, b, round(v, 3), where(parts[a], parts[b])))
@@ -826,13 +976,11 @@ def load_palm():
 
 
 def check_poses(bld: Builder, palm, quick: bool):
-    """The rectangle grid up to the hard stops (+ the envelope's four corners); strands only inside the envelope."""
+    """The rectangle grid up to the hard stops: the rods work over the whole rectangle (no envelope needed)."""
     fl = [P.FLEX_STOP[0], 0.0, P.FLEX_STOP[1]] if quick else list(P.POSE_GRID_FLEX)
     dv = [P.DEV_STOP[0], P.DEV_STOP[1]] if quick else list(P.POSE_GRID_DEV)
-    k = 2.0 ** (-1.0 / P.ENVELOPE_P)
-    poses = [(f, d) for f in fl for d in dv] + [(round(k * f, 1), round(k * d, 1)) for f in P.FLEX_STOP for d in P.DEV_STOP]
     res = {}
-    for f, d in poses:
+    for f, d in [(f, d) for f in fl for d in dv]:
         parts = bld.pose(f, d)
         if palm is not None:
             parts["palm_chassis"] = palm_pose(palm, f, d)
@@ -843,6 +991,44 @@ def check_poses(bld: Builder, palm, quick: bool):
             + ("clear" if not hits else "; ".join(f"{a} x {b} = {v} mm3 at {w}" for a, b, v, w in hits))
         )
     return res
+
+
+def fan_points() -> np.ndarray | None:
+    """The hand's sheath fan (lane plate z -130 up to the comb's underside) as points in the wrist frame, from the
+    forearm layout (bay frame x, y = wrist frame x, y; the fan ends at FRAME_Z_BOTTOM)."""
+    try:
+        sys.path.insert(0, str(HERE.parent / "forearm"))
+        import layout as LY  # noqa: PLC0415
+    except Exception as e:  # noqa: BLE001 -- reported, not fatal
+        print("  fan: forearm layout not readable:", e)
+        return None
+    rts = LY.fan_routes(LY.slots(), 0.0, n=81)
+    pts = np.vstack(list(rts.values()))
+    pts[:, 2] += P.FRAME_Z_BOTTOM - LY.FAN_H
+    return pts
+
+
+def check_fan(bld: Builder):
+    """Smallest gap (mm, to the tube surface) between the hand's sheath fan and the right drive's parts (the left
+    side is the mirror image)."""
+    pts = fan_points()
+    if pts is None:
+        return None
+    q0 = bld.pose(0.0, 0.0)
+    out = {}
+    for k in ("module_R", "servo_R", "horn_R", "coupler_R", "bearing_mr128_R", "collar_R", "carriage_R", "nut_R"):
+        s = q0[k]
+        bb = s.BoundingBox()
+        m = 10.0
+        near = pts[(pts[:, 0] > bb.xmin - m) & (pts[:, 0] < bb.xmax + m) & (pts[:, 1] > bb.ymin - m)
+                   & (pts[:, 1] < bb.ymax + m) & (pts[:, 2] > bb.zmin - m) & (pts[:, 2] < bb.zmax + m)]  # fmt: skip
+        if not len(near):
+            out[k] = None
+            continue
+        d = min(s.distance(cq.Vertex.makeVertex(*map(float, q))) for q in near)
+        out[k] = round(float(d) - P.TUBE_OD / 2, 2)
+    print("  fan gaps (mm, tube surface):", out)
+    return out
 
 
 def check_stops(bld: Builder):
@@ -876,30 +1062,6 @@ def check_stops(bld: Builder):
     return out
 
 
-def check_bought(bld: Builder):
-    """The forearm-side bought parts at q = 0 (idlers, axles, turning pins, the knots) against each other
-    and the frame. Axles and pins are pressed / thread-formed into the frame, so they count as the frame's body; each
-    idler is its own body (it must clear its pocket and every other part)."""
-    b = bld.bought(0.0, 0.0)
-    parts = {"forearm_frame": bld.frame, "forearm_deck": bld.deck, "front_cover": bld.front}
-    for k, v in b.items():
-        if k.startswith(("idler_", "dead_pin_", "dead_knot_")):
-            parts[k] = v
-    groups = {k: "fore" for k in parts if k.startswith(("idler_axle_", "dead_pin_", "forearm_", "front_cover"))}
-    names = list(parts)
-    hits = []
-    for i in range(len(names)):
-        for j in range(i + 1, len(names)):
-            a, bb = names[i], names[j]
-            if groups.get(a, a) == groups.get(bb, bb):
-                continue
-            v = overlap(parts[a], parts[bb])
-            if not v < 0.05:
-                hits.append((a, bb, round(v, 3)))
-    print("  bought parts at q = 0:", "clear" if not hits else hits)
-    return hits
-
-
 def sanity(bld: Builder):
     """The check must be able to fail: shift the ring 3 mm along +y into the back dev lug and expect an overlap
     (and the same pair at its real place must be clear)."""
@@ -918,16 +1080,34 @@ def sanity(bld: Builder):
 DENS = {"petg": 1.27, "pacf": 1.20}
 PRINTED = {
     "wrist_ring": ("PA-CF (or PETG)", "flat, z up: the pin bores run along the layers"),
-    "palm_flange": (
-        "PA-CF (or PETG)",
-        "upside down on the lug tops: the pin and dowel holes run along the layers",
-    ),
+    "palm_flange": ("PA-CF (or PETG)", "upside down on the lug tops: the pin holes run along the layers"),
     "dev_lug_B": ("PA-CF (or PETG)", "lying on its outer y face: pin hole vertical"),
     "dev_lug_F": ("PA-CF (or PETG)", "as dev_lug_B"),
-    "forearm_frame": ("PETG", "on its back face (y+ down): all walls vertical; open at the top (the deck is separate)"),
-    "forearm_deck": ("PA-CF (or PETG)", "flat, top face up (the countersinks print on top)"),
-    "front_cover": ("PETG", "flat"),
+    "forearm_top": ("PETG", "on its back face (y+ down): walls vertical"),
+    "module_R": ("PETG", "on its outer face (x+ down)"),
+    "module_L": ("PETG", "mirror of module_R"),
+    "carriage": ("PA-CF (or PETG)", "plate down (2 printed, the left one mirrored)"),
+    "coupler": ("PA-CF (or PETG)", "horn face down (2 printed)"),
+    "collar": ("PETG", "flat (2 printed)"),
+    "u_block_R": ("PA-CF (or PETG)", "on its side, pin 1 bore vertical"),
+    "u_block_L": ("PA-CF (or PETG)", "as u_block_R"),
+    "rod_head": ("PA-CF (or PETG)", "boss up (2 printed); tap M3 for the rod"),
 }
+
+
+def printed_parts(bld: Builder, q0: dict) -> dict:
+    out = {k: q0[k] for k in ("wrist_ring", "dev_lug_B", "dev_lug_F", "forearm_top", "module_R", "module_L")}
+    out["palm_flange"] = bld.flange
+    out["carriage"] = bld.carriage[1]
+    out["coupler"] = bld.coupler[1]
+    out["collar"] = bld.collar[1]
+    out["u_block_R"] = bld.blocks[1]
+    out["u_block_L"] = bld.blocks[-1]
+    out["rod_head"] = bld.head
+    for k, v in bld.clamp.items():
+        out[k] = v
+        PRINTED.setdefault(k, ("PETG", "flat on its back (grooves up)"))
+    return out
 
 
 def main():
@@ -939,14 +1119,10 @@ def main():
     print("building parts ...")
     bld = Builder()
     q0 = bld.pose(0.0, 0.0, "all")
-    printed = {k: q0[k] for k in PRINTED}
-    printed["palm_flange"] = bld.flange
-    for k, v in bld.clamp.items():
-        printed[k] = v
-        PRINTED.setdefault(k, ("PETG", "flat on its back (grooves up)"))
+    printed = printed_parts(bld, q0)
     valid, masses = {}, {}
     w = V(*P.W)
-    for old in OUT.glob("*.st*"):  # the old drive's parts (cranks, gears, swivels) must not linger
+    for old in OUT.glob("*.st*"):  # the old drives' parts must not linger
         if old.stem not in printed and old.stem != "wrist_assembly":
             old.unlink()
     for k, s in printed.items():
@@ -974,39 +1150,32 @@ def main():
     poses = check_poses(bld, palm, quick)
     stops = check_stops(bld)
     san = sanity(bld)
-    bought_hits = check_bought(bld)
-    allp = fuse(*[v for k, v in q0.items() if not k.startswith("strand_")])
-    bb = allp.BoundingBox()
+    fan = check_fan(bld)
+    bb = cq.Compound.makeCompound(list(q0.values())).BoundingBox()  # no boolean of ~40 parts (OCC crashed on it)
     summary = {
         "frame": "V1 world (mm); wrist centre W = " + str([round(v, 4) for v in P.W]),
         "kinematics": kin,
         "valid": valid,
         "mass_g_solid": masses,
-        "mass_g_printed_total": round(sum(masses.values()), 1),
-        "wrist_size_q0": {
-            "x": round(bb.xlen, 1),
-            "y": round(bb.ylen, 1),
-            "z": [round(bb.zmin, 1), round(bb.zmax, 1)],
-        },
+        "mass_g_printed_total": round(sum(masses.values()) + masses["carriage"] + masses["coupler"]
+                                      + masses["collar"] + masses["rod_head"], 1),  # fmt: skip
+        "wrist_size_q0": {"x": round(bb.xlen, 1), "y": round(bb.ylen, 1), "z": [round(bb.zmin, 1), round(bb.zmax, 1)]},
         "forearm_top": {
             "width": 2 * P.SHELL_HALF_X,
-            "depth": P.SHELL_Y[1] - P.SHELL_Y[0] + P.SHELL_T,  # incl. the front cover
+            "depth": P.SHELL_Y[1] - P.SHELL_Y[0],
             "z_range": [P.FRAME_Z_BOTTOM, P.FORE_LUG_TOP],
-            "top_deck_z": list(P.TOP_DECK_Z),
         },
         "interference": poses,
         "interference_clear": all(not v for v in poses.values()),
         "stops": stops,
         "sanity": san,
-        "bought_parts_q0": bought_hits,
+        "fan_gaps_mm": fan,
         "palm_chassis_checked": palm is not None,
         "print": {k: {"material": v[0], "orientation": v[1]} for k, v in PRINTED.items()},
         "seconds": round(time.time() - t0),
     }
     (OUT / "wrist_summary.json").write_text(
-        json.dumps(
-            summary, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o)
-        )
+        json.dumps(summary, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))
     )
     print(f"done in {time.time() - t0:.0f} s -> {OUT}")
 

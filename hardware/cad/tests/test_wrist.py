@@ -1,4 +1,4 @@
-"""Wrist (cable drive) and sheath-bundle rules (numpy only; the CAD checks live in hardware/cad/wrist/wrist.py)."""
+"""Wrist (lead-screw rod drive) and sheath-bundle rules (numpy only; the CAD checks live in hardware/cad/wrist/wrist.py)."""
 
 from __future__ import annotations
 
@@ -25,8 +25,12 @@ def _palm_params():
 
 
 @pytest.fixture(scope="module")
-def cable():
-    return K.cable_summary()  # 21 x 11 poses over the hard-stop range
+def drive():
+    return K.drive_summary()  # every pose of the hard-stop rectangle
+
+
+def _rect():
+    return K.grid(13, 7)
 
 
 def test_interface_matches_palm():
@@ -42,10 +46,9 @@ def test_interface_matches_palm():
 
 
 def test_palm_bolts_on_the_lug_tops():
-    # the 4 palm screws go into inserts in the flange's lug top plates (x 19.4 .. 27.4), clear of the anchor forks
-    for bx, by in P.FLANGE_BOLTS:
-        assert P.PALM_LUG_X[0] + 2.5 <= abs(bx) <= P.PALM_LUG_OUT_X - 2.5
-        assert abs(by) + P.INSERT_M3[0] / 2 + 1.0 <= P.ANCHOR_Y - P.FORK_BOSS_R
+    # the 4 palm screws go into inserts in the flange's lug top plates, outside the bearing seats
+    for bx, _ in P.FLANGE_BOLTS:
+        assert P.PALM_LUG_X[0] + 2.5 <= abs(bx) <= P.ROD_P[0]
 
 
 def test_servo_is_hls3606m_from_forearm_params():
@@ -71,90 +74,53 @@ def test_envelope():
                for f, d in K.envelope_grid())  # fmt: skip
 
 
-def test_torque_floor_to_the_stops(cable):
-    assert cable["flex_cont_Nm"] >= P.FULL_RANGE_FLOOR
-    assert cable["dev_cont_Nm"] >= P.FULL_RANGE_FLOOR
-    assert cable["jacobian_det_sign_changes"] == 0  # both motions stay controllable everywhere
+def test_torque_floor_to_the_stops():
+    c = K.full_range_capacity()
+    assert c["flex_cont_min_Nm"] >= P.FULL_RANGE_FLOOR
+    assert c["dev_cont_min_Nm"] >= P.FULL_RANGE_FLOOR
 
 
-def test_strand_and_dowel_loads(cable):
-    # the firmware torque limit keeps the 0.4 mm line at ~2x safety (knotted ~185 N); the dowel takes both legs
-    assert cable["strand_force_limit_N"] <= 95.0
-    assert cable["dowel_force_limit_N"] == pytest.approx(2 * cable["strand_force_limit_N"])
-    assert (
-        2 * cable["dowel_force_limit_N"] <= 2 * P.C0_BRG
-    )  # one corner's pull shared by two MR84 at most
+def test_both_motions_stay_controllable():
+    # the 2 x 2 map from (flex, dev) to the nut heights never folds over inside the hard stops
+    dets = [np.linalg.det(K.jacobian(f, d)) for f, d in _rect()]
+    assert max(dets) < 0 or min(dets) > 0
+    assert min(abs(x) for x in dets) >= 100.0  # mm^2/rad^2: far from singular
 
 
-def test_loop_length_only_slackens(cable):
-    # the antagonistic pair never stretches (no overload from the geometry), and the slack stays small
-    lo, hi = cable["loop_change_mm"]
-    assert hi <= 0.1  # 0.06 at worst: ~2 N more tension in a 0.4 mm UHMWPE loop (E ~100 GPa, ~0.4 m)
-    assert lo >= -2.0
+def test_ball_travel_fits_the_carriage_range(drive):
+    lo, hi = drive["ball_z_range"]
+    assert P.ROD_BALL_Z[0] - 0.01 <= lo and hi <= P.ROD_BALL_Z[1] + 0.01
+    assert drive["screw_turns"] <= 7.0  # homed straight in the middle: +-3.5 turns, inside the HLS window (+-7 turns)
 
 
-def test_servo_travel_and_speed(cable):
-    lo, hi = cable["spool_travel_deg"]
-    assert max(-lo, hi) <= P.SERVO_TRAVEL / 2  # inside the HLS multi-turn window
-    assert cable["flex_speed_min_deg_s"] >= 60.0
-    assert cable["dev_speed_min_deg_s"] >= 30.0
+def test_nut_and_bearing_loads(drive):
+    # at the torque limit the nut pushes ~150 N: the brass nut, the MR128ZZ (C0 ~ 0.6 kN, axial ~ 0.3 C0) and
+    # the M3 ball link (~ 1 kN) all take it with margin; the HLS sees torque only (the coupler pins slip axially)
+    assert drive["nut_force_peak_N"] <= 0.3 * 600.0
+    assert drive["nut_force_cont_N"] >= 50.0
 
 
-def test_strands_enter_the_stops_straight(cable):
-    assert cable["strand_tilt_at_stop_deg"] <= 13.0  # idler 1's pocket (1.2 mm extra each way along the track,
-    # 0.3 + 1.35 across it: 8.6 deg across over the 2.5 mm pocket depth = 0.4 mm) takes this
+def test_speed(drive):
+    w = K.work_capacity()
+    assert w["flex_deg_s"] >= 55.0
+    assert w["dev_deg_s"] >= 24.0
 
 
-def _seg_dist(a0, a1, b0, b1, n=60):
-    ta = np.linspace(0, 1, n)[:, None]
-    pa = a0 + ta * (a1 - a0)
-    pb = b0 + ta * (b1 - b0)
-    return float(np.linalg.norm(pa[:, None] - pb[None], axis=2).min())
+def test_u_joint_and_ball_angles(drive):
+    a = drive["u_joint_deg"]
+    assert -70.0 <= a["pin1"][0] and a["pin1"][1] <= 70.0  # the block turns on the screw shank: free
+    assert -45.0 <= a["pin2"][0] and a["pin2"][1] <= 45.0  # the head's cheeks clear the block (2.2 mm below pin 2)
+    assert a["ball"][1] <= P.BALL_MAX_DEG  # M3 ball link: +-25 deg
 
 
-def test_crossings():
-    # every live strand ends on its servo's side (both wrist servos on +x, beside the bundle funnel), the four tracks
-    # never come near each other, and the bare strands below the stops stay clear of the sheath bundle
-    xs = {tuple(c): K.crossing(c) for c in K.CORNERS}
-    h = K.funnel_half(P.FRAME_Z_BOTTOM) + P.FUNNEL_MARGIN
-    for x in xs.values():
-        assert x["e"][0] - P.SHEATH_BORE_W / 2 >= h
-        assert x["length"] >= 2 * P.IDLER_WRAP_R + 2.0  # room for both idlers
-    ks = list(xs)
-    for i in range(4):
-        for j in range(i + 1, 4):
-            a, b = xs[ks[i]], xs[ks[j]]
-            assert _seg_dist(a["s"], a["e"], b["s"], b["e"]) >= P.IDLER[2] + 1.0, (ks[i], ks[j])
-    # the rails (bars RAIL_HALF either side of the track) clear the bundle by 0.3 inside the working envelope, and
-    # still clear it (no touch) at the hard-stop rectangle's corners (reached only unpowered)
-    rect = K.grid(9, 5) + [(f, d) for f in P.FLEX_STOP for d in P.DEV_STOP]
-    for f, d, need in [(f, d, 0.3) for f, d in K.envelope_grid(9, 7)] + [(f, d, 0.0) for f, d in rect]:
-        t = K.bundle_tubes(f, d).reshape(-1, 3)
-        t = t[(t[:, 2] < P.RAIL_TOP + 0.5) & (t[:, 2] > P.Z_COMB)][:, :2]
-        for x in xs.values():
-            e = P.RAIL_END / x["length"]
-            pts = x["s"] + np.linspace(-e, 1 + e, 60)[:, None] * (x["e"] - x["s"])
-            gap = np.linalg.norm(t[:, None] - pts[None], axis=2).min() - P.TUBE_OD / 2 - P.RAIL_HALF
-            assert gap >= need, (f, d, gap)
+def test_rods_clear_the_bundle():
+    assert K.rod_bundle_gap() >= 3.0  # rod surface to sheath surface, every pose of the hard-stop rectangle
 
 
-def test_strands_clear_the_bundle_and_ring():
-    # inside the working envelope every leg stays clear of the sheath bundle (checked on the leg's whole length)
-    for f, d in K.envelope_grid(9, 5):
-        tubes = K.bundle_tubes(f, d).reshape(-1, 3)
-        for c in K.CORNERS:
-            for leg in (0, 1):
-                p, s = K.legs(c)[leg]
-                a = K.r_palm(f, d) @ p
-                for t in np.linspace(0.0, 1.0, 30):
-                    q = s + t * (a - s)
-                    gap = np.linalg.norm(tubes - q, axis=1).min() - P.TUBE_OD / 2 - P.WRIST_STRAND_D / 2
-                    assert gap >= 1.0, (c, leg, f, d, t, gap)
-
-
-def test_strands_clear_the_ring():
-    gap, where = K.ring_clearance(K.envelope_grid(17, 9))
-    assert gap >= 0.5, where
+def test_rod_length_is_one_value_for_both_sides():
+    # one rod length for both sides; straight wrist = both balls at the same height
+    assert K.ball_z(1, 0, 0) == pytest.approx(K.ball_z(-1, 0, 0), abs=1e-6)
+    assert P.ROD_BALL_Z[0] < K.ball_z(1, 0, 0) < P.ROD_BALL_Z[1]
 
 
 def test_bundle_bend_and_ring():
@@ -179,17 +145,3 @@ def test_rotation_order():
         1
     ] < 0  # flex + -> fingers toward the palm side (-Y)
     assert (K.r_palm(0, 20) @ np.array([0, 0, 1.0]))[0] > 0  # dev + -> toward the thumb (+X)
-
-
-def test_dead_anchors_hold_the_knot():
-    # fixed dead ends (tension at the servo's ratchet): bridge with the strand hole, open-top knot pit behind it
-    pw, pl, pd = P.DEAD_PIT
-    kd, kc = P.DEAD_KNOT
-    assert kd >= 2 * P.DEAD_STRAND_HOLE  # the knot can't be pulled into the hole
-    assert pw >= kd + kc and pl >= kd + kc and pd >= kd / 2 + kc  # the knot sits in the pit with clearance
-    assert P.DEAD_BRIDGE >= 1.8  # carries the knot at the torque limit
-    for c in K.CORNERS:
-        g = K.dead_layout(c)
-        assert abs(g["yp"]) <= abs(g["yw"]) - 0.8, c  # the pit stays inside the block (0.8 wall to the frame wall)
-        assert abs(g["xk"]) + pw / 2 <= g["xw"] - 0.8, c
-        assert c[0] * (g["xk"] - g["x_in"]) >= pw / 2 + 0.9, c  # and from its inner face

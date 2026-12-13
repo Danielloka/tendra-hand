@@ -7,13 +7,12 @@ is the wrist centre W (where the two cardan axes cross). Axes are the V1 world a
     +Z toward the fingers, -Y = palm side (flexion bends the fingers toward -Y), +X = thumb side.
 `wrist.py` adds W when it writes the STEP/STL files, so the outputs sit in the V1 world frame like the palm.
 
-Cable drive (owner, 2026-12-11)
--------------------------------
-The two wrist servos sit in the hand-servo bay (servos 17 and 18) with a spool each. Each servo drives one
-DIAGONAL cable pair: servo R pulls the front-right strand and lets out the back-left one, servo L the front-left
-and back-right. Both the same way = flexion, opposite = deviation, so both servos work on both motions (like the
-old 2-RSS crank drive, without gears, cranks or rods). The strands end on small forks on the palm's flex lugs and
-run in PTFE sheaths from stops in the forearm top down to the bay.
+Drive (owner, 2026-12-13: slim like 1X)
+---------------------------------------
+Two lead-screw actuators stand in the sides of the forearm right under the joint (an HLS3606M turning a T8 lead
+screw each, servos 17 and 18). Each nut pushes or pulls a rod up to a U-joint on the palm's front corner: both the
+same way = flexion, opposite = deviation. Section 6. (2026-12-11..13 the wrist had a 2:1 cable tackle; git tag
+wrist-tray-deck-v1.)
 
 Joints (owner, 2026-12-03)
 --------------------------
@@ -111,8 +110,6 @@ SERVO_NAME = "Feetech HLS3606M"
 SERVO_TRAVEL = (
     2 * 7 * 360.0
 )  # deg: the HLS multi-turn window is +-7 turns (spec); the counts are lost at power-off
-SERVO_TORQUE_LIMIT = 0.78  # fraction of stall set in the wrist servos (firmware): 92 N on the 0.4 mm line (safety
-# factor ~2), the same strand force as 0.55 on the old r 3.5 drum (2026-12-13: r 5 ratchet spool)
 if FA is not None:
     HLS = FA.HLS
     HORN = FA.HORN
@@ -126,12 +123,13 @@ if FA is not None:
     )  # servo frame (z)
     HLS_TAB_Z = FA.HLS_TAB_Z  # (-7.0, -5.5): tab underside / top in the servo frame
     HLS_X0, HLS_X1, HLS_TAB_X, HLS_HOLE_X = FA.HLS_X0, FA.HLS_X1, FA.HLS_TAB_X, FA.HLS_HOLE_X
+    HLS_TAB_HOLE_Y = FA.HLS["tab_hole_y"]  # the 2 holes per tab sit +-3.25 across the case width
 
 # Ball bearings (deep groove, ZZ): d x D x B, static load C0 (SKF/NSK tables)
 # Owner (2026-12-13): use only bearings the hand already uses: MR84ZZ (4 x 8 x 3, the owner has them) for the
-# cardan and the tackle pulleys, MR63ZZ (the thumb's cmc_rot idler) for the crossings. Axles are M4 / M3 screws,
+# cardan, MR128ZZ (the spools' tip bearing) at the lead screws' feet. Axles are M4 / M3 screws,
 # small pins 2 mm aluminium (the forearm's turning-rod stock); no dowels, no shims.
-BRG = (4.0, 8.0, 3.0)  # MR84ZZ d x D x B: 4 cardan bearings (in the ring) + 4 tackle pulleys
+BRG = (4.0, 8.0, 3.0)  # MR84ZZ d x D x B: the 4 cardan bearings (in the lugs)
 C0_BRG = 250.0  # N, static load (estimate for MR84ZZ; check the seller's sheet)
 BRG_RACE_R = 2.6  # inner-race land radius: printed spacers touch the inner race only, inside this
 # Axles are headless set screws (ISO 4026, thread-formed or in inserts), flush with the outer faces: nothing sticks
@@ -192,114 +190,70 @@ GUIDE_SOCKET = 3.0  # the 6 thumb steel guides end 3 mm deep in the clamp top (1
 GUIDE_BORE = 1.4
 
 # -----------------------------------------------------------------------------------------------------
-# 6. Cable drive (owner, 2026-12-11; 2:1 tackle chosen by the owner the same day). At each palm corner a polished
-#    pulley (an MR84ZZ on an M4 screw, along X; owner 2026-12-13, was a polished 3 mm dowel) sits in a fork on the
-#    palm flex lug. The strand comes up from the servo
-#    (LIVE leg: PTFE sheath, then bare over two bearings to its stop in the forearm top, section 6c), wraps half
-#    round the pulley and goes back down to a DEAD END beside the stop (a screw adjuster under it). So the pulley feels twice the strand tension
-#    (2:1, minus the bearing's friction) at half the speed. Both legs swing about the pulley with flexion and
-#    slide a little along its race with deviation (no flanges to ride on). Live-leg stop = the top of
-#    crossing idler 1 (section 6c).
-#    Loops: servo R = (+x,-y) & (-x,+y), servo L = (-x,-y) & (+x,+y) (first strand = the one that flexes the wrist
-#    when the servo pulls it).
+# 6. Drive: two lead-screw push rods (owner 2026-12-13: "slim like 1X"; replaces the 2:1 cable tackle, which needed
+#    a 41.5 mm box of pulleys, idlers and dead ends under the joint). Each wrist servo turns a T8 lead screw that
+#    stands upright in a side of the forearm right under the joint; the screw's nut rides in a printed carriage, and a
+#    rod goes from a ball link on the carriage's front up to a U-joint on the palm's front corner (palm side, -y).
+#    Both nuts up or down together = flexion, opposite = deviation. A lead screw is a gearbox in one part (lead 8 mm
+#    per turn: ~60 N of push from the HLS rated torque), so the joint needs no pulleys, gears or cranks.
+#    The servos lie in the gap between the front and back sheets of the tube fan (below z ~ -102 the fan has split),
+#    each case pointing inward, so the modules fit inside the forearm's section (owner 2026-12-13: "corners under the
+#    wrist"). Their old bay level (slots AW / BW) is gone.
 # -----------------------------------------------------------------------------------------------------
-FORK_SPACER = 0.3  # printed spacer on each cheek face, on the pulley's inner race only
-FORK_GAP = BRG[2] + 2 * FORK_SPACER  # 3.6: pulley + spacers. With deviation the strand leaves the pulley up to
-# ~32 deg sideways (palm frame) and touches the cheek edge (as at the thumb's MR63 idlers)
-FORK_FAN_DEG = 62.0  # the slot opens in a fan below the pulley (legs swing up to +-48 deg front/back, palm frame)
-FORK_FLARE_DEG = 42.0  # and the cheek faces flare sideways below the washers
-ANCHOR_X = 26.5  # the fork's middle (26.5 since the MR84 pulley, 2026-12-13: legs 8.4 apart): far enough out that no strand crosses the ring inside the envelope
-# (kinematics.ring_clearance; found with STOP_IN / DEAD_IN / ENVELOPE_P by a search, 2026-12-11)
-FORK_CHEEK_OUT = 2.4  # outer cheek: the headless M4 axle is flush with it
-PALM_LUG_OUT_X = ANCHOR_X + FORK_GAP / 2 + FORK_CHEEK_OUT  # 30.7: top plate and fork
-ANCHOR_Y = 15.0  # flex lever arm
-ANCHOR_Z = 0.0  # just above the wrist centre: the loop lengths change least (kinematics.cable_summary)
-ANCHOR_PIN_D = BRG[1]  # the pulley's outer diameter (the strand wraps it; line bend D/d = 20)
-ANCHOR_SCREW_L = 8.0  # M4 x 8 set screw, thread-formed into both cheeks (3.4 holes), flush with the outer cheek
-TACKLE_EFF = 0.96  # 180 deg over a ball bearing: the dead leg carries this share of the live leg's tension
-FORK_BOSS_R = 4.0  # round end of the fork arm around the pulley axle (the arm comes down from the lug top plate)
-FORK_SLOT_TOP = BRG[1] / 2 + 0.8  # 4.8: the gap is cut up to here (the strand wraps over the pulley top, z 4.2)
-STOP_IN = (4.5, 1.5)  # the live-leg stops sit this much closer to the middle (x, y) than the anchors
-DEAD_IN = (0.5, 8.5)  # the same for the dead ends
-STOP_TOP_Z = -50.0  # stop height (forearm frame): idler 1's contact point and the dead-end blocks' top face
-# (2026-12-13, owner: as short as possible: -70 -> -62 -> -50; live legs tilt <= 12 deg, 8.6 across the track)
-LEG_DY = (ANCHOR_PIN_D + 0.4) / 2  # 4.2: the two legs leave the pulley this far either side of its centre (y)
-# live leg on the inner side (|y| = ANCHOR_Y - LEG_DY), dead end on the outer side (except LIVE_OUTER, 6c)
-STOP_HOLE = 1.2  # strand holes (dead ends; under idler 2 into the sheath)
-STOP_BELL = (3.0, 1.0)  # mouth countersink on the dead-end holes (dia, depth): the strand tilts up to ~6 deg there
-SHEATH_BORE_W = 2.1  # wrist sheath bore (slide fit; the tube end sits on the shoulder under idler 2)
-WRIST_SPOOL_R = 5.0  # strand centre radius on the wrist servos' spools: the hand's ratchet spool (owner 2026-12-13:
-# tension at the servo, not in the wrist; was a plain r 3.5 drum: 30 % less continuous torque, same peak, faster)
-WRIST_STRAND_D = 0.40  # same 0.4 mm UHMWPE line as the hand
-LOOPS = {"R": ((1, -1), (-1, 1)), "L": ((-1, -1), (1, 1))}  # servo -> (pull-to-flex strand, its antagonist)
-SHEATH_MU = 0.15  # PTFE on UHMWPE (estimate), for the friction loss in the sheath bends
-SHEATH_WRAP_DEG = 70.0  # total bend of a wrist sheath on its way to the bay (estimate until the bay routes it)
+ROD_P = (31.5, -14.0, 0.0)  # palm frame: centre of the U-joint (pin 1, along palm X) at the right front corner
+# (x mirrored for the left rod), on a boss out of the palm lug's outer face. Searched 2026-12-13 with the lug as an
+# obstacle: with deviation the palm swings sideways over the ball, so the rod leans inward up to ~44 deg and passes
+# under the lug's bearing boss (R 9 round the flex axis) at full extension; x 31.5 keeps the rod head 1.0 mm clear
+# of it at every pose up to the hard stops (x 27 hit it by 3.5 mm). y 14 is the flex lever. The price: at the far
+# corners of the hard-stop rectangle the flex lever shrinks (continuous 0.36 N m there; everyday range unaffected).
+SCREW_XY = (25.5, 0.0)  # lead-screw axis (right module; x mirrored): the horn and the nut flange clear the fan tubes
+ROD_B_DY = -18.5  # ball centre y on the carriage front (the ball link's cup clears the module's front wall)
+ROD_BALL_Z = (-72.0, -20.0)  # ball centre z at the carriage's lowest / highest (module stack, 6b): the rod length is
+# chosen so that the balls' travel over the hard-stop rectangle (51.6 mm, both sides) sits in the middle of this
+ROD_D = 3.0  # M3 threaded rod (steel); the length between the U-joint and the ball is set by turning it in the head
+U_PIN1 = "M3 x 12 socket head screw: thread-formed ~7 mm into the spacer boss and the lug, its plain shank is the axle"
+U_PIN2_D = 2.0  # 2 mm aluminium pin (the hand's turning-rod stock) across the rod head and the block, cut to 9
+U_PIN2_DZ = 4.5  # pin 2 lies this far below pin 1 in the cross block (the two pins can't cross in one point); the
+# rod runs from pin 2 to the ball (kinematics models it exactly)
+U_BLOCK = {"x": (29.4, 33.9), "half_w": 2.5, "top": 3.5, "below_pin2": 2.5}  # printed cross block (palm frame x;
+# across pin 2 +-half_w; from `top` above pin 1 down to `below_pin2` under pin 2)
+U_HEAD = {"cheek_t": 1.6, "gap": 0.2, "half_x": 2.0, "boss_r": 2.75, "boss_l": 9.0}  # rod head: a clevis on pin 2
+U_EAR_R = 5.5  # boss round pin 1 on the palm lug's outer face (thread-formed M3, 5 mm deep)
+BALL_LINK = {"ball_d": 4.8, "cup_d": 7.5, "cup_l": 12.0, "stud": "M3", "spec": "M3 RC ball link (4.8 mm ball), stud M3 x 5"}
+BALL_MAX_DEG = 25.0  # usable cone of the ball link (typical RC part; the rod tilts <= 13 deg here)
+
+SCREW = {"d": 8.0, "lead": 8.0, "core_d": 6.5, "spec": "T8 lead screw, lead 8 mm (4-start, 2 mm pitch), stainless, cut to length"}
+NUT = {"body_d": 10.2, "flange_d": 22.0, "flange_t": 3.5, "l": 15.0, "pcd": 16.0, "hole_d": 3.5,
+       "spec": "T8 brass flange nut for lead 8 (body 10.2, flange 22 x 3.5, 4 x 3.5 holes on PCD 16)"}  # fmt: skip
+SCREW_ETA = 0.55  # lead-screw efficiency: brass on steel, greased, lead 8 (helix 20 deg, mu 0.15-0.2 gives 0.6-0.67),
+# minus the thrust bearing and collar: a conservative estimate. Not self-locking: the HLS gearbox holds the pose.
+MR128 = (8.0, 12.0, 3.5)  # thrust/radial bearing at the screw's foot: MR128ZZ, already in the hand (spool tip bearings)
+SERVO_TORQUE_LIMIT = 0.6  # fraction of stall set in the wrist servos (firmware): ~150 N on a rod, flex ~2.8 N m peak
+
+# 6b. Module stack (wrist frame z, right module; everything mirrors in x). The servo's shaft points up (+z), its case
+#     lies along x pointing inward (long end toward the middle) at y = 0, inside the fan's split.
+SERVO_TOP_Z = -102.0  # case top (output face): the fan's lowest tube above the case is at ~ -100.4
+COUPLER_Z = (SERVO_TOP_Z + 3.3, SERVO_TOP_Z + 12.0)  # on the horn disc top, up to the bearing
+BEARING_Z = (COUPLER_Z[1] + 0.3, COUPLER_Z[1] + 0.3 + MR128[2])  # MR128ZZ in the module's bearing plate
+COLLAR_Z = (BEARING_Z[1] + 0.2, BEARING_Z[1] + 3.2)  # printed collar with an M3 set screw (takes the push)
+CARRIAGE = {"h": 12.0, "plate_t": 4.0, "half_x": 11.0, "half_y": 11.8, "body_r": 7.6}
+# carriage: a plate under the nut flange (top) + a sleeve round the nut body below it; guided between the module's
+# front and back walls (+-0.2), the rod's ball stud screwed into the plate's front face
+MODULE_WALL = 2.4
+MODULE_TOP_Z = -13.0  # the channel ends here (the carriage's highest top, nut flange included, is ~ -15)
 
 # Torque targets (cloud-claude/2026-11-04-v1-wrist/02 section 3): 1 kg power grasp or 0.5 kg at the tips plus the
-# tube spring = 1.3 N m continuous, 2.5 N m peak, in the everyday range (WORK_RANGE). Continuous = the HLS rated
-# torque, peak = the firmware torque limit; sheath and tackle friction included. Toward the stops the strands'
-# lever shrinks (cos law), so over the full range only a floor is required (the numbers are in the README).
+# tube spring. Continuous = the HLS rated torque, peak = the firmware torque limit, screw efficiency included.
 WORK_RANGE = ((-30.0, 30.0), (-15.0, 10.0))  # (flex, dev) deg
-TARGET_FLEX_CONT, TARGET_FLEX_PEAK = 1.0, 2.5  # cont was 1.3: lowered 2026-12-13 when the owner chose the r 5
-# ratchet spool (tension at the servo) over the r 3.5 drum, accepting 30 % less continuous torque (1.04 everyday)
+TARGET_FLEX_CONT, TARGET_FLEX_PEAK = 1.0, 2.5
 TARGET_DEV_CONT, TARGET_DEV_PEAK = 1.0, 2.0
-FULL_RANGE_FLOOR = 0.6  # N m continuous, flex and dev, anywhere up to the hard stops
+FULL_RANGE_FLOOR = 0.35  # N m continuous, flex and dev, anywhere up to the hard stops (the flex lever shrinks at the
+# far corners, where the rod must clear the lug; ~1.4 N m peak there, still more than the hand needs to move)
 
-# 6b. Angle at power-up: no wrist angle sensors for now (owner, 2026-12-13; the MT6701 + magnet pair was removed).
-# The HLS keeps only its single-turn angle at power-off and a spool turns ~2 turns over the range, so the firmware
-# must home the wrist: start with it straight (q = 0, as for the hand) and set both servos' multi-turn count there.
+# 6c. Angle at power-up: no wrist angle sensors (owner, 2026-12-13). The HLS keeps only its single-turn angle at
+# power-off and a screw turns ~5 turns over the range, so the firmware homes the wrist straight (q = 0, as for the
+# hand) and sets both servos' multi-turn count there (the HLS multi-turn window is +-7 turns).
 
-# 6c. Crossing (owner, 2026-12-11). Each servo pulls two diagonally opposite corners, but both its strands leave
-#    the servo on one side of the arm, so every strand crosses to its servo's side below its stop, as bare line over
-#    two MR63ZZ bearings in the frame's plinth: idler 1 right under the stop turns it horizontal, a straight track
-#    runs beside the sheath bundle, idler 2 turns it down into its sheath. Both wrist servos sit on the bay's +x side
-#    (servo R in column A, servo L in column B, a new lowest level). With the 2:1 tackle either leg of a corner can be
-#    the live one (the loop length counts both), which keeps the two +x side tracks apart (x 22 and x 26).
-LIVE_OUTER = {(1, 1)}  # corners whose OUTER leg goes to the servo (the others: the inner leg)
-CROSS_EXIT = {  # corner -> (x, y) where its sheath leaves downward (servo R: first two, servo L: last two)
-    (-1, 1): (15.0, 20.0),  # back-left -> diagonal track along the back
-    (1, -1): (22.0, -0.5),  # front-right -> along x 22 (short: the axles reach the +x wall past the x 26 track)
-    (1, 1): (26.0, 2.2),  # back-right (outer leg) -> along x 26 (2026-12-13: shortened, was to y -5)
-    (-1, -1): (15.0, -20.0),  # front-left -> diagonal track along the front
-}
-IDLER = (3.0, 6.0, 2.5)  # MR63ZZ d x D x B, on an M3 x 6 set screw across the rail (flush both sides)
-IDLER_WRAP_R = IDLER[1] / 2 + WRIST_STRAND_D / 2  # 3.2
-#    Idler 1 IS the live stop: the strand meets it at (stop x, y, STOP_TOP_Z) on its far side, so the fixed point the
-#    loop maths uses stays put (a tilt in the track plane only rolls the contact, 2nd order in length). Its pocket is
-#    open at the top (drop the bearing in, screw the M3 axle in across the rail) and 2.4 mm longer than the bearing each
-#    way along the track, room for the strand's +-10 deg tilt.
-IDLER_EFF = 0.98  # per 90 deg wrap over a ball bearing
-IDLER_SCREW_L = 6.0  # M3 x 6 set screw, thread-formed into both rail walls (2.5 holes; the rail is 6.4 wide)
-# Assembly access (2026-12-13): each idler's axle hole continues as a 3.4 mm access hole along the axle to the
-# outside of the frame, on the side given here (+1 = +n, n = track direction turned +90 deg): the set screw goes in
-# and is driven home through it with a 1.5 mm key. The paths miss every other idler, track, strand hole and screw
-# (checked with shapely: 0.3..11.2 mm to the wall).
-IDLER_ACCESS = {(1, -1): -1, (-1, 1): 1, (-1, -1): -1, (1, 1): 1}
-ACCESS_HOLE = 3.4
-Z_IDLER1 = STOP_TOP_Z  # -70
-Z_TRACK = Z_IDLER1 - IDLER_WRAP_R  # -53.2: the strand leaves idler 1 at its bottom
-Z_IDLER2 = Z_TRACK - IDLER_WRAP_R  # -56.4: and goes over idler 2's top, then down into its sheath
-SHEATH_SHOULDER_Z = Z_IDLER2 - IDLER[1] / 2 - 0.6  # -80: the sheath end sits under this shoulder
-TRACK_SLOT = (1.6, 2.4)  # strand channel (width, height)
-RAIL_HALF = 3.2  # rail: a straight bar +-3.2 across the track (pocket 1.55 + 1.65 wall)
-RAIL_END = 3.0  # and 3 mm past the stop and the exit
-RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -47.5: wall over the pin holes
-POCKET_CLEAR = (0.6, 1.2)  # idler pocket clearance (across the track: per side 0.3; along it: per end)
-#    Dead ends (2026-12-13, owner: no tensioning in the wrist, the wrist servos carry the hand's ratchet spool):
-#    a fixed anchor. The dead leg drops into an open-top slot, turns 90 deg under a 2 mm aluminium pin (y-ward, away
-#    from the centre; pushed in across the slot after the strand is laid in, from outside the side wall, or for
-#    DEAD_PIN_INWARD corners from the box's open middle), goes through a 0.9 mm hole in a solid bridge and ends in a
-#    stopper knot in an open-top pit behind it (thread the end through the bridge, pull it up out of the pit, knot
-#    it, let the strand pull the knot down onto the bridge). The tension is set at the servo's ratchet.
-DEAD_ROD = (2.0, Z_IDLER1 - 3.0)  # rod diameter, centre z
-DEAD_STRAND_HOLE = 0.9  # through the bridge, along y
-DEAD_BRIDGE = 2.0  # bridge length (y) between the slot and the knot pit: carries the knot (up to ~92 N)
-DEAD_KNOT = (1.8, 0.4)  # triple-overhand stopper knot in 0.4 line (dia), clearance round it in the pit
-DEAD_PIT = (2.8, 3.0, 1.3)  # knot pit: x width, y length, depth below the strand (knot radius 0.9 + 0.4)
-DEAD_PIN_INWARD = {(1, 1)}  # its pin would pass the x 26 track's idler 1 on the way to the side wall
-DEAD_SLOT_W = 1.2  # open-top strand slot from the drop point to the bridge
-DEAD_PIN_L = 5.0  # 2 mm aluminium turning pin, cut to 5
-FRONT_BAND_TOP = STOP_TOP_Z + 6.0  # -44: the frame's own front wall runs up to here; the front cover starts above it
 
 # -----------------------------------------------------------------------------------------------------
 # 7. Sheath bundle across the wrist
@@ -313,24 +267,22 @@ TUBE_SLACK = 7.0  # cut each sheath at its q = 0 path + this (V2 rule)
 TUBE_EI = 368.0  # N mm^2, PTFE 1 x 2 (V1 wrist study 02 (d))
 
 # -----------------------------------------------------------------------------------------------------
-# 8. Forearm top (frame: top deck with the dev lugs, side walls, the strand stop blocks and the comb as its bottom
-#    plate; a front cover). The palm lugs with their forks swing down to z ~ -25 at the extreme poses, so the top
-#    deck sits below them (pockets are cut by their swept volume). The comb plate is the frame bottom and the
-#    interface to the hand-servo bay below. The hand-servo bay (../forearm/) reads FRAME_Z_BOTTOM, INTERFACE_T,
-#    INTERFACE_OPEN, INTERFACE_BOLTS, SHELL_Y, SHELL_HALF_X, WRIST_SHEATHS: keep them plain numbers (they must
-#    exist in the nested copy, see section 3).
+# 8. Forearm top (one print: the comb plate as its bottom, front and back walls up to two pads that carry the dev
+#    lugs; its sides are open for the two actuator modules, which close them). The hand-servo bay (../forearm/) reads
+#    FRAME_Z_BOTTOM, INTERFACE_T, INTERFACE_OPEN, INTERFACE_BOLTS, SHELL_Y, SHELL_HALF_X, SHELL_T, MODULE_CUT: keep
+#    them plain numbers (they must exist in the nested copy, see section 3).
 # -----------------------------------------------------------------------------------------------------
-TOP_DECK_Z = (-30.5, -26.5)
-SHELL_HALF_X = 29.5  # outer half width (the dead ends sit at x +-26)
-SHELL_Y = (-24.0, 24.0)  # frame front face (the front cover goes outside it) / back outer face
+TOP_DECK_Z = (-30.5, -26.5)  # the lug pads (the dev lugs' feet bolt on from below)
 SHELL_T = 2.4
-SHELL_TOP_Z = TOP_DECK_Z[1]
+SHELL_HALF_X = 39.4  # outer half width = the actuator modules' outer faces (the bay's side covers: 38.95)
+SHELL_Y = (-25.4, 24.0)  # front outer face (room for the rods' ball links in front of the modules) / back outer face
 FRAME_Z_BOTTOM = Z_COMB - COMB_T  # -68: the comb plate is the frame's bottom
 INTERFACE_T = COMB_T
 INTERFACE_OPEN = (12.5, 6.5, 2.0)  # the bay transition's top opening under the comb holes (half x, half y, r)
-WRIST_SHEATHS = list(CROSS_EXIT.values())  # (x, y) where the 4 wrist sheaths leave the frame bottom (section 6c)
-INTERFACE_BOLTS = [(sx * 23.0, sy * 20.0) for sx in (-1, 1) for sy in (-1, 1)]  # 4 x M3 inserts from below
+INTERFACE_BOLTS = [(sx * 9.5, sy * 19.5) for sx in (-1, 1) for sy in (-1, 1)]  # 4 x M3 inserts from below
+# The actuator module's footprint (right side; x mirrored), which the forearm top and the bay transition leave open:
+# (x0, x1, y0, y1, z0, z1) in the wrist frame. The module is 0.3 smaller each way.
+MODULE_CUT = (14.0, SHELL_HALF_X + 1.0, -15.0, 15.0, -131.0, -12.0)
 # Sheath fan below the comb: kept free down to the bay (half width at z, linear between the points)
 FUNNEL = ((Z_COMB - COMB_T, 12.5), (Z_COMB - 34.0, 16.0), (Z_COMB - 54.0, 27.0))  # (z, half width)
 FUNNEL_MARGIN = 1.0
-COVER_SCREW = "M3 x 8 ISO 7380 into M3 x 5.7 inserts"

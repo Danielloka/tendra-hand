@@ -1,4 +1,4 @@
-"""Hand-servo bay layout (numpy only): 16 hand + 2 wrist servos, one lane per strand, the shared fan to the wrist."""
+"""Hand-servo bay layout (numpy only): 16 hand servos, one lane per strand, the shared fan to the wrist."""
 
 import importlib
 import sys
@@ -25,37 +25,37 @@ def sl():
     return LY.slots()
 
 
-def test_eighteen_servos(sl):
-    assert len(sl) == 18
-    wrist = [s for s in sl if s["level"] < 0]
-    assert sorted(s["name"] for s in wrist) == ["AW", "BW"]
-    assert all(
-        s["side"] == "R" for s in wrist
-    )  # both wrist servos on +x, where their sheath exits are
+def test_sixteen_servos(sl):
+    # the wrist's 2 servos left the bay on 2026-12-13 (lead-screw modules under the joint, see ../wrist)
+    assert len(sl) == 16
+    assert all(s["level"] >= 0 for s in sl)
 
 
 def test_every_strand_has_a_lane(sl):
     ls = LY.lane_strands()
-    assert len(ls) == 36
-    assert len(set(ls.values())) == 36
-    names = {n for j in LY.JOINTS for n in LY.strand_names(j)} | set(P.WRIST_LANES.values())
+    assert len(ls) == 32
+    assert len(set(ls.values())) == 32
+    names = {n for j in LY.JOINTS for n in LY.strand_names(j)}
     assert set(ls.values()) == names
     xy = [tuple(np.round(v, 3)) for v in LY.lane_xy(sl).values()]
     assert len(set(xy)) == len(xy)  # no two lanes share a (x, y)
 
 
-def test_wrist_lanes_match_the_wrist_frame(sl):
-    t = LY.targets()
-    got = sorted(tuple(np.round(t[sn], 3)) for sn in P.WRIST_LANES.values())
-    assert got == sorted(tuple(np.round(xy, 3)) for xy in P.WP.WRIST_SHEATHS)
-    for (slot, _), sn in P.WRIST_LANES.items():  # servo R (column A) pulls (+x,-y) and (-x,+y)
-        c = P.WRIST_CORNER[sn]
-        assert (c[0] * c[1] < 0) == (slot == "AW")
-    for s in sl:
-        if s["level"] < 0:
-            for ln in s["lanes"].values():
-                assert abs(ln["z_strand"] - s["origin"][2]) == pytest.approx(P.WRIST_SPOOL_R)
-    assert P.WRIST_SPOOL_R == P.SPOOL_R  # the wrist servos carry the hand's ratchet spool (2026-12-13)
+def test_fan_leaves_room_for_the_wrist_servos(sl):
+    # the wrist servos lie across the forearm (shaft up, case pointing inward) in the fan's split gap, right above
+    # the lane plate: every hand sheath clears both cases and their tabs
+    wp = P.WP
+    pts = np.vstack(list(LY.fan_routes(sl, 0.0, n=161).values()))
+    pts[:, 2] += wp.FRAME_Z_BOTTOM - LY.FAN_H  # bay fan -> wrist frame (the fan ends under the comb)
+    sx = wp.SCREW_XY[0]
+    zt = wp.SERVO_TOP_Z
+    boxes = [(sx - P.HLS_X1, sx - P.HLS_X0, -P.HLS_HALF_W, P.HLS_HALF_W, zt - P.HLS["H"], zt),
+             (sx - P.HLS_TAB_X[1], sx - P.HLS_TAB_X[0], -P.HLS_HALF_W, P.HLS_HALF_W, zt + P.HLS_TAB_Z[0], zt + P.HLS_TAB_Z[1])]  # fmt: skip
+    q = np.c_[np.abs(pts[:, 0]), pts[:, 1:]]  # both sides at once (mirror images)
+    for b in boxes:
+        lo, hi = np.array(b[0::2]), np.array(b[1::2])
+        d = np.linalg.norm(np.maximum(np.maximum(lo - q, q - hi), 0), axis=1) - P.TUBE_OD / 2
+        assert d.min() >= 1.0, (b, d.min())
 
 
 def test_fan_has_no_crossings_and_gentle_bends(sl):

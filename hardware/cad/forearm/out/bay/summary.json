@@ -3,27 +3,27 @@
   "spine": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 17.0
+   "vol_cm3": 15.2
   },
   "frame_A": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 74.6
+   "vol_cm3": 58.0
   },
   "frame_B": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 74.6
+   "vol_cm3": 58.0
   },
   "plate_bottom": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 22.8
+   "vol_cm3": 21.2
   },
   "transition": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 53.7
+   "vol_cm3": 50.0
   },
   "transition_cover": {
    "valid": true,
@@ -33,28 +33,28 @@
   "cover_L": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 21.2
+   "vol_cm3": 18.0
   },
   "cover_R": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 22.1
+   "vol_cm3": 18.3
   }
  },
  "bay_frame": {
-  "z_bottom": -28.0,
+  "z_bottom": -15.5,
   "z_top": 101.8
  },
  "wrist_frame": {
   "BAY_Z0": -231.8,
-  "forearm_bottom_z": -259.8,
+  "forearm_bottom_z": -247.3,
   "lane_plate_top_z": -130.0,
   "interface_z": -68.0,
   "comb_z": -64.0
  },
  "section_mm": [
   77.9,
-  82.4
+  77.2
  ],
  "layout": {
   "z_free": 98.8,
@@ -68,7 +68,7 @@
   "exhaust_front_walls_mm2": 806,
   "lane_plate_mm2": 446,
   "exhaust_transition_mm2": 1961,
-  "chimney_height_mm": 179.8,
+  "chimney_height_mm": 167.3,
   "fan": "40 x 40 x 10 mm, M3 x 14 self-tapping (fan screw) through the fan into the bottom plate"
  },
  "assignment": {
@@ -139,7 +139,7 @@
  },
  "params": {
   "bay_half_x": 36.95,
-  "bay_half_y": 38.9,
+  "bay_half_y": 36.3,
   "columns_x": [
    21.35,
    28.05

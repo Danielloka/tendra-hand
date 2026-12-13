@@ -1,18 +1,14 @@
-"""Tendra Hand wrist: kinematics, cable-drive capacity and sheath-bundle model (numpy only, no CAD).
+"""Tendra Hand wrist: kinematics, drive capacity and sheath-bundle model (numpy only, no CAD).
 
 Everything is in the wrist frame (mm, origin = wrist centre W, V1 world axes), see `wrist_params.py`.
 
-Cable drive (2026-12-11)
-------------------------
-Four strands run from stops in the forearm (point S, forearm frame) up to a dowel on the palm (point A, palm frame)
-and back down to a dead end next to the stop (a 2:1 tackle: the strand length counts both legs).
-Each wrist servo drives one diagonal pair as an antagonistic loop on its spool (radius r): pulling the first
-strand of the pair shortens it and lets the second one out by about the same length. The servo angle is
-    theta_i = -(L_pull,i(q) - L_pull,i(0)) / r          (q = (flex, dev) in rad)
-and J = d theta / d q (2 x 2). By virtual work the joint torques are tau_q = J^T tau_servo (times the sheath
-friction efficiency eta = exp(-mu * wrap)), and a pure flexion move at most turns the servo that must turn
-fastest at its no-load speed. The loop length L_pull + L_other must stay (nearly) constant, or the loop slackens
-or over-tightens over the range: `cable_summary` reports how much.
+Rod drive (2026-12-13)
+----------------------
+Each side has a lead-screw nut moving along z under a ball (x, y fixed), and a rod of fixed length from that ball up
+to a U-joint on the palm (point A, palm frame). So the ball height for a pose is
+    z_ball = A_z - sqrt(L^2 - (A_x - B_x)^2 - (A_y - B_y)^2),  A = R_palm(q) A0
+J = d z_ball / d q (2 x 2). By virtual work the joint torques are tau_q = J^T F (F = the nut forces), and a pure
+flexion move is as fast as the nut that must move fastest allows.
 
 Run `python kinematics.py` for the report.
 """
@@ -64,9 +60,6 @@ def grid(nf: int = 21, nd: int = 11, flex=None, dev=None):
     return [(f, d) for f in np.linspace(*flex, nf) for d in np.linspace(*dev, nd)]
 
 
-# -----------------------------------------------------------------------------------------------------
-# Cable drive
-# -----------------------------------------------------------------------------------------------------
 CORNERS = ((1, -1), (-1, 1), (-1, -1), (1, 1))
 
 
@@ -84,230 +77,206 @@ def envelope_grid(nf: int = 21, nd: int = 11) -> list:
     return [q for q in grid(nf, nd) if in_envelope(*q)] + corners
 
 
-def anchor(c) -> np.ndarray:
-    """Centre of the anchor dowel on the palm, palm frame."""
-    return np.array([c[0] * P.ANCHOR_X, c[1] * P.ANCHOR_Y, P.ANCHOR_Z])
+# -----------------------------------------------------------------------------------------------------
+# Rod drive (2026-12-13): two lead-screw nuts push rods to U-joints on the palm
+# -----------------------------------------------------------------------------------------------------
+SIDES = (1, -1)  # +1 = right module (servo 17), -1 = left (servo 18)
 
 
-def legs(c) -> tuple[tuple[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]:
-    """((palm point, forearm point) of the live leg, the same of the dead leg). The palm points are where the legs
-    leave the dowel (its centre -+ LEG_DY in palm y: inner, outer); the forearm points are below them, moved in by
-    STOP_IN (inner leg) / DEAD_IN (outer leg). The inner leg is live unless the corner is in P.LIVE_OUTER."""
-    a = anchor(c)
-    out = []
-    for k, (ix, iy) in ((-1, P.STOP_IN), (1, P.DEAD_IN)):  # inner, outer
-        p = a + np.array([0.0, c[1] * k * P.LEG_DY, 0.0])
-        s = np.array([c[0] * (P.ANCHOR_X - ix), c[1] * (P.ANCHOR_Y + k * P.LEG_DY - iy), P.STOP_TOP_Z])
-        out.append((p, s))
-    if tuple(c) in P.LIVE_OUTER:
-        out.reverse()
-    return out[0], out[1]
+def rod_top(s: int) -> np.ndarray:
+    """U-joint centre (pin 1) on the palm, palm frame."""
+    return np.array([s * P.ROD_P[0], P.ROD_P[1], P.ROD_P[2]])
 
 
-def stop(c) -> np.ndarray:
-    """The live leg's stop (top of the bell mouth), forearm frame."""
-    return legs(c)[0][1]
+def ball_xy(s: int) -> np.ndarray:
+    return np.array([s * P.SCREW_XY[0], P.ROD_B_DY])
 
 
-def strand_length(c, flex: float, dev: float) -> float:
-    """Free strand of one corner: live leg + dead leg (the wrap round the dowel is constant)."""
+def _ball_z(s: int, flex: float, dev: float, L: float) -> float:
+    """Ball height for rod length L (pin 2 -> ball). The cross block turns about pin 1 (palm X through A) so that
+    pin 2 lies U_PIN2_DZ from A toward the ball (in the plane normal to pin 1): with v = B - A split into its part
+    along pin 1 (vx) and normal to it (vp), the rod constraint is (|vp| - d)^2 + vx^2 = L^2. Solved for z."""
     rp = r_palm(flex, dev)
-    return float(sum(np.linalg.norm(rp @ p - s) for p, s in legs(c)))
+    a = rp @ rod_top(s)
+    ax = rp[:, 0]
+    b = ball_xy(s)
+    d = P.U_PIN2_DZ
+
+    def g(z):
+        v = np.array([b[0], b[1], z]) - a
+        vx = v @ ax
+        vp = np.linalg.norm(v - vx * ax)
+        return (vp - d) ** 2 + vx**2 - L**2
+
+    lo, hi = float(a[2] - L - d - 5), float(a[2] - 1.0)
+    for _ in range(60):  # g falls as z rises toward A (below A only one root on this branch)
+        m = (lo + hi) / 2
+        if g(m) > 0:
+            lo = m
+        else:
+            hi = m
+    return (lo + hi) / 2
 
 
-def servo_angles(flex: float, dev: float) -> np.ndarray:
-    """Spool angles (rad) of servos R, L from q = 0: + = the servo has pulled its flexing strand in."""
-    r = P.WRIST_SPOOL_R
-    return np.array(
-        [-(strand_length(P.LOOPS[s][0], flex, dev) - strand_length(P.LOOPS[s][0], 0.0, 0.0)) / r for s in ("R", "L")]
-    )
+def _rect(n: int = 15):
+    return grid(n, n // 2 + 1)
 
 
-def loop_change(flex: float, dev: float) -> np.ndarray:
-    """Change of each loop's total strand length (mm) from q = 0 (+ = the loop is stretched tighter)."""
-    out = []
-    for s in ("R", "L"):
-        a, b = P.LOOPS[s]
-        out.append(
-            strand_length(a, flex, dev) + strand_length(b, flex, dev) - strand_length(a, 0, 0) - strand_length(b, 0, 0)
-        )
-    return np.array(out)
+def rod_length() -> float:
+    """Rod length (pin 2 to ball centre) that centres the balls' travel over the hard-stop rectangle in the
+    carriage's range P.ROD_BALL_Z."""
+    L = 46.0
+    for _ in range(4):
+        z = [_ball_z(1, f, d, L) for f, d in _rect()] + [_ball_z(-1, f, d, L) for f, d in _rect()]
+        L += (min(z) + max(z)) / 2 - sum(P.ROD_BALL_Z) / 2
+    return round(L, 2)
 
 
-def jacobian(flex: float, dev: float, e: float = 0.25) -> np.ndarray:
-    """d theta / d q (rad of spool per rad of joint), columns flex, dev."""
-    jf = (servo_angles(flex + e, dev) - servo_angles(flex - e, dev)) / (2 * e * D)
-    jd = (servo_angles(flex, dev + e) - servo_angles(flex, dev - e)) / (2 * e * D)
+ROD_L = rod_length()
+
+
+def ball_z(s: int, flex: float, dev: float) -> float:
+    """Ball centre height (forearm frame) for a pose: the nut position."""
+    return _ball_z(s, flex, dev, ROD_L)
+
+
+def u_frames(s: int, flex: float, dev: float) -> dict:
+    """The U-joint posed (forearm frame): A = pin 1 centre, x1 = pin 1 axis (palm X), e3 = the block's down axis
+    (pin 1 -> pin 2), c2 = pin 2 centre, e2 = pin 2 axis, rod = unit vector from c2 down to the ball B."""
+    rp = r_palm(flex, dev)
+    a = rp @ rod_top(s)
+    x1 = rp[:, 0]
+    b = np.r_[ball_xy(s), ball_z(s, flex, dev)]
+    v = b - a
+    vp = v - (v @ x1) * x1
+    e3 = vp / np.linalg.norm(vp)
+    c2 = a + P.U_PIN2_DZ * e3
+    e2 = np.cross(e3, x1)
+    rod = (b - c2) / np.linalg.norm(b - c2)
+    return {"A": a, "x1": x1, "e3": e3, "e2": e2, "c2": c2, "B": b, "rod": rod}
+
+
+def rod_ends(s: int, flex: float, dev: float) -> tuple[np.ndarray, np.ndarray]:
+    """(pin 2 centre, ball centre) in the forearm frame."""
+    u = u_frames(s, flex, dev)
+    return u["c2"], u["B"]
+
+
+def jacobian(flex: float, dev: float, e: float = 0.2) -> np.ndarray:
+    """d ball_z / d q (mm per rad), rows: right, left; columns: flex, dev."""
+
+    def zz(f, d):
+        return np.array([ball_z(s, f, d) for s in SIDES])
+
+    jf = (zz(flex + e, dev) - zz(flex - e, dev)) / (2 * e * D)
+    jd = (zz(flex, dev + e) - zz(flex, dev - e)) / (2 * e * D)
     return np.column_stack([jf, jd])
 
 
-def sheath_eff() -> float:
-    """Sheath bends (capstan) x the tackle pulley's friction x the crossing idlers (the ideal 2:1 is already in J)."""
-    tackle = (1 + P.TACKLE_EFF) / 2
-    return math.exp(-P.SHEATH_MU * P.SHEATH_WRAP_DEG * D) * tackle * P.IDLER_EFF**2
+def nut_force(tau_servo: float) -> float:
+    """Axial force (N) of a lead-screw nut for a servo torque (N m), screw efficiency included."""
+    return 2 * math.pi * tau_servo * P.SCREW_ETA / (P.SCREW["lead"] / 1000)
 
 
-def crossing(c) -> dict:
-    """The crossing below corner c's live stop (forearm frame, xy): stop s, exit e, unit track direction u, idler
-    centres i1, i2 (z: P.Z_IDLER1 / P.Z_IDLER2), track length."""
-    s = stop(c)[:2]
-    e = np.array(P.CROSS_EXIT[tuple(c)], float)
-    L = float(np.linalg.norm(e - s))
-    u = (e - s) / L
-    r = P.IDLER_WRAP_R
-    return {"s": s, "e": e, "u": u, "i1": s + u * r, "i2": e - u * r, "length": L}
-
-
-def dead_layout(c) -> dict:
-    """Corner c's dead-end anchor (forearm frame): dead hole d (xy), rod centre y / z, strand run-off z, knot x (the
-    bridge hole and the pit), slot end / bridge start y0, bridge end / pit start yb, pit end yp, inner wall face
-    yw, the block's inner x edge x_in."""
-    _, (_, d) = legs(c)
-    sx, sy = c
-    xw = P.SHELL_HALF_X - P.SHELL_T
-    yw = (P.SHELL_Y[1] if sy > 0 else P.SHELL_Y[0]) - sy * P.SHELL_T
-    rd, rz = P.DEAD_ROD
-    ry = d[1] + sy * (rd / 2 + P.WRIST_STRAND_D / 2)
-    pw, pl, _ = P.DEAD_PIT
-    xk = sx * min(abs(d[0]), xw - pw / 2 - 0.8)
-    y0 = ry + sy * (rd / 2 + 0.3)
-    yb = y0 + sy * P.DEAD_BRIDGE
-    x_in = min(d[0] - sx * 2.8, xk - sx * (pw / 2 + 0.95), key=lambda v: sx * v)
-    return {
-        "d": d[:2],
-        "ry": ry,
-        "rz": rz,
-        "zc": rz - rd / 2 - P.WRIST_STRAND_D / 2,
-        "xk": xk,
-        "xw": xw,
-        "x_in": x_in,
-        "y0": y0,
-        "yb": yb,
-        "yp": yb + sy * pl,
-        "yw": yw,
-    }
-
-
-def idler_access(c, key: str) -> tuple[np.ndarray, np.ndarray, float]:
-    """Idler `key` ('i1'/'i2') of corner c: centre (x, y, z), the access direction (xy unit, along the axle) and the
-    distance from the centre to the outside of the frame's outer box along it."""
-    x = crossing(c)
-    n = np.array([-x["u"][1], x["u"][0]]) * P.IDLER_ACCESS[tuple(c)]
-    p = x[key]
-    lim = []
-    for i, (lo, hi) in enumerate(((-P.SHELL_HALF_X, P.SHELL_HALF_X), P.SHELL_Y)):
-        if abs(n[i]) > 1e-9:
-            lim.append(((hi if n[i] > 0 else lo) - p[i]) / n[i])
-    z = P.Z_IDLER1 if key == "i1" else P.Z_IDLER2
-    return np.array([p[0], p[1], z]), n, float(min(lim))
+def nut_speed() -> float:
+    """mm/s at the servo's no-load speed."""
+    return P.FA.HLS_NO_LOAD_RPM / 60 * P.SCREW["lead"]
 
 
 def capacity(flex: float, dev: float, tau_servo: float) -> dict:
-    """Largest pure flexion / deviation torque (N m) at this pose with |servo torque| <= tau_servo."""
+    """Largest pure flex / pure dev joint torque (N m) with both nut forces within nut_force(tau_servo); by virtual
+    work tau_q = J^T F (J in m/rad)."""
+    j = jacobian(flex, dev) / 1000
+    fi = np.linalg.solve(j.T, np.eye(2))  # columns: nut forces per unit flex torque, per unit dev torque
+    f = nut_force(tau_servo)
+    return {"flex": float(f / np.abs(fi[:, 0]).max()), "dev": float(f / np.abs(fi[:, 1]).max())}
+
+
+def speeds(flex: float, dev: float) -> dict:
+    """Largest pure flex / dev speed (deg/s) with both nuts at most at the no-load speed."""
     j = jacobian(flex, dev)
-    jt_inv = np.linalg.inv(j.T)
+    v = nut_speed()
+    return {"flex": float(v / np.abs(j[:, 0]).max() / D), "dev": float(v / np.abs(j[:, 1]).max() / D)}
+
+
+def joint_angles(flex: float, dev: float) -> dict:
+    """Per side (deg): pin 1 = the block about palm X (0 = pointing along palm -Z), pin 2 = the rod about pin 2 away
+    from the block's down axis (+ = toward +x), ball = the rod's angle from vertical (the ball stud lies along y)."""
+    rp = r_palm(flex, dev)
     out = {}
-    for name, e in (("flex", np.array([1.0, 0.0])), ("dev", np.array([0.0, 1.0]))):
-        u = jt_inv @ e  # servo torques (N m) per N m of joint torque
-        out[name] = tau_servo * sheath_eff() / np.abs(u).max()
+    for s in SIDES:
+        u = u_frames(s, flex, dev)
+        e3p = rp.T @ u["e3"]
+        out[s] = {
+            "pin1": math.degrees(math.atan2(e3p[1], -e3p[2])),
+            "pin2": math.degrees(math.asin(np.clip(u["rod"] @ u["x1"], -1, 1))),
+            "ball": math.degrees(math.acos(np.clip(abs(u["rod"][2]), 0, 1))),
+        }
     return out
 
 
-def cable_summary(poses=None) -> dict:
-    """Capacity, speed, loop-length change, strand forces and angles, and spool travel over the working envelope."""
-    poses = poses or envelope_grid(21, 11)
-    tau_r, tau_p = P.TAU_RATED, P.TAU_STALL * P.SERVO_TORQUE_LIMIT
-    w = P.SERVO_SPEED * D  # rad/s at the spool
-    cont, peak, spf, spd, lc, th, dets = [], [], [], [], [], [], []
-    tilt_stop = tilt_anchor = 0.0
-    for f, d in poses:
-        cont.append(capacity(f, d, tau_r))
-        peak.append(capacity(f, d, tau_p))
-        j = jacobian(f, d)
-        dets.append(np.linalg.det(j))
-        spf.append(w / np.abs(j @ np.array([1.0, 0.0])).max() / D)
-        spd.append(w / np.abs(j @ np.array([0.0, 1.0])).max() / D)
-        lc.append(loop_change(f, d))
-        th.append(servo_angles(f, d))
-        rp = r_palm(f, d)
-        for c in CORNERS:
-            u = rp @ legs(c)[0][0] - stop(c)
-            u /= np.linalg.norm(u)
-            tilt_stop = max(tilt_stop, math.degrees(math.acos(min(1.0, abs(u[2])))))
-            zp = rp @ np.array([0.0, 0.0, 1.0])  # the strand leaves the anchor downward: angle to palm -Z
-            tilt_anchor = max(tilt_anchor, math.degrees(math.acos(max(-1.0, min(1.0, float(-u @ -zp))))))
-    lc, th = np.array(lc), np.array(th)
+def drive_summary(poses=None) -> dict:
+    poses = poses or _rect()
+    z = np.array([[ball_z(s, f, d) for s in SIDES] for f, d in poses])
+    ang = [joint_angles(f, d) for f, d in poses]
+    pin = {k: [min(a[s][k] for a in ang for s in SIDES), max(a[s][k] for a in ang for s in SIDES)] for k in ("pin1", "pin2", "ball")}
+    stroke = float(np.ptp(z, axis=0).max())
     return {
-        "flex_cont_Nm": float(min(c["flex"] for c in cont)),
-        "flex_peak_Nm": float(min(c["flex"] for c in peak)),
-        "dev_cont_Nm": float(min(c["dev"] for c in cont)),
-        "dev_peak_Nm": float(min(c["dev"] for c in peak)),
-        "flex_cont_Nm_q0": float(capacity(0, 0, tau_r)["flex"]),
-        "sheath_eff": sheath_eff(),
-        "strand_force_rated_N": tau_r / (P.WRIST_SPOOL_R / 1000),
-        "dowel_force_limit_N": 2 * tau_p / (P.WRIST_SPOOL_R / 1000),
-        "strand_force_limit_N": tau_p / (P.WRIST_SPOOL_R / 1000),
-        "flex_speed_min_deg_s": float(min(spf)),
-        "dev_speed_min_deg_s": float(min(spd)),
-        "loop_change_mm": [float(lc.min()), float(lc.max())],
-        "spool_travel_deg": [float(np.degrees(th.min())), float(np.degrees(th.max()))],
-        "jacobian_det_sign_changes": int(np.sum(np.diff(np.sign(dets)) != 0)),
-        "strand_tilt_at_stop_deg": tilt_stop,
-        "strand_swing_at_anchor_deg": tilt_anchor,
+        "rod_length": ROD_L,
+        "ball_z_range": [float(z.min()), float(z.max())],
+        "stroke_mm": stroke,
+        "screw_turns": stroke / P.SCREW["lead"],
+        "nut_force_cont_N": nut_force(P.TAU_RATED),
+        "nut_force_peak_N": nut_force(P.TAU_STALL * P.SERVO_TORQUE_LIMIT),
+        "nut_speed_mm_s": nut_speed(),
+        "u_joint_deg": pin,
     }
 
 
-def ring_clearance(poses=None, n: int = 80) -> tuple[float, tuple]:
-    """Smallest clearance (mm, + = clear) between any strand leg's surface and the ring, over the poses (default:
-    the envelope), and where. Ring frame; the ring = its outer box minus the opening, z RING_Z, plus the four
-    round pin bosses (r RING_BOSS_R; the dev bosses cut at DEV_BOSS_TOP)."""
-    poses = poses or envelope_grid(13, 7)
-    ix, iy = P.RING_IN
-    ox, oy = P.RING_OUT
-    z0, z1 = P.RING_Z
-    worst = (99.0, None)
-    t = np.linspace(0.0, 1.0, n)[:, None]
-    for f, d in poses:
-        rr, rp = r_ring(d), r_palm(f, d)
-        for c in CORNERS:
-            for leg, (p, s) in enumerate(legs(c)):
-                q = (s + t * (rp @ p - s)) @ rr  # ring frame
-                ax, ay, z = np.abs(q[:, 0]), np.abs(q[:, 1]), q[:, 2]
-                dz = np.maximum(z0 - z, z - z1)
-                d_box = np.maximum.reduce([ax - ox, ay - oy, dz])  # > 0 outside the outer box (signed, approx.)
-                d_hole = np.minimum(ix - ax, iy - ay)  # > 0 inside the opening
-                d_wall = np.maximum(d_box, np.where(dz < 0, d_hole, -99.0))
-                d_wall = np.where(d_hole > 0, np.maximum(d_hole, d_box), d_box)
-                bx = np.where((ax > ix - 0.5) & (ax < ox), np.hypot(q[:, 1], z) - P.RING_BOSS_R, 99.0)
-                by = np.where((ay > iy - 0.5) & (ay < oy) & (z < P.DEV_BOSS_TOP), np.hypot(q[:, 0], z) - P.RING_BOSS_R, 99.0)
-                g = np.minimum.reduce([d_wall, bx, by]) - P.WRIST_STRAND_D / 2
-                k = int(np.argmin(g))
-                if g[k] < worst[0]:
-                    worst = (float(g[k]), (f, d, c, leg, np.round(q[k], 1).tolist()))
-    return worst
-
-
 def work_capacity(n: int = 9) -> dict:
-    """Smallest joint torque (N m) over the everyday range P.WORK_RANGE: continuous (rated) and peak (limit)."""
+    """Smallest joint torque (N m) and speed (deg/s) over the everyday range P.WORK_RANGE."""
     (f0, f1), (d0, d1) = P.WORK_RANGE
     poses = [(f, d) for f in np.linspace(f0, f1, n) for d in np.linspace(d0, d1, n)]
     cont = [capacity(f, d, P.TAU_RATED) for f, d in poses]
     peak = [capacity(f, d, P.TAU_STALL * P.SERVO_TORQUE_LIMIT) for f, d in poses]
+    sp = [speeds(f, d) for f, d in poses]
     return {
         "range": P.WORK_RANGE,
         "flex_cont_Nm": min(c["flex"] for c in cont),
         "flex_peak_Nm": min(c["flex"] for c in peak),
         "dev_cont_Nm": min(c["dev"] for c in cont),
         "dev_peak_Nm": min(c["dev"] for c in peak),
+        "flex_deg_s": min(s["flex"] for s in sp),
+        "dev_deg_s": min(s["dev"] for s in sp),
     }
 
 
-def strand_xy_at(c, flex: float, dev: float, z: float, leg: int = 0) -> np.ndarray:
-    """Where a leg (0 live, 1 dead) of a corner's strand crosses the plane z (forearm frame)."""
-    p, s = legs(c)[leg]
-    a = r_palm(flex, dev) @ p
-    t = (z - s[2]) / (a[2] - s[2])
-    return (s + t * (a - s))[:2]
+def full_range_capacity() -> dict:
+    """Smallest continuous torque anywhere up to the hard stops, and the largest peak (for the part strength)."""
+    poses = _rect()
+    cont = [capacity(f, d, P.TAU_RATED) for f, d in poses]
+    peak = [capacity(f, d, P.TAU_STALL * P.SERVO_TORQUE_LIMIT) for f, d in poses]
+    return {
+        "flex_cont_min_Nm": min(c["flex"] for c in cont),
+        "dev_cont_min_Nm": min(c["dev"] for c in cont),
+        "flex_peak_max_Nm": max(c["flex"] for c in peak),
+        "dev_peak_max_Nm": max(c["dev"] for c in peak),
+    }
+
+
+def rod_bundle_gap(poses=None) -> float:
+    """Smallest gap (mm) between a rod (as a ROD_D cylinder, ball link cup ignored) and any free sheath."""
+    poses = poses or [(f, d) for f in P.POSE_GRID_FLEX for d in P.POSE_GRID_DEV]
+    worst = 99.0
+    t = np.linspace(0, 1, 40)[:, None]
+    for f, d in poses:
+        pts = bundle_tubes(f, d).reshape(-1, 3)
+        for s in SIDES:
+            a, b = rod_ends(s, f, d)
+            seg = b + t * (a - b)
+            dmin = np.min(np.linalg.norm(pts[:, None, :] - seg[None], axis=2))
+            worst = min(worst, float(dmin - P.TUBE_OD / 2 - P.ROD_D / 2))
+    return worst
 
 
 def pocket_reach() -> float:
@@ -471,9 +440,9 @@ def bundle_clearance_to_boxes(boxes: dict, poses=None) -> dict:
 
 
 def report() -> dict:
-    return {"cable": cable_summary(), "work_range": work_capacity(), "bundle": bundle_summary(), "pocket_reach": pocket_reach(),
-            "clamp_half_x": clamp_half_x(), "spool_r": P.WRIST_SPOOL_R,
-            "torque_limit": P.SERVO_TORQUE_LIMIT}  # fmt: skip
+    return {"drive": drive_summary(), "work_range": work_capacity(), "full_range": full_range_capacity(),
+            "bundle": bundle_summary(), "rod_bundle_gap": rod_bundle_gap(), "pocket_reach": pocket_reach(),
+            "clamp_half_x": clamp_half_x(), "torque_limit": P.SERVO_TORQUE_LIMIT}  # fmt: skip
 
 
 if __name__ == "__main__":

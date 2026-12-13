@@ -1,29 +1,31 @@
 {
  "frame": "V1 world (mm); wrist centre W = [-27.5306, 26.25, -12.0236]",
  "kinematics": {
-  "cable": {
-   "flex_cont_Nm": 0.7166893924919551,
-   "flex_peak_Nm": 2.2360709045748997,
-   "dev_cont_Nm": 1.945235077398799,
-   "dev_peak_Nm": 6.069133441484253,
-   "flex_cont_Nm_q0": 1.3684000071139462,
-   "sheath_eff": 0.7835913016963119,
-   "strand_force_rated_N": 29.41995,
-   "dowel_force_limit_N": 183.580488,
-   "strand_force_limit_N": 91.790244,
-   "flex_speed_min_deg_s": 111.46234156174222,
-   "dev_speed_min_deg_s": 58.28013472998368,
-   "loop_change_mm": [
-    -1.3879536131784391,
-    0.03981009048865758
+  "drive": {
+   "rod_length": 43.51,
+   "ball_z_range": [
+    -71.79444358930118,
+    -20.204203100253785
    ],
-   "spool_travel_deg": [
-    -460.24059488817954,
-    461.2631306947038
-   ],
-   "jacobian_det_sign_changes": 0,
-   "strand_tilt_at_stop_deg": 12.144052950791563,
-   "strand_swing_at_anchor_deg": 52.76005544078205
+   "stroke_mm": 48.43645878368351,
+   "screw_turns": 6.054557347960439,
+   "nut_force_cont_N": 63.542530417423094,
+   "nut_force_peak_N": 152.50207300181543,
+   "nut_speed_mm_s": 14.8,
+   "u_joint_deg": {
+    "pin1": [
+     -67.91452558909025,
+     40.123299149370915
+    ],
+    "pin2": [
+     -43.55095322070956,
+     34.0279438017833
+    ],
+    "ball": [
+     5.433284990337389,
+     17.316625707357975
+    ]
+   }
   },
   "work_range": {
    "range": [
@@ -36,10 +38,18 @@
      10.0
     ]
    ],
-   "flex_cont_Nm": 1.0434764269886112,
-   "flex_peak_Nm": 3.255646452204467,
-   "dev_cont_Nm": 2.303207779025596,
-   "dev_peak_Nm": 7.186008270559861
+   "flex_cont_Nm": 1.23404077164704,
+   "flex_peak_Nm": 2.9616978519528963,
+   "dev_cont_Nm": 3.7338704761336494,
+   "dev_peak_Nm": 8.961289142720759,
+   "flex_deg_s": 59.84535462051726,
+   "dev_deg_s": 24.91225783010113
+  },
+  "full_range": {
+   "flex_cont_min_Nm": 0.3734450572262652,
+   "dev_cont_min_Nm": 2.9726971928406014,
+   "flex_peak_max_Nm": 4.282869120342418,
+   "dev_peak_max_Nm": 10.231462171172279
   },
   "bundle": {
    "min_bend_R": 12.079730642373002,
@@ -61,19 +71,25 @@
    ],
    "cut_length_add": 7.0
   },
+  "rod_bundle_gap": 10.538824948538545,
   "pocket_reach": 12.565851542971531,
   "clamp_half_x": 12.625,
-  "spool_r": 5.0,
-  "torque_limit": 0.78
+  "torque_limit": 0.6
  },
  "valid": {
   "wrist_ring": true,
-  "palm_flange": true,
   "dev_lug_B": true,
   "dev_lug_F": true,
-  "forearm_frame": true,
-  "forearm_deck": true,
-  "front_cover": true,
+  "forearm_top": true,
+  "module_R": true,
+  "module_L": true,
+  "palm_flange": true,
+  "carriage": true,
+  "coupler": true,
+  "collar": true,
+  "u_block_R": true,
+  "u_block_L": true,
+  "rod_head": true,
   "clamp_plate_1": true,
   "clamp_plate_2": true,
   "clamp_plate_3": true,
@@ -82,37 +98,39 @@
  },
  "mass_g_solid": {
   "wrist_ring": 6.1,
-  "palm_flange": 14.6,
-  "dev_lug_B": 3.2,
-  "dev_lug_F": 3.2,
-  "forearm_frame": 49.6,
-  "forearm_deck": 6.5,
-  "front_cover": 3.1,
+  "dev_lug_B": 3.1,
+  "dev_lug_F": 3.1,
+  "forearm_top": 44.3,
+  "module_R": 20.3,
+  "module_L": 20.2,
+  "palm_flange": 8.4,
+  "carriage": 2.8,
+  "coupler": 0.9,
+  "collar": 0.4,
+  "u_block_R": 0.2,
+  "u_block_L": 0.2,
+  "rod_head": 0.4,
   "clamp_plate_1": 0.4,
   "clamp_plate_2": 0.2,
   "clamp_plate_3": 0.2,
   "clamp_plate_4": 0.3,
   "clamp_lid": 0.2
  },
- "mass_g_printed_total": 87.6,
+ "mass_g_printed_total": 116.2,
  "wrist_size_q0": {
-  "x": 61.4,
-  "y": 50.4,
+  "x": 78.8,
+  "y": 49.4,
   "z": [
-   -68.0,
+   -129.8,
    15.0
   ]
  },
  "forearm_top": {
-  "width": 59.0,
-  "depth": 50.4,
+  "width": 78.8,
+  "depth": 49.4,
   "z_range": [
    -68.0,
    6.0
-  ],
-  "top_deck_z": [
-   -30.5,
-   -26.5
   ]
  },
  "interference": {
@@ -130,11 +148,7 @@
   "+25.0/+22.0": [],
   "+52.0/-32.0": [],
   "+52.0/+0.0": [],
-  "+52.0/+22.0": [],
-  "-41.3/-25.4": [],
-  "-41.3/+17.5": [],
-  "+41.3/-25.4": [],
-  "+41.3/+17.5": []
+  "+52.0/+22.0": []
  },
  "interference_clear": true,
  "stops": {
@@ -175,7 +189,16 @@
   ],
   "ok": true
  },
- "bought_parts_q0": [],
+ "fan_gaps_mm": {
+  "module_R": 2.55,
+  "servo_R": 1.65,
+  "horn_R": 1.17,
+  "coupler_R": 2.6,
+  "bearing_mr128_R": 5.24,
+  "collar_R": 5.14,
+  "carriage_R": null,
+  "nut_R": null
+ },
  "palm_chassis_checked": true,
  "print": {
   "wrist_ring": {
@@ -184,7 +207,7 @@
   },
   "palm_flange": {
    "material": "PA-CF (or PETG)",
-   "orientation": "upside down on the lug tops: the pin and dowel holes run along the layers"
+   "orientation": "upside down on the lug tops: the pin holes run along the layers"
   },
   "dev_lug_B": {
    "material": "PA-CF (or PETG)",
@@ -194,17 +217,41 @@
    "material": "PA-CF (or PETG)",
    "orientation": "as dev_lug_B"
   },
-  "forearm_frame": {
+  "forearm_top": {
    "material": "PETG",
-   "orientation": "on its back face (y+ down): all walls vertical; open at the top (the deck is separate)"
+   "orientation": "on its back face (y+ down): walls vertical"
   },
-  "forearm_deck": {
+  "module_R": {
+   "material": "PETG",
+   "orientation": "on its outer face (x+ down)"
+  },
+  "module_L": {
+   "material": "PETG",
+   "orientation": "mirror of module_R"
+  },
+  "carriage": {
    "material": "PA-CF (or PETG)",
-   "orientation": "flat, top face up (the countersinks print on top)"
+   "orientation": "plate down (2 printed, the left one mirrored)"
   },
-  "front_cover": {
+  "coupler": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "horn face down (2 printed)"
+  },
+  "collar": {
    "material": "PETG",
-   "orientation": "flat"
+   "orientation": "flat (2 printed)"
+  },
+  "u_block_R": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "on its side, pin 1 bore vertical"
+  },
+  "u_block_L": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "as u_block_R"
+  },
+  "rod_head": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "boss up (2 printed); tap M3 for the rod"
   },
   "clamp_plate_1": {
    "material": "PETG",
@@ -227,5 +274,5 @@
    "orientation": "flat on its back (grooves up)"
   }
  },
- "seconds": 304
+ "seconds": 259
 }

@@ -56,12 +56,8 @@ def comb_cells() -> dict:
 
 
 def targets() -> dict:
-    """Where every sheath ends at the comb plane (wrist frame xy): the hand strands' comb cells and the 4 wrist
-    strands' exits in the wrist frame's bottom (wrist_params.CROSS_EXIT)."""
-    out = comb_cells()
-    for sn, c in P.WRIST_CORNER.items():
-        out[sn] = np.array(P.WP.CROSS_EXIT[c], float)
-    return out
+    """Where every sheath ends at the comb plane (wrist frame xy): the hand strands' comb cells."""
+    return comb_cells()
 
 
 def strand_names(joint: str) -> tuple[str, str]:
@@ -83,7 +79,7 @@ def slots() -> list[dict]:
         # So that ONE ratchet design fits every slot, the mirrored slots let the hub strand leave at the bottom
         # (mirror + upside down = a plain rotation). Then the strand tension always pulls the tensioner the
         # same way in its own frame.
-        r = P.WRIST_SPOOL_R if level < 0 else P.SPOOL_R
+        r = P.SPOOL_R
         hub_dz = r if sx * s < 0 else -r
         lanes = {}
         for kind, colx, dz in (("flex", P.COL_FLEX, hub_dz), ("ext", P.COL_EXT, -hub_dz)):
@@ -259,8 +255,8 @@ FAN_THETA = 51.5146  # deg, largest tilt of the largest move = the old 80 mm S: 
 
 
 def lane_strands(assign: dict = ASSIGNMENT) -> dict:
-    """(slot, lane kind) -> strand name (hand strands by the assignment, plus the 4 wrist strands)."""
-    out = dict(P.WRIST_LANES)
+    """(slot, lane kind) -> strand name (the hand strands, by the assignment)."""
+    out = {}
     for slot, (j, flip) in assign.items():
         f, e = strand_names(j)
         out[(slot, "flex")], out[(slot, "ext")] = (e, f) if flip else (f, e)
@@ -288,9 +284,9 @@ def search_assignment(sl, keep: int = 300) -> tuple[dict, float]:
     cand = {}
     for col, joints in COLUMN_JOINTS.items():
         slots_c = [s["name"] for s in sl if s["column"] == col and s["level"] >= 0]
-        fixed = [(k, sn) for k, sn in P.WRIST_LANES.items() if k[0] == P.WRIST_SLOTS[col]]
+        fixed = []  # (the 4 wrist sheaths were fixed lanes here until 2026-12-13)
         A = np.array([lanes[(n, k)] for n in slots_c for k in ("flex", "ext")] + [lanes[k] for k, _ in fixed])
-        Bw = np.array([cells[sn] for _, sn in fixed])
+        Bw = np.zeros((0, 2))
         I, J = np.array(list(itertools.combinations(range(len(A)), 2))).T
         top = []  # (gap, perm, flips)
         floor = -1.0

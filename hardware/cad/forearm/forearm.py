@@ -1,6 +1,7 @@
 """Tendra Hand forearm, servo bay (CadQuery). Run: uv run --no-project --python 3.12 --with cadquery python forearm.py
 
-Builds the 18-servo bay (16 hand + 2 wrist, the wrist pair one level below) in the **bay frame** (wrist-frame axes, z = 0 at the lowest left spools). The files are
+Builds the 16-servo bay (the hand; since 2026-12-13 the wrist's 2 servos drive lead screws in actuator modules at
+the top of the transition, see ../wrist/) in the **bay frame** (wrist-frame axes, z = 0 at the lowest left spools). The files are
 written in the **V1 world frame** (like the palm and the wrist): world = bay + TO_WORLD. It exports
 STEP + STL per group to out/bay/, plus out/bay/summary.json. The fan and the wrist transition are added once the
 wrist's frame (FRAME_Z_BOTTOM, opening) is final.
@@ -10,7 +11,7 @@ Printed parts (PETG or PA-CF, 0.2 mm layers):
 - frame_A / frame_B: per column the outer tab beam, two rod ladders (one per side) and the front wall
 - plate_bottom (air intake grille + 40 mm fan mount), transition (its floor is the "lane plate": every sheath
   passes it in its own hole)
-Bought: 18 x HLS3606M, 36 x 2 mm aluminium rod x 6 mm, 72 x M2 x 8 self-tapping, M2.5 x 10 self-tapping;
+Bought: 16 x HLS3606M, 32 x 2 mm aluminium rod x 6 mm, 68 x M2 x 8 self-tapping (4 for the wrist servos' inner tabs), M2.5 x 10 self-tapping;
 later a 40 x 40 x 10 mm 5 V fan + 4 x M3 x 14 self-tapping.
 
 Ventilation (2026-12-10, owner): the bay works as a chimney. Cool air comes in through the grille in the bottom
@@ -431,8 +432,6 @@ def transition() -> cq.Workplane:
          _rrect(-ox, ox, -oy, oy, orr, zt + 1)], True)))  # fmt: skip
     for x, y in WP.INTERFACE_BOLTS:
         w = w.cut(PT.cyl(3.4 / 2, zi1 - 1, zt + 1, x, y))
-    for x, y in WP.WRIST_SHEATHS:  # the 4 wrist sheaths pass the flange on their way to the wrist frame's bores
-        w = w.cut(PT.cyl(P.TUBE_OD / 2 + 0.3, zi1 - 1, zt + 1, x, y))
     for x, y in _plate_screws():
         w = w.cut(PT.cyl(2.7 / 2, zb - 1, zi0 + 1, x, y))
     # tube guides (owner 2026-12-11): 6 mm long like the shelves. The plate is 3 mm, so a 3 mm pad stands on it over
@@ -457,7 +456,25 @@ def transition() -> cq.Workplane:
             w = w.cut(cq.Workplane().add(
                 cq.Solid.makeCylinder(SHEATH_HOLE / 2, float(np.linalg.norm(d)), cq.Vector(*a), cq.Vector(*(d / np.linalg.norm(d))))))  # fmt: skip
     w = w.cut(_window(0.0))
+    # the wrist's two actuator modules (2026-12-13): they stand on the lane plate in the shell's sides and their
+    # outer walls close it there; the servos' inner tabs screw to a post on the plate between them
+    x0, x1, y0, y1, _, z1 = WP.MODULE_CUT
+    for sx in (-1, 1):
+        w = w.cut(PT.box(*sorted((sx * x0, sx * x1)), y0, y1, zi0, z1 - BAY_Z0))
+    w = w.union(tab_post())
     return w
+
+
+def tab_post() -> cq.Workplane:
+    """Post on the lane plate under the wrist servos' inner tabs (x +-WP inner hole, 2 x M2 self-tapping each)."""
+    zi0 = Z_TOP + PLATE_T
+    zt = WP.SERVO_TOP_Z + WP.HLS_TAB_Z[0] - BAY_Z0  # tab underside, bay frame
+    hx = WP.SCREW_XY[0] - P.HLS_HOLE_X[1]  # 5.71: the inner tab hole's |x|
+    post = PT.box(-hx - 2.3, hx + 2.3, -5.5, 5.5, zi0 - 0.01, zt)
+    for sx in (-1, 1):
+        for y in (-P.HLS["tab_hole_y"], P.HLS["tab_hole_y"]):
+            post = post.cut(PT.cyl(PILOT_M2 / 2, zt - 8, zt + 0.1, sx * hx, y))
+    return post
 
 
 TRANSITION_VENT_Y = [-22.5 + 4.5 * i for i in range(11)]
@@ -535,9 +552,8 @@ def _shell_lofts(zi0: float, zi1: float):
 def fan_sheaths() -> cq.Shape:
     """Lane plate -> comb: the shared S-profile (layout.fan_routes), then straight through the comb."""
     sol = []
-    z_wrist = WP.SHEATH_SHOULDER_Z - 1.5 - BAY_Z0  # a wrist sheath ends in its bore in the wrist frame's rail
     for sn, p in LY.fan_routes(SL, FAN_Z0).items():
-        top = np.array([[p[-1][0], p[-1][1], z_wrist if sn.startswith("wrist_") else Z_COMB]])
+        top = np.array([[p[-1][0], p[-1][1], Z_COMB]])
         sol.append(seg_tube(np.vstack([p, top]), P.TUBE_OD / 2))
     return cq.Compound.makeCompound(sol)
 

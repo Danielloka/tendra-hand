@@ -452,23 +452,24 @@ def crossing_rail(c):
 
 
 def dead_adjuster(c):
-    """Corner c's dead end (forearm frame): a block from the drop point out to the y wall with an open-top strand
-    slot (bell at the drop point), the 2 mm pin hole across it (through the side wall, or from the box's middle for
-    DEAD_PIN_INWARD corners), the slider pocket (open at the top) and the M2 screw hole through the wall. Returns
-    (block, cuts, slider travel mm)."""
+    """Corner c's dead-end anchor (forearm frame): a block from the drop point out to the y wall with an open-top
+    strand slot (bell at the drop point), the 2 mm pin hole across it (through the side wall, or from the box's
+    middle for DEAD_PIN_INWARD corners), a solid bridge with the 0.9 strand hole and the open-top knot pit behind
+    it. Returns (block, cuts)."""
     g = K.dead_layout(c)
-    d, xw, yw, ry, rz, zc, zs, xc, y0 = (g[k] for k in ("d", "xw", "yw", "ry", "rz", "zc", "zs", "xc", "y0"))
+    d, xw, yw, ry, rz, zc, xk, y0, yb, yp = (g[k] for k in ("d", "xw", "yw", "ry", "rz", "zc", "xk", "y0", "yb", "yp"))
     sx, sy = c
     rd = P.DEAD_ROD[0]
-    sw, _, _ = P.DEAD_SLIDER
-    x_in = min(d[0] - sx * 2.8, xc - sx * (sw / 2 + 0.95), key=lambda v: sx * v)  # block's inner x edge
-    blk = box(x_in, sx * (xw + 0.01), d[1] - sy * 2.5, yw + sy * 0.01, P.Z_COMB - 0.01, P.STOP_TOP_Z)
+    blk = box(g["x_in"], sx * (xw + 0.01), d[1] - sy * 2.5, yw + sy * 0.01, P.Z_COMB - 0.01, P.STOP_TOP_Z)
     zt = P.STOP_TOP_Z
     w = P.DEAD_SLOT_W / 2
     cuts = [
         box(d[0] - w, d[0] + w, d[1] - sy * w, y0, zc - 0.6, zt + 0.1),  # the drop and the run under the pin
-        box(min(d[0], xc) - w, max(d[0], xc) + w, ry, y0, zc - 0.6, zt + 0.1),  # the jog to the slider's hole
+        box(min(d[0], xk) - w, max(d[0], xk) + w, ry, y0, zc - 0.6, zt + 0.1),  # the jog to the bridge hole
+        cyl_y(y0 - sy * 0.1, yb + sy * 0.1, xk, zc, P.DEAD_STRAND_HOLE / 2),  # through the bridge
     ]
+    pw, _, pd = P.DEAD_PIT
+    cuts.append(box(xk - pw / 2, xk + pw / 2, yb, yp, zc - pd, zt + 0.1))  # knot pit, open at the top
     bd, bh = P.STOP_BELL
     cuts.append(cq.Solid.makeCone(P.STOP_HOLE / 2, bd / 2, bh, V(d[0], d[1], zt - bh + 0.001), V(0, 0, 1)))
     # the bell's full width up to the rail top: the rail ends stand 2.5 above the deck beside the hole
@@ -476,10 +477,7 @@ def dead_adjuster(c):
     a0, a1 = dead_pin_span(c)
     hole = (a0 - sx * 0.1, sx * (P.SHELL_HALF_X + 0.1)) if c not in P.DEAD_PIN_INWARD else (a0 - sx * 0.1, a1 + sx * 0.1)
     cuts.append(cyl_x(*sorted(hole), ry, rz, rd / 2 - 0.05))
-    cuts.append(box(xc - sw / 2 - 0.15, xc + sw / 2 + 0.15, y0, yw, zc + P.DEAD_SLIDER_Z0 - 0.15, zt + 0.1))
-    cuts.append(cyl_y(yw - sy * 0.1, yw + sy * (P.SHELL_T + 0.1), xc, zs, P.M2_CLEAR / 2))
-    travel = g["travel"]
-    return blk, cuts, travel
+    return blk, cuts
 
 
 def dead_pin_span(c) -> tuple[float, float]:
@@ -488,52 +486,17 @@ def dead_pin_span(c) -> tuple[float, float]:
     g = K.dead_layout(c)
     sx = c[0]
     if tuple(c) in P.DEAD_PIN_INWARD:
-        sw = P.DEAD_SLIDER[0]
-        x_in = min(g["d"][0] - sx * 2.8, g["xc"] - sx * (sw / 2 + 0.95), key=lambda v: sx * v)
-        a0 = x_in + sx * 0.15
+        a0 = g["x_in"] + sx * 0.15
         return a0, a0 + sx * P.DEAD_PIN_L
     a1 = sx * (P.SHELL_HALF_X - 0.3)
     return a1 - sx * P.DEAD_PIN_L, a1
 
 
-def make_slider(c, pos: float = 0.5):
-    """Corner c's dead-end slider (printed), in place with its inner face pos x travel from the pocket start. Strand
-    hole along y at zc, knot pocket on the wall face, screw hole at zs (below the strand), hex-nut slot open on the
-    inner x side."""
+def dead_knot(c):
+    """Corner c's stopper knot (display and checks): a 1.8 mm ball on the strand in the pit, against the bridge."""
     g = K.dead_layout(c)
-    sy = c[1]
-    sw, sl, sh = P.DEAD_SLIDER
-    xc, zc, zs = g["xc"], g["zc"], g["zs"]
-    yi = g["y0"] + sy * pos * g["travel"]
-    yo = yi + sy * sl
-    z0 = zc + P.DEAD_SLIDER_Z0
-    s = box(xc - sw / 2, xc + sw / 2, yi, yo, z0, z0 + sh)
-    s = s.cut(cyl_y(yi - sy * 0.1, yo + sy * 0.1, xc, zc, P.DEAD_STRAND_HOLE / 2))
-    kw, kd = P.DEAD_KNOT  # knot pocket round the strand hole, on the wall side
-    s = s.cut(cyl_y(yo - sy * kd, yo + sy * 0.1, xc, zc, kw / 2))
-    s = s.cut(cyl_y(yi - sy * 0.1, yo + sy * 0.1, xc, zs, P.M2_CLEAR / 2 - 0.1))
-    af, nt = P.M2_NUT  # hex nut slot, open on the slider's inner x side (slide the nut in, then the slider in)
-    sx, hc = c[0], af / math.sqrt(3) + 0.1
-    s = s.cut(box(xc + sx * (af / 2 + 0.1), xc - sx * (sw / 2 + 0.1), yo - sy * 0.6, yo - sy * (0.6 + nt + 0.2),
-                  zs - hc, zs + hc))  # fmt: skip
-    return s.clean()
-
-
-def slider_screw(c, pos: float = 0.5):
-    """Bought parts of corner c's adjuster: the M2 x 10 pan head from outside the wall, and its nut in the slot."""
-    g = K.dead_layout(c)
-    sy = c[1]
-    d, L, hd, hh = P.DEAD_SCREW
-    xc, zs, yw = g["xc"], g["zs"], g["yw"]
-    yo_wall = yw + sy * P.SHELL_T
-    screw = fuse(cyl_y(yo_wall, yo_wall + sy * hh, xc, zs, hd / 2), cyl_y(yo_wall - sy * L, yo_wall, xc, zs, d / 2))
-    af, nt = P.M2_NUT
-    yo = g["y0"] + sy * (pos * g["travel"] + P.DEAD_SLIDER[1])
-    ya, yb = sorted((yo - sy * 0.7, yo - sy * (0.7 + nt)))
-    r = af / math.sqrt(3)
-    hexp = [(xc + r * math.cos(math.radians(90 + 60 * k)), zs + r * math.sin(math.radians(90 + 60 * k))) for k in range(6)]
-    nut = prism("y", ya, yb, hexp).cut(cyl_y(ya - 0.1, yb + 0.1, xc, zs, d / 2))
-    return screw, nut
+    r = P.DEAD_KNOT[0] / 2
+    return cq.Solid.makeSphere(r, V(g["xk"], g["yb"] + c[1] * (r + 0.05), g["zc"]))
 
 
 def make_frame():
@@ -559,7 +522,7 @@ def make_frame():
         cuts.append(cyl_y(yf - 0.1, yf + P.INSERT_M3[1], x, z, P.INSERT_M3[0] / 2))
     for c in K.CORNERS:
         rail, cs = crossing_rail(c)
-        blk, cs2, _ = dead_adjuster(c)
+        blk, cs2 = dead_adjuster(c)
         parts += [rail, blk]
         cuts += cs + cs2
     f = fuse(*parts)
@@ -675,7 +638,6 @@ class Builder:
             self.frame = self.frame.cut(k)
         self.frame = self.frame.clean()
         self.front = make_front_cover()
-        self.sliders = {c: make_slider(c) for c in K.CORNERS}
         self.stop_pins = ring_stop_pins()
         print(f"  parts built in {time.time() - t0:.0f} s")
 
@@ -691,8 +653,6 @@ class Builder:
         out["dev_lug_F"] = self.lugs[-1]
         out["forearm_frame"] = self.frame
         out["front_cover"] = self.front
-        for c in K.CORNERS:
-            out[f"dead_slider_{corner_tag(c)}"] = self.sliders[c]
         if K.in_envelope(flex, dev):
             out.update(strand_legs(flex, dev))
         if solids == "all":
@@ -739,7 +699,7 @@ class Builder:
                 out[f"idler_axle_{key}_{t}"] = cyl((*(q - nn * hs), zc), (*(q + nn * hs), zc), P.IDLER[0] / 2)
             g = K.dead_layout(c)
             out[f"dead_pin_{t}"] = cyl_x(*sorted(dead_pin_span(c)), g["ry"], g["rz"], P.DEAD_ROD[0] / 2)
-            out[f"dead_screw_{t}"], out[f"dead_nut_{t}"] = slider_screw(c)
+            out[f"dead_knot_{t}"] = dead_knot(c)
         return out
 
 
@@ -885,21 +845,15 @@ def check_stops(bld: Builder):
 
 
 def check_bought(bld: Builder):
-    """The forearm-side bought parts at q = 0 (idlers, axles, turning pins, sliders, screws, nuts) against each other
+    """The forearm-side bought parts at q = 0 (idlers, axles, turning pins, the knots) against each other
     and the frame. Axles and pins are pressed / thread-formed into the frame, so they count as the frame's body; each
     idler is its own body (it must clear its pocket and every other part)."""
     b = bld.bought(0.0, 0.0)
     parts = {"forearm_frame": bld.frame, "front_cover": bld.front}
     for k, v in b.items():
-        if k.startswith(("idler_", "dead_pin_", "dead_screw_", "dead_nut_")):
+        if k.startswith(("idler_", "dead_pin_", "dead_knot_")):
             parts[k] = v
-    for c in K.CORNERS:
-        parts[f"dead_slider_{corner_tag(c)}"] = bld.sliders[c]
     groups = {k: "fore" for k in parts if k.startswith(("idler_axle_", "dead_pin_", "forearm_frame", "front_cover"))}
-    for c in K.CORNERS:  # slider, its nut and its screw are one adjuster
-        t = corner_tag(c)
-        for k in (f"dead_slider_{t}", f"dead_nut_{t}", f"dead_screw_{t}"):
-            groups[k] = "adj_" + t
     names = list(parts)
     hits = []
     for i in range(len(names)):
@@ -940,7 +894,6 @@ PRINTED = {
     "dev_lug_F": ("PA-CF (or PETG)", "as dev_lug_B"),
     "forearm_frame": ("PETG", "on its back face (y+ down): all walls vertical"),
     "front_cover": ("PETG", "flat"),
-    "dead_slider": ("PETG", "x4 (one shape for every corner); on its side, the screw and strand holes vertical"),
 }
 
 
@@ -953,8 +906,7 @@ def main():
     print("building parts ...")
     bld = Builder()
     q0 = bld.pose(0.0, 0.0, "all")
-    printed = {k: q0[k] for k in PRINTED if k != "dead_slider"}
-    printed["dead_slider"] = bld.sliders[(1, 1)]
+    printed = {k: q0[k] for k in PRINTED}
     printed["palm_flange"] = bld.flange
     for k, v in bld.clamp.items():
         printed[k] = v
@@ -967,8 +919,7 @@ def main():
     for k, s in printed.items():
         valid[k] = bool(s.isValid()) and s.Volume() > 0
         mat = PRINTED[k][0]
-        n = 4 if k == "dead_slider" else 1
-        masses[k] = round(n * s.Volume() / 1000 * (DENS["pacf"] if "PA" in mat else DENS["petg"]), 1)
+        masses[k] = round(s.Volume() / 1000 * (DENS["pacf"] if "PA" in mat else DENS["petg"]), 1)
         sw = s.translate(w)
         cq.exporters.export(sw, str(OUT / f"{k}.step"))
         if not quick:

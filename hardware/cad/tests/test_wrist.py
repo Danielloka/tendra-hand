@@ -181,20 +181,15 @@ def test_rotation_order():
     assert (K.r_palm(0, 20) @ np.array([0, 0, 1.0]))[0] > 0  # dev + -> toward the thumb (+X)
 
 
-def test_dead_adjusters_have_travel():
-    for c in K.CORNERS:
-        assert K.dead_layout(c)["travel"] >= 4.0, c
-
-
-def test_dead_screw_reaches_the_nut_and_spares_the_rod():
-    # M2 x 10 from outside the wall: with the slider at the pocket start it still runs >= 1 mm into the nut;
-    # with the slider at the wall its tip stays short of the pocket start (the rod's side)
-    L = P.DEAD_SCREW[1]
+def test_dead_anchors_hold_the_knot():
+    # fixed dead ends (tension at the servo's ratchet): bridge with the strand hole, open-top knot pit behind it
+    pw, pl, pd = P.DEAD_PIT
+    kd, kc = P.DEAD_KNOT
+    assert kd >= 2 * P.DEAD_STRAND_HOLE  # the knot can't be pulled into the hole
+    assert pw >= kd + kc and pl >= kd + kc and pd >= kd / 2 + kc  # the knot sits in the pit with clearance
+    assert P.DEAD_BRIDGE >= 1.8  # carries the knot at the torque limit
     for c in K.CORNERS:
         g = K.dead_layout(c)
-        inside = L - P.SHELL_T
-        assert inside - g["travel"] >= 0.6 + 1.0, c
-        assert inside <= abs(g["yw"] - g["y0"]), c
-        assert (g["zc"] - P.DEAD_KNOT[0] / 2) - (g["zs"] + P.M2_NUT[0] / 3**0.5 + 0.1) >= 0.3  # nut slot under the knot
-        assert P.DEAD_KNOT[1] <= P.DEAD_SLIDER[1] - 1.5  # 1.5 mm of slider behind the knot
-        assert P.DEAD_KNOT[0] >= 2 * P.DEAD_STRAND_HOLE + 0.6  # the knot can't be pulled into the hole
+        assert abs(g["yp"]) <= abs(g["yw"]) - 0.8, c  # the pit stays inside the block (0.8 wall to the frame wall)
+        assert abs(g["xk"]) + pw / 2 <= g["xw"] - 0.8, c
+        assert c[0] * (g["xk"] - g["x_in"]) >= pw / 2 + 0.9, c  # and from its inner face

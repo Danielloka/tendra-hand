@@ -159,27 +159,32 @@ def crossing(c) -> dict:
 
 
 def dead_layout(c) -> dict:
-    """Corner c's dead-end adjuster (forearm frame): dead hole d (xy), rod centre y / z, strand run-off z, screw axis
-    z, slider pocket centre x, pocket start y0, inner wall face yw, slider travel (mm)."""
+    """Corner c's dead-end anchor (forearm frame): dead hole d (xy), rod centre y / z, strand run-off z, knot x (the
+    bridge hole and the pit), slot end / bridge start y0, bridge end / pit start yb, pit end yp, inner wall face
+    yw, the block's inner x edge x_in."""
     _, (_, d) = legs(c)
     sx, sy = c
     xw = P.SHELL_HALF_X - P.SHELL_T
     yw = (P.SHELL_Y[1] if sy > 0 else P.SHELL_Y[0]) - sy * P.SHELL_T
     rd, rz = P.DEAD_ROD
     ry = d[1] + sy * (rd / 2 + P.WRIST_STRAND_D / 2)
-    sw, sl, _ = P.DEAD_SLIDER
+    pw, pl, _ = P.DEAD_PIT
+    xk = sx * min(abs(d[0]), xw - pw / 2 - 0.8)
     y0 = ry + sy * (rd / 2 + 0.3)
+    yb = y0 + sy * P.DEAD_BRIDGE
+    x_in = min(d[0] - sx * 2.8, xk - sx * (pw / 2 + 0.95), key=lambda v: sx * v)
     return {
         "d": d[:2],
         "ry": ry,
         "rz": rz,
         "zc": rz - rd / 2 - P.WRIST_STRAND_D / 2,
-        "zs": rz - rd / 2 - P.WRIST_STRAND_D / 2 + P.DEAD_SCREW_DZ,
-        "xc": sx * min(abs(d[0]), xw - 0.4 - sw / 2 - 0.15),
+        "xk": xk,
         "xw": xw,
+        "x_in": x_in,
         "y0": y0,
+        "yb": yb,
+        "yp": yb + sy * pl,
         "yw": yw,
-        "travel": abs(yw - y0) - sl,
     }
 
 

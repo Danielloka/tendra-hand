@@ -4,6 +4,24 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+## 2026-12-13: Wrist tensioned at the servos (ratchet spool), fixed dead ends
+
+Owner: no need to tension the tendons in the wrist; that can be done at the motors with the ratchet tensioner.
+The ratchet doesn't fit on the r 3.5 wrist drum (it needs r ≥ ~4.75), so servos 17/18 now carry the hand's
+ratchet spool (r 5). Owner chose this knowing the cost (asked with the numbers):
+
+- Continuous wrist torque −30 % (bigger spool): flex 1.37 N·m straight, ≥ 1.04 everyday, 0.72 worst in the
+  envelope. The everyday continuous target went from 1.3 to 1.0 N·m with this decision.
+- Peak unchanged: the wrist servos' torque limit goes from 55 to 78 % of stall, which gives the same 92 N on the
+  0.4 mm line (safety factor ~2): 4.27 N·m straight, ≥ 3.26 everyday, 2.24 worst.
+- 43 % faster (flex 111°/s), spool travel ±461°.
+- One spool design for all 18 servos; the `wrist_drum` part is gone.
+
+The dead ends became fixed anchors: open-top slot, push-in 2 mm pin, a 0.9 mm hole through a 2 mm solid bridge
+and an open-top knot pit (2.8 × 3, 1.3 deep) behind it. The 4 printed sliders, 4 M2 × 10 screws and 4 M2 nuts are
+gone. Tests: the knot can't pass the hole, it fits the pit, the pit stays inside the block, the wrist spool = the
+hand spool. The firmware has no wrist servos yet; when it gets them, set the 78 % limit on 17/18.
+
 ## 2026-12-13: Wrist 12 mm shorter, knot pockets, and checked for real assembly
 
 Owner marked the forearm-top box (frame between the wrist joint and the bay) and asked for it shorter, for a hole

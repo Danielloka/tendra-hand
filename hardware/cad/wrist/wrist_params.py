@@ -111,7 +111,8 @@ SERVO_NAME = "Feetech HLS3606M"
 SERVO_TRAVEL = (
     2 * 7 * 360.0
 )  # deg: the HLS multi-turn window is +-7 turns (spec); the counts are lost at power-off
-SERVO_TORQUE_LIMIT = 0.55  # fraction of stall set in the servo (firmware): keeps the 0.4 mm line at safety factor ~2
+SERVO_TORQUE_LIMIT = 0.78  # fraction of stall set in the wrist servos (firmware): 92 N on the 0.4 mm line (safety
+# factor ~2), the same strand force as 0.55 on the old r 3.5 drum (2026-12-13: r 5 ratchet spool)
 if FA is not None:
     HLS = FA.HLS
     HORN = FA.HORN
@@ -227,7 +228,8 @@ LEG_DY = (ANCHOR_PIN_D + 0.4) / 2  # 4.2: the two legs leave the pulley this far
 STOP_HOLE = 1.2  # strand holes (dead ends; under idler 2 into the sheath)
 STOP_BELL = (3.0, 1.0)  # mouth countersink on the dead-end holes (dia, depth): the strand tilts up to ~6 deg there
 SHEATH_BORE_W = 2.1  # wrist sheath bore (slide fit; the tube end sits on the shoulder under idler 2)
-WRIST_SPOOL_R = 3.5  # strand centre radius on the wrist servos' spools (hand spools: 5)
+WRIST_SPOOL_R = 5.0  # strand centre radius on the wrist servos' spools: the hand's ratchet spool (owner 2026-12-13:
+# tension at the servo, not in the wrist; was a plain r 3.5 drum: 30 % less continuous torque, same peak, faster)
 WRIST_STRAND_D = 0.40  # same 0.4 mm UHMWPE line as the hand
 LOOPS = {"R": ((1, -1), (-1, 1)), "L": ((-1, -1), (1, 1))}  # servo -> (pull-to-flex strand, its antagonist)
 SHEATH_MU = 0.15  # PTFE on UHMWPE (estimate), for the friction loss in the sheath bends
@@ -238,7 +240,8 @@ SHEATH_WRAP_DEG = 70.0  # total bend of a wrist sheath on its way to the bay (es
 # torque, peak = the firmware torque limit; sheath and tackle friction included. Toward the stops the strands'
 # lever shrinks (cos law), so over the full range only a floor is required (the numbers are in the README).
 WORK_RANGE = ((-30.0, 30.0), (-15.0, 10.0))  # (flex, dev) deg
-TARGET_FLEX_CONT, TARGET_FLEX_PEAK = 1.3, 2.5
+TARGET_FLEX_CONT, TARGET_FLEX_PEAK = 1.0, 2.5  # cont was 1.3: lowered 2026-12-13 when the owner chose the r 5
+# ratchet spool (tension at the servo) over the r 3.5 drum, accepting 30 % less continuous torque (1.04 everyday)
 TARGET_DEV_CONT, TARGET_DEV_PEAK = 1.0, 2.0
 FULL_RANGE_FLOOR = 0.6  # N m continuous, flex and dev, anywhere up to the hard stops
 
@@ -282,27 +285,19 @@ RAIL_HALF = 3.2  # rail: a straight bar +-3.2 across the track (pocket 1.55 + 1.
 RAIL_END = 3.0  # and 3 mm past the stop and the exit
 RAIL_TOP = Z_IDLER1 + IDLER[0] / 2 + 1.0  # -47.5: wall over the pin holes
 POCKET_CLEAR = (0.6, 1.2)  # idler pocket clearance (across the track: per side 0.3; along it: per end)
-#    Dead ends (owner: no ratchet on the wrist spools, set the tension here): the dead leg drops into an open-top
-#    slot, turns 90 deg under a 2 mm aluminium pin (y-ward, away from the centre; pushed in across the slot after the
-#    strand is laid in, from outside the side wall, or for DEAD_PIN_INWARD corners from the box's open middle), runs
-#    through the printed slider (strand hole at the pin's run-off height zc) and is knotted in a pocket on its wall
-#    side (a stopper knot that cannot pull back through the 0.9 hole). An M2 x 10 from outside the
-#    back wall / the frame's low front band runs 3.5 mm above the strand through a hex nut dropped into a slot from
-#    the slider's top and pulls the slider toward the wall (4.4-5.8 mm travel). The pocket stops it turning.
+#    Dead ends (2026-12-13, owner: no tensioning in the wrist, the wrist servos carry the hand's ratchet spool):
+#    a fixed anchor. The dead leg drops into an open-top slot, turns 90 deg under a 2 mm aluminium pin (y-ward, away
+#    from the centre; pushed in across the slot after the strand is laid in, from outside the side wall, or for
+#    DEAD_PIN_INWARD corners from the box's open middle), goes through a 0.9 mm hole in a solid bridge and ends in a
+#    stopper knot in an open-top pit behind it (thread the end through the bridge, pull it up out of the pit, knot
+#    it, let the strand pull the knot down onto the bridge). The tension is set at the servo's ratchet.
 DEAD_ROD = (2.0, Z_IDLER1 - 3.0)  # rod diameter, centre z
-DEAD_SLIDER = (5.2, 4.0, 8.9)  # slider (x, y, z) size: 5.2 wide to hold the 4 mm hex nut with 0.5 walls; top 1.8
-# over the strand
-DEAD_SLIDER_Z0 = -7.1  # slider bottom below the strand height zc (screw at -4.1, nut corners 2.3 + 0.1 + 0.6 floor)
-DEAD_SCREW_DZ = -4.1  # screw axis BELOW the strand (2026-12-13: above it, the left sliders' screws sat in the path
-# of the stop idlers' axle access holes); the nut goes into a slot open on the slider's inner x side
-DEAD_STRAND_HOLE = 0.9  # through the slider, along y: thread the strand through from the rod side
-DEAD_KNOT = (2.6, 2.0)  # knot pocket on the wall side (dia, depth): a triple-overhand stopper knot (~1.8 mm in 0.4
-# line) sits in it, so it is never squeezed against the wall and cannot pull back through the 0.9 hole
-M2_NUT = (4.0, 1.6)  # across flats, thickness; slot + 0.2 each way, 0.6 in from the slider's wall face
-DEAD_SCREW = (2.0, 10.0, 3.8, 1.6)  # M2 x 10 pan head: d, length under the head, head d, head height
-DEAD_TRAVEL = 6.0
+DEAD_STRAND_HOLE = 0.9  # through the bridge, along y
+DEAD_BRIDGE = 2.0  # bridge length (y) between the slot and the knot pit: carries the knot (up to ~92 N)
+DEAD_KNOT = (1.8, 0.4)  # triple-overhand stopper knot in 0.4 line (dia), clearance round it in the pit
+DEAD_PIT = (2.8, 3.0, 1.3)  # knot pit: x width, y length, depth below the strand (knot radius 0.9 + 0.4)
 DEAD_PIN_INWARD = {(1, 1)}  # its pin would pass the x 26 track's idler 1 on the way to the side wall
-DEAD_SLOT_W = 1.2  # open-top strand slot from the drop point to the slider pocket
+DEAD_SLOT_W = 1.2  # open-top strand slot from the drop point to the bridge
 DEAD_PIN_L = 5.0  # 2 mm aluminium turning pin, cut to 5
 FRONT_BAND_TOP = STOP_TOP_Z + 6.0  # -44: the frame's own front wall runs up to here; the front cover starts above it
 

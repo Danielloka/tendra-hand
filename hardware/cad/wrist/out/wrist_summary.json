@@ -2,24 +2,24 @@
  "frame": "V1 world (mm); wrist centre W = [-27.5306, 26.25, -12.0236]",
  "kinematics": {
   "cable": {
-   "flex_cont_Nm": 1.0238419892742474,
-   "flex_peak_Nm": 2.252452376403344,
-   "dev_cont_Nm": 2.778907253426877,
-   "dev_peak_Nm": 6.113595957539129,
-   "flex_cont_Nm_q0": 1.9548571530199232,
+   "flex_cont_Nm": 0.7166893924919551,
+   "flex_peak_Nm": 2.2360709045748997,
+   "dev_cont_Nm": 1.945235077398799,
+   "dev_peak_Nm": 6.069133441484253,
+   "flex_cont_Nm_q0": 1.3684000071139462,
    "sheath_eff": 0.7835913016963119,
-   "strand_force_rated_N": 42.0285,
-   "dowel_force_limit_N": 184.92540000000002,
-   "strand_force_limit_N": 92.46270000000001,
-   "flex_speed_min_deg_s": 78.02363909321961,
-   "dev_speed_min_deg_s": 40.796094310988536,
+   "strand_force_rated_N": 29.41995,
+   "dowel_force_limit_N": 183.580488,
+   "strand_force_limit_N": 91.790244,
+   "flex_speed_min_deg_s": 111.46234156174222,
+   "dev_speed_min_deg_s": 58.28013472998368,
    "loop_change_mm": [
     -1.3879536131784391,
     0.03981009048865758
    ],
    "spool_travel_deg": [
-    -657.4865641259707,
-    658.9473295638627
+    -460.24059488817954,
+    461.2631306947038
    ],
    "jacobian_det_sign_changes": 0,
    "strand_tilt_at_stop_deg": 12.144052950791563,
@@ -36,10 +36,10 @@
      10.0
     ]
    ],
-   "flex_cont_Nm": 1.4906806099837244,
-   "flex_peak_Nm": 3.279497341964194,
-   "dev_cont_Nm": 3.290296827179403,
-   "dev_peak_Nm": 7.238653019794686
+   "flex_cont_Nm": 1.0434764269886112,
+   "flex_peak_Nm": 3.255646452204467,
+   "dev_cont_Nm": 2.303207779025596,
+   "dev_peak_Nm": 7.186008270559861
   },
   "bundle": {
    "min_bend_R": 12.079730642373002,
@@ -63,8 +63,8 @@
   },
   "pocket_reach": 12.565851542971531,
   "clamp_half_x": 12.625,
-  "spool_r": 3.5,
-  "torque_limit": 0.55
+  "spool_r": 5.0,
+  "torque_limit": 0.78
  },
  "valid": {
   "wrist_ring": true,
@@ -73,7 +73,6 @@
   "dev_lug_F": true,
   "forearm_frame": true,
   "front_cover": true,
-  "dead_slider": true,
   "clamp_plate_1": true,
   "clamp_plate_2": true,
   "clamp_plate_3": true,
@@ -85,19 +84,18 @@
   "palm_flange": 14.6,
   "dev_lug_B": 3.2,
   "dev_lug_F": 3.2,
-  "forearm_frame": 54.3,
+  "forearm_frame": 55.8,
   "front_cover": 3.0,
-  "dead_slider": 0.6,
   "clamp_plate_1": 0.4,
   "clamp_plate_2": 0.2,
   "clamp_plate_3": 0.2,
   "clamp_plate_4": 0.3,
   "clamp_lid": 0.2
  },
- "mass_g_printed_total": 86.3,
+ "mass_g_printed_total": 87.2,
  "wrist_size_q0": {
   "x": 61.4,
-  "y": 52.0,
+  "y": 50.4,
   "z": [
    -68.0,
    15.0
@@ -202,10 +200,6 @@
    "material": "PETG",
    "orientation": "flat"
   },
-  "dead_slider": {
-   "material": "PETG",
-   "orientation": "x4 (one shape for every corner); on its side, the screw and strand holes vertical"
-  },
   "clamp_plate_1": {
    "material": "PETG",
    "orientation": "flat on its back (grooves up)"
@@ -227,5 +221,5 @@
    "orientation": "flat on its back (grooves up)"
   }
  },
- "seconds": 176
+ "seconds": 288
 }

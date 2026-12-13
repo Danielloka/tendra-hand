@@ -55,6 +55,7 @@ def test_wrist_lanes_match_the_wrist_frame(sl):
         if s["level"] < 0:
             for ln in s["lanes"].values():
                 assert abs(ln["z_strand"] - s["origin"][2]) == pytest.approx(P.WRIST_SPOOL_R)
+    assert P.WRIST_SPOOL_R == P.SPOOL_R  # the wrist servos carry the hand's ratchet spool (2026-12-13)
 
 
 def test_fan_has_no_crossings_and_gentle_bends(sl):

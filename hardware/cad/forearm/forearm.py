@@ -166,8 +166,7 @@ def servos() -> dict:
         out["servos"].append(place(hls, s))
         out["horns"].append(place(sp["horn"], s))
         out["horns"].append(place(sp["pins"], s))
-        kinds = ("wrist_drum", "centre_screw") if s["level"] < 0 else ("hub", "tensioner", "centre_screw")
-        for k in kinds:
+        for k in ("hub", "tensioner", "centre_screw"):  # every servo, the wrist's too (2026-12-13)
             out["spools"].append(place(sp[k], s))
     return {k: cq.Compound.makeCompound(v) for k, v in out.items()}
 

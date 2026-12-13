@@ -24,7 +24,7 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 | | Value | Why |
 |---|---|---|
 | Servos | 16 × HLS3606M + 2 wrist HLS3606M (17/18, slots `AW` / `BW`: one more right slot per column, 12.5 mm under the lowest left servo) | owner, 2026-12-07 / 2026-12-11 (cable wrist); stall 0.588 N·m, rated 0.147 N·m |
-| Wrist drums | plain two-groove drum, r 3.5, no ratchet (`parts.wrist_drum`); grooves at the hand spool's heights, so the lanes line up | a ratchet needs r ≥ ~4.75; the wrist strands are tensioned at the wrist's dead-end screws. Each strand goes through a 0.8 mm anchor hole and ends in a stopper knot (triple overhand, tail melted) in a Ø2.2 × 1.5 pocket (`KNOT_POCKET`) |
+| Wrist spools | the hand's ratchet spool (r 5) on servos 17/18 too (owner 2026-12-13: tension the wrist at the servo, no tensioners in the wrist); was a plain r 3.5 drum | one spool design for all 18 servos; the wrist's dead ends are fixed knots. 30 % less continuous wrist torque, same peak (torque limit 78 % on 17/18), faster |
 | Spool radius | **5 mm** (strand centre; 6.5 until 2026-12-10) | owner: the newest spool design, more pull; same ratio as V1's 5 mm spool in the router/sim. Strand force **118 N at stall, 29 N rated** |
 | Torque cap | **~75 % of stall** with 0.4 mm line | keeps the knotted line at safety factor 2 (`uv run python -m tendra.tendon`) |
 | Bay section | 77.9 × 82.4 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings, +5.2 for the wrist sheath row) | one case length + two spools wide; two columns deep |
@@ -129,7 +129,6 @@ Printed (PETG or PA-CF; screws are self-tapping into the print unless noted):
 | `transition` | lane plate (floor, one hole per sheath, exhaust slots) + slotted shell around the fan + flange to the wrist | 7 × M2.5 down into the frames, 4 × M3 up into the wrist's inserts |
 | `transition_cover` | closes the front window used to reach those screws | fixing not modelled yet |
 | `cover_L`, `cover_R` | spool access covers with exhaust slots at the top, 8 (L) / 10 (R) bearing bosses (the spools' tip support) | 6 × M2.5 each, into the front walls' ends; MR128ZZ pressed in |
-| wrist drum ×2 | on servos 17/18 (`out/parts/wrist_drum`) | the hand spool's horn pins and centre screw |
 
 Bought: 18 × HLS3606M, 72 × M2 × 5 set screws, 18 × M2.3 × 20 (verify length: 19 mm gives 4 mm in the shaft),
 36 × 2 mm aluminium rod × 6 mm (~22 cm of rod), 18 × MR128ZZ, PTFE tube 1 × 2 mm, M2/M2.5/M3 screws. Later: a 40 × 40 × 10 mm

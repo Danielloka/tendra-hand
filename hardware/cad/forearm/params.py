@@ -157,7 +157,6 @@ BOSS_D = 16.0  # boss around the bearing (2 mm wall)
 SHOULDER_HOLE_D = 10.2  # the cover's shoulder holds the outer race only; the hat top shows through
 SERVO_BEARING_Z = -2.0  # where the HLS output shaft's own bearing takes load (estimate: inside the case, verify)
 ANCHOR_HOLE_D = 0.8  # strand tunnel
-KNOT_POCKET = (2.2, 1.5)  # wrist drum: stopper-knot pocket at each anchor hole's mouth (dia, depth)
 ANCHOR_BRIDGE = 0.9  # material between the tunnel and the groove floor (newest spool: the old skin broke)
 HEAD = (4.0, 1.6)  # M2.3 pan head dia, height
 
@@ -237,13 +236,10 @@ BOSS_Z = (Z["bearing"][0], SPOOL_TOP + COVER_GAP)  # the cover boss reaches in f
 
 # Wrist servos 17/18 (2026-12-11, owner: cable wrist, the 2 HLS moved here from the wrist): one more R slot per
 # column, 12.5 mm under the lowest L servo (level -1, so its sheath row is the outermost). Column A's servo (AW) is
-# the wrist's servo R, column B's (BW) servo L. Each carries a plain two-groove drum (r WRIST_SPOOL_R, no ratchet:
-# the tension is set at the wrist's dead-end screws), its grooves at the hand spool's heights so the lanes line up.
+# the wrist's servo R, column B's (BW) servo L. Since 2026-12-13 (owner: tension at the servo, not in the wrist)
+# each carries the hand's ratchet spool (hub + tensioner, r SPOOL_R); the wrist's dead ends are fixed knots.
 WRIST_SLOTS = {"A": "AW", "B": "BW"}
-WRIST_SPOOL_R = WP.WRIST_SPOOL_R  # 3.5
-WRIST_GROOVE_R = WRIST_SPOOL_R - STRAND_D / 2
-WRIST_DRUM_R = 6.0  # flanges and the top section
-WRIST_ANCHOR_R = (4.0, 4.6)  # axial anchor holes: groove 1 down through the plate, groove 2 up to the top face
+WRIST_SPOOL_R = WP.WRIST_SPOOL_R  # 5.0 = SPOOL_R (test_forearm_layout checks it)
 WRIST_LANES = {  # (slot, lane) -> wrist strand (the corner it pulls); chosen so the fan has no crossing
     ("AW", "flex"): "wrist_BL",  # corner (-1, +1) -> exit (15, 20)
     ("AW", "ext"): "wrist_FR",  # corner (+1, -1) -> exit (22, -0.5)

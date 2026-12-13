@@ -162,6 +162,25 @@ Use medium threadlocker on every set screw.
   `INTERFACE_OPEN`, 4 × M3 inserts at `INTERFACE_BOLTS`. The transition is open at the sides (`MODULE_CUT`) for the
   modules, whose outer walls close it there; the servos' inner tabs screw to its `tab_post`.
 
+## Testing without the wrist: rigid spacer (2026-12-13)
+
+`rigid_spacer.py` builds a stand-in for the whole wrist, locked straight (q = 0), so the hand and forearm can be
+tested before the wrist is built (owner's request):
+
+- **`wrist_spacer`** (one print, PETG, ~55 g): the forearm top's comb plate at the bottom (same 36 comb holes, same
+  4 × M3 inserts from below at (±9.5, ±19.5), so it bolts onto the bay's transition like the wrist), a hollow column
+  the 32 sheaths run straight through (threading windows front and back), and the palm flange's clamp pocket and
+  4 palm inserts at (±23.4, ±8) on top. The palm sits exactly where the wrist holds it at q = 0.
+- **`side_plug_R/L`** (PETG, ~14 g each): three walls that close the transition's side openings for the wrist's
+  actuator modules; each stands on the lane plate and is held by the module's 2 foot screws (M3), and the comb plate
+  closes it on top.
+- Same clamp plates and lid as the wrist. To fit the wrist later: unbolt the palm, take out the clamp stack, unbolt
+  the spacer and the plugs.
+
+Run `uv run --no-project --with cadquery --with numpy --with shapely python -u rigid_spacer.py` (~15–20 min, mostly
+the clash check against the bay, the palm, the clamp stack and the sheaths). Output: `out/rigid/` (V1 world frame);
+`summary.json` is checked by `tests/test_wrist.py`.
+
 ## Open points
 
 - Not printed or tested: tune `PRESS`; check the lead screw's efficiency (0.55 assumed, greased brass on steel).

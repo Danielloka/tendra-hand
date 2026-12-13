@@ -11,6 +11,19 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-13: Rigid wrist spacer, to test the hand and forearm without the wrist
+
+The owner wanted a copy of the Fusion "Forearm" design without the wrist, to test with. The palm can't bolt to the
+forearm directly: the forearm's 4 holes at (±9.5, ±19.5), z −68 (wrist frame) are for the wrist's forearm top; the palm
+bolts 80 mm higher, at (±23.4, ±8) on the wrist's lug tops. So `hardware/cad/wrist/rigid_spacer.py` makes a stand-in
+for the whole wrist, locked straight: the same comb plate and inserts below (insert bosses, the inserts are longer
+than the 4 mm plate), a hollow column the 32 sheaths run straight through (threading windows), the flange's clamp
+pocket and the palm inserts on top (palm exactly where the wrist holds it at q = 0), plus two side plugs that close the
+transition's module openings (held by the modules' foot screws). Same clamp plates. Checked: valid, no clash with the
+bay, palm, clamp stack (only its intended press fit) or the q = 0 sheaths. In Fusion: component "Forearm test (no
+wrist)", a copy of everything but the wrist, 200 mm to the side. Also removed the cable wrist's 4 leftover tendons and
+tubes from the original's sketches.
+
 ## 2026-12-13: Wrist: lead-screw rod drive, slim like 1X (cable wrist saved as tag `wrist-tray-deck-v1`)
 
 Owner: "almost every other hand's wrist doesn't seem visible; 1X's is super slim. The fingers have max 12 N, so the

@@ -145,3 +145,17 @@ def test_rotation_order():
         1
     ] < 0  # flex + -> fingers toward the palm side (-Y)
     assert (K.r_palm(0, 20) @ np.array([0, 0, 1.0]))[0] > 0  # dev + -> toward the thumb (+X)
+
+
+def test_rigid_spacer_build_is_clean():
+    """The rigid wrist spacer (rigid_spacer.py, for testing without the wrist): valid parts, no clashes with the bay,
+    the palm, the clamp stack or the q = 0 sheaths. Reads the build's summary (run rigid_spacer.py to refresh it)."""
+    import json
+
+    f = WRIST / "out" / "rigid" / "summary.json"
+    if not f.exists():
+        pytest.skip("rigid spacer not built")
+    s = json.loads(f.read_text())
+    assert s["clashes"] == {}
+    for k in ("wrist_spacer", "side_plug_R", "side_plug_L"):
+        assert s[k]["valid"]

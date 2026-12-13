@@ -9,6 +9,7 @@ One code base builds firmware for two hands:
 |---|---|---|---|---|
 | `tendra_s3` (default) | **v0** prototype (thumb + index) | 8 | 28BYJ-48 steppers + ULN2003 boards | `include/config.h` |
 | `hand_v1_servo` | **v1** full hand | 20 | Feetech **SCS0009** smart servos on one bus, via the **FE-URT-1** | `include/config_v1.h` |
+| `finger_test` | test bench: one finger | 3 | 28BYJ-48 steppers + ULN2003 boards (own pin map) | `src/finger_test/` |
 
 ## Build, flash, talk to it
 
@@ -128,6 +129,42 @@ Power the servos from their own supply (SCS0009: 4–7.4 V). 16 servos under loa
    - Check that the right joint moves and that **positive closes** the joint. If it opens instead, set `invert = true` for that joint in `config.h`.
 4. Calibrate scale: send `M i 1000`, measure the joint angle (in degrees), then `K i <1000 / angle_in_rad>`. Write the value down (it'll go into `config.h`).
 5. Only then use `J i q` / `P ...` with real angles.
+
+## Finger test bench (env `finger_test`)
+
+A small test firmware for **one finger on three 28BYJ-48 steppers** (own `main` in `src/finger_test/`, same smooth stepper driver as the v0 hand). Nothing moves until a command.
+
+| Motor | ULN2003 IN1–IN4 → GPIO | Joint |
+|---|---|---|
+| 1 | 15, 16, 17, 18 | `index_mcp_abd` (sideways) |
+| 2 | 4, 5, 6, 7 | `index_mcp_flex` (knuckle) |
+| 3 | 40, 39, 38, 37 | `index_pip` (the DIP is linked to it) |
+
+```bash
+pio run -e finger_test -t upload                # flash (only USB connected)
+uv run python -m tendra.finger_test             # keyboard control from the repo root
+```
+
+Keyboard: `q/a`, `w/s`, `e/d` jog motors 1/2/3 (+/−), `1 2 3` = step 2/10/30°, `t` test, `z` zero, space stop, `r` release, `0` back to zero, `l` limit setup, `:` raw command, `x` quit (releases).
+
+**Limit setup** (finger straight, `z` first): press `l` (limits open to ±360°, step 2°), jog one motor at a time to the end of its joint, press `]` for its max (closed) or `[` for its min (open); the mark applies to the motor you jogged last. Press `l` again: the limits go to the firmware and are saved in `~/tendra-data/finger_test_limits.json` (with each motor's direction), loaded on every start. `t` then runs to 80 % of them. Safety: `t` and `l` only work after `z` in that session; during setup only the jog keys, `[ ]`, space, `r`, `i`, `l`, `x` work (2° steps); setup only ends when the firmware accepts all three limits; the firmware refuses `T` while any limit span is over 180°, and `D` resets that motor's limits to ±15°.
+Or type commands in `pio device monitor`. Angles are **motor shaft degrees** (the tendon ratio isn't calibrated):
+
+| Command | Meaning |
+|---|---|
+| `1 <deg>` `2 <deg>` `3 <deg>` | jog motor n (relative, max ±360°) |
+| `G a b c` | go to absolute positions |
+| `T [pct]` | test sequence to *pct* % of each motor's soft limits (default 80), from the zero pose: each motor alone, then a curl with a sideways wiggle; any command ends it after the current move |
+| `X` / `R` | stop smoothly / brake, then coils off |
+| `Z` | current pose = 0 (straighten the finger by hand first) |
+| `V <deg/s>` | speed (default 70, motor cap ~88) |
+| `L n min max` | soft limits of motor n, within ±360° (default: abd ±45°, mcp and pip −15…120°); refused if the motor is outside the new range |
+| `D n` | flip motor n's direction (when stopped; pose becomes 0) |
+| `S` / `I` | status / info |
+
+First run: flash with motor power off; straighten the finger, power the motors, `Z`; jog each motor with a small step (`2` key, then `q`, `w`, `e`) and check it **closes**; if not, `D n`. Then set the real limits (limit setup above) and run `t`. Coils switch off after 1 s idle.
+
+⚠️ This pin map is **not** the 8-motor v0 hand's (GPIO 15-18 is `index_pip` there): only flash `finger_test` onto the finger rig, and `tendra_s3` onto the hand. `I` says which one is running. Keep the FE-URT-1 unplugged (GPIO 17/18 are its UART on v1).
 
 ## Tactile bench (env `tactile_bench`)
 

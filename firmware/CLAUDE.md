@@ -59,6 +59,10 @@ from calibration (on some slots the extensor runs on the hub groove, see `hardwa
 
 - MLX90393 fingertip chips over I2C (Wire GPIO 8/9, Wire1 10/11, 400 kHz), own `main` in `src/tactile/`, no motor pins (the two other envs exclude that folder). **Clashes with V0's pins (8-11): unplug the ULN2003 boards** (boot parks all V0 pins LOW, except GPIO 17/18 = pulled-down inputs because they are the V1 servo UART, and refuses to start I2C if SDA/SCL read LOW or below 2.9 V). Wire1 (10/11) is reserved, not used. Power the servo bus off before flashing it. Text commands + binary CRC frames; protocol and bench run: `firmware/README.md` ("Tactile bench"), PC side `tendra.tactile`.
 
+## Finger test bench (env `finger_test`, 2026-12-10)
+
+- One finger on 3 old 28BYJ-48 steppers: M1 `index_mcp_abd` GPIO 15-18, M2 `index_mcp_flex` GPIO 4-7, M3 `index_pip` GPIO 40, 39, 38, 37 (DIP linked to the PIP). **Different pin map from the 8-motor V0 hand.** Own main in `src/finger_test/`, reuses `Uln2003Stepper`; the other envs exclude that folder. Angles are motor shaft degrees, soft limits per motor (`L`), direction flip (`D`), test sequence (`T`). PC keyboard control: `uv run python -m tendra.finger_test`. Commands: `firmware/README.md` ("Finger test bench").
+
 ## Serial link
 
 Native USB CDC. The baud rate setting is ignored for native USB (it always runs at USB speed), but keep it at 921600 for tools that need a value.

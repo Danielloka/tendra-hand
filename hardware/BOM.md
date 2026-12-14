@@ -63,7 +63,6 @@ The finger and thumb **axles are printed** into the finger modules (Ø 3.96 mm i
 |---|---|---|---|---|---|
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/S44b0c4c5c16b4a2580ac382ad79675976.jpg" width="70" alt="braided PE line"> | [**Dyneema / PE braid 0.40 mm**](https://www.aliexpress.com/i/3256805856035587.html) (8-strand, ~60 lb; check the diameter option) | 32 strands × ~0.5 m (16 joints × flexor + extensor) | ~16 m | 100 m spool | ~$12 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/HTB1cDWfe8Gw3KVjSZFwq6zQ2FXav.jpg" width="70" alt="PTFE tube"> | [**PTFE tube 1 mm ID × 2 mm OD**](https://www.aliexpress.com/item/32730855848.html) | 32 sheaths, forearm → wrist → palm | ~12 m | 20 m | ~$40–60 (cheaper as one bulk length) |
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sc9ac4055a9444a74a28343a7f6d015795.jpg" width="70" alt="18G blunt needle"> | [18G stainless tube](https://www.aliexpress.com/i/3256803083191936.html) (100 mm cannulas; [short needles](https://www.aliexpress.com/item/1005006978670023.html) may be too short) | Thumb strand guides, bent R 5 | 8 | 10+ | ~$6 |
 
 Not 0.15 mm line: it can snap at HLS stall (research log 2026-12-10).
 
@@ -189,7 +188,6 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | **6700ZZ** 10 × 15 × 4 | **2** | 10 | $3 |
 | ☐ | Dyneema/PE braid 0.40 mm | 16 m | 100 m | $12 |
 | ☐ | PTFE 1 × 2 mm | 12 m | 20 m | $50 |
-| ☐ | 18G stainless tube | 8 | 10 | $6 |
 | ☐ | 2 mm aluminium rod | ~0.1 m | 1 m | $3 |
 | ☐ | 3 mm steel dowel pins (3 × 6, 3 × 10) | 32 + 2 | 50 + 5 | $5 |
 | ☐ | T8 lead-8 screw, 100 mm | 2 | 2 | $12 |
@@ -233,6 +231,7 @@ The merges are decided (owner, 2026-12-14); the CAD does not show all of them ye
 
 Done (2026-12-14, `cad/forearm/`):
 
+- ✅ **No 18G steel thumb guides** (owner): the thumb's strands run in PTFE all the way in the Fusion design (the bent steel guides were the CadQuery palm study's).
 - ✅ **No PTFE 2 × 4 mm neck eyelet** (owner): it was a Ø4 × 1.2 ring in the CadQuery palm study's thumb base, not in the Fusion design.
 - ✅ **Forearm turning rods → MR63ZZ idlers** on 3 × 6 mm dowels (owner): ~2 % friction instead of ~27 %; the bay
   is 4 mm taller (forearm 247 → 251 mm). The thumb's two `cmc_rot` idlers stay MR63ZZ, so it is one idler bearing.

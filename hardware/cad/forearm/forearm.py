@@ -506,44 +506,52 @@ def transition_shell_solid() -> cq.Workplane:
 SHELL_MARGIN = 0.5  # sheath surface -> shell inner face
 
 
-def shell_sections(n: int = 11) -> np.ndarray:
+SHELL_BEND_R = 40.0  # radius of the one bend between the straight lower wall and the taper
+
+
+def _bend_y(z: np.ndarray, zb: float, zt: float, y0: float, y1: float, z1: float, r: float) -> np.ndarray:
+    """Half y of a wall that rises straight (y0) to z1, then tapers in a straight line to (zt, y1); the corner at z1
+    is rounded with a tangent arc of radius r (it lies inside the corner)."""
+    m = (y1 - y0) / (zt - z1)
+    th = math.atan(-m)
+    lt = r * math.tan(th / 2)
+    za, zb_ = z1 - lt, z1 + lt * math.cos(th)
+    y = np.where(z <= z1, y0, y0 + m * (z - z1))
+    arc = (z > za) & (z < zb_)
+    y[arc] = (y0 - r) + np.sqrt(r**2 - (z[arc] - za) ** 2)
+    return y
+
+
+def shell_sections(n: int = 27) -> np.ndarray:
     """(z, half x, half y) of the transition shell's OUTER face at n heights from the lane plate to the wrist
-    interface (2026-12-11: no longer one straight taper: the S-shaped sheaths rise vertically first, so the outer
-    rows need the full bay width higher up). Each half size is the straight taper or what the sheaths need
-    (tube + shell + SHELL_MARGIN, up to the flange), raised until the piecewise-linear shell covers every sheath."""
+    interface. A clean profile (owner 2026-12-14; was 11 sections fitted to the tubes, which looked lumpy): the front
+    and back walls rise straight from the bay, bend once (radius SHELL_BEND_R) and taper in one straight line to the
+    wrist; the bend height is the lowest that still keeps every tube SHELL_MARGIN from the inner face. The sides
+    taper in one straight line (they have room)."""
     t = WP.SHELL_T
     hb, yb = X_SIDE + COVER_T, FRONT_Y[1]
     ht, yt = WP.SHELL_HALF_X, WP.SHELL_Y[1]
     zb, zt = Z_TOP, Z_IF
-    fd = np.linspace(0, 1, 201)
-    req = np.zeros((len(fd), 2))
-    z_flange = zt - FLANGE_T
+    zc = np.linspace(zb, zt - FLANGE_T, 400)
+    need = np.zeros((len(zc), 2))
     for pth in LY.fan_routes(SL, FAN_Z0, n=401).values():
-        m = pth[:, 2] <= z_flange
-        f = (pth[m, 2] - zb) / (zt - zb)
-        k = np.clip(np.round(f * 200).astype(int), 0, 200)
-        need = np.abs(pth[m, :2]) + P.TUBE_OD / 2 + t + SHELL_MARGIN
-        np.maximum.at(req, k, need)
-    lin = np.c_[hb + (ht - hb) * fd, yb + (yt - yb) * fd]
-    need = np.maximum(lin, req)
-    fs = np.linspace(0, 1, n)
-    sec = np.array([np.interp(f, fd, need[:, i]) for f in fs for i in (0, 1)]).reshape(n, 2)
-    sec[0], sec[-1] = (hb, yb), (ht, yt)
-    got = np.c_[np.interp(fd, fs, sec[:, 0]), np.interp(fd, fs, sec[:, 1])]
-    short = np.maximum(need - got, 0.0)
-    seg = np.clip(np.searchsorted(fs, fd, side="right") - 1, 0, n - 2)
-    for k in range(n - 1):  # raise both ends of a segment by its worst shortfall (never the two fixed ends)
-        d = short[seg == k].max(0)
-        for kk in (k, k + 1):
-            if 0 < kk < n - 1:
-                sec[kk] = np.maximum(sec[kk], sec[kk] + d)
-    return np.c_[zb + fs * (zt - zb), sec]
+        zz = np.maximum(zc, pth[0, 2])
+        need = np.maximum(need, np.c_[np.abs(np.interp(zz, pth[:, 2], pth[:, 0])), np.abs(np.interp(zz, pth[:, 2], pth[:, 1]))])
+    need += P.TUBE_OD / 2 + t + SHELL_MARGIN
+    hx = hb + (ht - hb) * (zc - zb) / (zt - zb)
+    assert (hx >= need[:, 0]).all(), "shell: the straight side taper cuts a tube"
+    for z1 in np.arange(zb + 2.0, zt - 10.0, 0.1):
+        if (_bend_y(zc, zb, zt, yb, yt, z1, SHELL_BEND_R) >= need[:, 1]).all():
+            break
+    else:
+        raise ValueError("shell: no bend height covers the tubes")
+    zs = np.linspace(zb, zt, n)
+    return np.c_[zs, hb + (ht - hb) * (zs - zb) / (zt - zb), _bend_y(zs, zb, zt, yb, yt, z1, SHELL_BEND_R)]
 
 
 def _shell_lofts(zi0: float, zi1: float):
-    """Outer loft over the whole shell, inner loft (inset by the wall) from zi0 to zi1. Smooth lofts through the
-    sections (owner 2026-12-14: the ruled ones kinked every 6.5 mm). The smooth face dips up to 0.09 below the ruled
-    one just above the lane plate; the tubes still keep >= 0.68 from the inner face (SHELL_MARGIN 0.5)."""
+    """Outer loft over the whole shell, inner loft (inset by the wall) from zi0 to zi1: smooth lofts through the
+    shell_sections profile."""
     t = WP.SHELL_T
     sec = shell_sections()
     out = cq.Solid.makeLoft([_rrect(-hx, hx, -hy, hy, CORNER_R, z) for z, hx, hy in sec], False)

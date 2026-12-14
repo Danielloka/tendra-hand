@@ -466,6 +466,43 @@ def transition() -> cq.Workplane:
     for sx in (-1, 1):
         w = w.cut(PT.box(*sorted((sx * x0, sx * x1)), y0, y1, zi0, z1 - BAY_Z0))
     w = w.union(tab_post())
+    w = w.union(plug_bosses())
+    for x, y, z in plug_screws():  # M2 x 8 self-tapping, from outside through the side plug's lip
+        x0, x1 = sorted((x * (shell_hx(z) - WP.SHELL_T - PLUG_BOSS_L + 0.6), x * (shell_hx(z) + 1.0)))
+        w = w.cut(xcyl(PILOT_M2 / 2, x0, x1, y, z))
+    return w
+
+
+# Side plugs of the rigid wrist spacer (../wrist/rigid_spacer.py; owner 2026-12-14): an L-shaped lip laps over the
+# shell beside each module opening and is screwed into bosses inside the shell, 4 x M2 x 8 per plug, in the bands
+# below and above the side vent slots (the lip has the same slots).
+PLUG_LIP_T = 2.0  # lip outside the shell
+PLUG_LIP_Y = 21.0  # the lip reaches |y| 21 (the opening edge is at 15)
+PLUG_SCREW_Y = 18.0
+PLUG_BOSS_R = 2.5
+PLUG_BOSS_L = 4.0  # boss length inward from the shell's inner face
+
+
+def shell_hx(z: float) -> float:
+    """Half x of the shell's outer face at z (bay frame): the straight side taper of shell_sections."""
+    hb, ht = X_SIDE + COVER_T, WP.SHELL_HALF_X
+    return hb + (ht - hb) * (z - Z_TOP) / (Z_IF - Z_TOP)
+
+
+def plug_screws() -> list[tuple[int, float, float]]:
+    """(side sign x, y, z) of the plug screws (bay frame): one low (just above the lane plate) and one high (just
+    under the flange) on each side of each opening, clear of the side vents."""
+    zi0, zi1 = Z_TOP + PLATE_T, Z_IF - FLANGE_T
+    return [(sx, sy * PLUG_SCREW_Y, z) for sx in (-1, 1) for sy in (-1, 1) for z in (zi0 + PLUG_BOSS_R - 0.3, zi1 - 4.0)]  # low: 0.3 into the plate (tangent breaks the B-rep)
+
+
+def plug_bosses() -> cq.Workplane:
+    w = None
+    for sx, y, z in plug_screws():
+        xi = shell_hx(z) - WP.SHELL_T  # inner face
+        x0, x1 = sorted((sx * (xi - PLUG_BOSS_L), sx * (xi + 0.5)))
+        b = xcyl(PLUG_BOSS_R, x0, x1, y, z)
+        w = b if w is None else w.union(b)
     return w
 
 

@@ -49,6 +49,13 @@ Lab notebook for Tendra Hand. Newest entries at the top.
   face (measured on the built shell: 0.50). Sides: one straight taper. Valid, one body, clean STL. `check_bay.py`
   not run (owner: skip; it took > 25 min with curved walls). In Fusion: transition + cover replaced, tendon and PTFE
   tube sketches redrawn from the code (spool -> idler -> sheath).
+- **Side plugs fastened** (rigid wrist spacer): the modules' foot screws had no holes in the lane plate (3 mm, too thin
+  for an M3 insert), so nothing held the plugs (nor the real modules). Now each plug has an L-shaped lip, 2 mm proud
+  of the shell, lapping over it to |y| 21 and hugging its taper (locates the plug), with the shell's vent slots cut
+  through it; 4 x M2 x 8 self-tapping per plug through the lip into Ø5 bosses inside the transition (y ±18, just
+  above the lane plate and just under the flange, clear of the vents). The low bosses dip 0.3 into the plate (tangent
+  broke the STEP). Plugs and transition valid, one body each, no clashes (rigid_spacer.py). **Open:** the real
+  wrist modules still have no anchor for their foot screws.
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

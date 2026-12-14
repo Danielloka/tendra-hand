@@ -9,10 +9,11 @@ One printed column replaces the wrist's forearm top, cardan, flange and actuator
 - between: a hollow column the 32 sheaths run straight through (their q = 0 path), with a window front and back to
   thread them;
 - two side plugs close the transition's openings for the actuator modules (MODULE_CUT): three walls standing on the
-  lane plate, screwed down with the modules' 2 foot screws each, closed on top by the comb plate.
+  lane plate, closed on top by the comb plate, with an L-shaped lip over the shell around the opening, screwed with
+  4 x M2 x 8 into bosses inside the transition (2026-12-14; the modules' foot screws had no holes in the lane plate).
 
 Swap back to the real wrist: unbolt the palm (4 x M3), take out the clamp stack, unbolt the spacer (4 x M3 from below)
-and the plugs (2 x M3 each). The sheaths, comb and clamp are the same parts.
+and the plugs (4 x M2 each). The sheaths, comb and clamp are the same parts.
 
 Run in hardware/cad/wrist:
     uv run --no-project --with cadquery --with numpy --with shapely python -u rigid_spacer.py
@@ -29,8 +30,11 @@ import cadquery as cq
 
 import kinematics as K
 import wrist as Wr
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "forearm"))
+import forearm as FA  # noqa: E402  (the transition's shell, vents and plug screws)
 import wrist_params as P
-from wrist import box, cyl_y, cyl_z, fuse, prism, rrect_pts
+from wrist import box, cyl_x, cyl_y, cyl_z, fuse, prism, rrect_pts
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out" / "rigid"
@@ -48,8 +52,6 @@ PLUG_T = 2.4
 PLUG_GAP = 0.3  # the plug is 0.3 smaller than MODULE_CUT each way, like the module
 PLUG_TOP = P.FRAME_Z_BOTTOM - 0.3  # under the comb plate
 PLUG_BOTTOM = Wr.MODULE_BOTTOM
-FOOT_BOSS_R = 3.5
-FOOT_BOSS_H = 6.0
 
 
 def make_spacer():
@@ -118,25 +120,33 @@ def make_spacer_palm_v2():
 
 
 def make_plug(s: int = 1):
+    """Three walls in the module opening (outer wall + front and back walls) and an L-shaped lip (owner
+    2026-12-14): the outer face stands PLUG_LIP_T proud of the shell and laps over it to |y| PLUG_LIP_Y, hugging the
+    shell's taper, so the plug drops in and locates itself. 4 x M2 x 8 self-tapping through the lip into bosses inside
+    the transition (FA.plug_screws), clear of the side vents; the lip has the shell's vent slots."""
     x0, x1, y0, y1, _, _ = P.MODULE_CUT
     g, t = PLUG_GAP, PLUG_T
-    xa, xb = (
-        x0 + g,
-        x1 - 1.0 - g,
-    )  # outer face flush with the shell (SHELL_HALF_X), like the module's outer wall
+    xa, xb = x0 + g, x1 - 1.0 - g  # xb: the module's outer wall plane (about the shell face)
     ya, yb = y0 + g, y1 - g
     z0, z1 = PLUG_BOTTOM, PLUG_TOP
-    parts = [
-        box(xb - t, xb, ya, yb, z0, z1),
+    xf = P.SHELL_HALF_X + FA.PLUG_LIP_T  # the lip's outer face
+    dz = FA.BAY_Z0  # bay frame -> wrist frame
+    envelope, _ = FA._shell_lofts(FA.Z_TOP + FA.PLATE_T, FA.Z_IF - FA.FLANGE_T)
+    envelope = envelope.translate(cq.Vector(0, 0, dz))
+    lip = box(xb - 1.0, xf, -FA.PLUG_LIP_Y, FA.PLUG_LIP_Y, z0, z1).cut(envelope)
+    p = fuse(
+        box(xb - t, xf, ya, yb, z0, z1),  # outer wall, out to the lip face
         box(xa, xb, ya, ya + t, z0, z1),
         box(xa, xb, yb - t, yb, z0, z1),
-    ]
-    for x, y in Wr.MODULE_SCREWS_FOOT:
-        parts.append(cyl_z(z0, z0 + FOOT_BOSS_H, x, y, FOOT_BOSS_R))
-        parts.append(box(x, xb - 0.01, y - FOOT_BOSS_R, y + FOOT_BOSS_R, z0, z0 + FOOT_BOSS_H))
-    p = fuse(*parts).intersect(box(xa, xb, ya, yb, z0, z1))
-    for x, y in Wr.MODULE_SCREWS_FOOT:
-        p = p.cut(cyl_z(z0 - 1, z0 + FOOT_BOSS_H + 1, x, y, P.M3_CLEAR / 2))
+        lip,
+    )
+    for y in FA.TRANSITION_VENT_Y:  # keep the shell's side vents open where the lip covers them
+        if abs(y) < FA.PLUG_LIP_Y:
+            zc = sum(FA.TRANSITION_VENT_Z) / 2 + dz
+            p = p.cut(FA.slot_x(xb - 1.5, xf + 1, y, zc, FA.TRANSITION_VENT_Z[1] - FA.TRANSITION_VENT_Z[0]).val())
+    for sx, y, z in FA.plug_screws():
+        if sx > 0:
+            p = p.cut(cyl_x(xb - 2.0, xf + 1, y, z + dz, FA.CLEAR_M2 / 2))
     p = p.clean()
     return p if s > 0 else Wr.mirror_x(p)
 

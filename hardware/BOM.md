@@ -92,7 +92,7 @@ Only **M2** and **M3**, with two exceptions that the parts force on us (marked �
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/i/3256804067244093.html) | Forearm: servo tabs 16 × 4 = **64**, plates **14**, side covers **12** · wrist servo tabs **8** · palm cover **4** | **102** | 150 | ~$5 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/i/3256804067244093.html) | Forearm: servo tabs 16 × 4 = **64**, plates **14**, side covers **12** · wrist servo tabs **8** · palm cover **4** · test side plugs **8** (only for the rigid wrist spacer) | **110** | 150 | ~$5 |
 | — | [**M2 × 5 set screw**](https://www.aliexpress.com/item/32696358870.html) (DIN 916, cup point) | Spool drive pins 16 × 4 = **64** · wrist coupler pins **8** | **72** | 100 | ~$14 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Seea1ef983d724c4dafa0fbdaadef472av.jpg" width="70" alt="M3 socket screw kit"> | [**M3 socket head kit**](https://www.aliexpress.com/i/2251832608527529.html) (160 pcs: 6–30 mm) | **× 8:** palm → wrist 4, modules 4, module back columns 4, nut flanges 4 = 16 · **× 10:** dev lugs 4 + transition → wrist 4 = 8 · **× 12:** U-joints 2 · **× 16:** fan 4 | **30** | 1 kit | ~$10 |
 | — | [**M3 × 4 + M4 × 8 set screws**](https://www.aliexpress.com/item/1005003025091854.html) (one listing, both sizes) | M3 × 4: wrist couplers and collars **6** · ⚠ M4 × 8: the 4 mm **axles** of the wrist cardan's MR84ZZ bearings **4** | 6 + 4 | 10 + 10 | ~$5 |
@@ -198,7 +198,7 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | T8 × 8 brass nut | 2 | 2 | $1 |
 | ☐ | M3 ball link | 2 | 2 | $4 |
 | ☐ | M3 threaded rod | 0.1 m | 1 | $2 |
-| ☐ | M2 × 8 self-tapping | **102** | 150 | $5 |
+| ☐ | M2 × 8 self-tapping | **110** | 150 | $5 |
 | ☐ | M2 × 5 set screw | **72** | 100 | $14 |
 | ☐ | M2.3 × 20 pan head | 16 | 20 | $3 |
 | ☐ | M3 socket head (8/10/12/16 mm) | **30** | 1 kit | $10 |

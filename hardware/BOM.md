@@ -240,12 +240,15 @@ Done (2026-12-14, `cad/forearm/`):
 - ✅ **Forearm M2.5 → M2 × 8 self-tapping** (plates and side covers): M3 would leave only 0.25 mm of wall beside
   its pilot hole, so M2 (the servo-tab screw) was used instead. One screw for the whole bay.
 - ✅ **Fan screws M3 × 14 → M3 × 16** (from the kit): they poke 2 mm into the 5 mm plenum.
+- ✅ **Thumb `cmc_flex` on MR84ZZ + printed axle:** already in Fusion (checked in "Forearm" → Palm v2): the body
+  "Thumb rotate" has two Ø 8.1 × 2.9 seats on the cmc_flex axis (inner gap 7.2), "Thumb end" has two Ø 3.96 × 2.9
+  stubs on a 6.6 mm block (0.3 side clearance), the same pattern as the finger joints. The old pinned thumb base
+  (`pin_cmc_a/b`) is hidden and not on the list.
 
 Still to do:
 
-1. **Thumb `cmc_flex`: Ø 3 steel pins → MR84ZZ + printed axle**, like every other finger and thumb joint.
-2. **DIP linkage pins 1.5 → 2 mm** (holes in the linkage plates and bars), if the fingers still use the linkage.
-3. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
+1. **DIP linkage pins 1.5 → 2 mm** (holes in the linkage plates and bars), if the fingers still use the linkage.
+2. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
 
 ## Still to check
 

@@ -34,8 +34,9 @@ Lab notebook for Tendra Hand. Newest entries at the top.
   ended 0.01 above the plate top, leaving a crescent face OCCT meshed wrongly. They now end flush with the top,
   where the angled chords start (`np.interp` clamps the chords' intended start 1 mm lower to the plate top). One
   body, clean mesh, no tube overlap.
-**Next:** remaining merges in Fusion: thumb `cmc_flex` on MR84ZZ + printed axle, DIP linkage pins 2 mm, palm cover
-M2 × 8.
+- **Thumb `cmc_flex` already on MR84ZZ** in Fusion ("Forearm" → Palm v2): "Thumb rotate" has two Ø 8.1 × 2.9 seats
+  on the cmc_flex axis, "Thumb end" two Ø 3.96 × 2.9 stubs (0.3 mm side clearance). Nothing to change.
+**Next:** DIP linkage pins 2 mm, palm cover M2 × 8.
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

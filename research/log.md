@@ -1275,3 +1275,13 @@ scale or hanging weights; with servos, add gravity feed-forward and a current-li
 **Findings (manufacturer claims):** 37 DOF, 19 of them active. Forearm actuators pull the finger tendons, and the MCP joints and wrist are driven directly by motors. The joints are rolling and pin-free. 35 N fingertip force (40 N thumb, 60 N pinch). The hand weighs < 300 g (1.3 kg with the forearm). One tendon can be swapped in about 3 min. Joint angles are estimated from tendon length plus a correction model. **No public source names a glove**: the L1 demo used webcam hand tracking, and their data-collection hardware probably comes from partner Lumos Robotics.
 
 **Takeaways:** a direct-drive MCP is a possible V2 answer to our MCP torque gap. 30–40 N is the 2026 flagship fingertip level. Keep pin joints until someone tests rolling joints independently. Quick tendon swap is worth designing for. Webcam tracking is enough for our first teleop data.
+
+## 2026-12-14: text-to-cad installed; printability check of the Palm v2 wrist spacer
+
+**What:** installed the text-to-cad plugin (github.com/earthtojake/text-to-cad, MIT; skills `cad`, `print3d`, `fea`, ...) for Claude Code (user scope) and its `cad` CLI 0.11.25 (`uv tool install cad`, telemetry turned off with `cad telemetry off`). Owner's printer: **Bambu Lab X2D, 0.2 mm nozzle, Bambu PLA Basic** (Bambu Studio presets).
+
+**Check:** `cad step dfm hardware/cad/wrist/out/rigid/wrist_spacer_palm_v2.step --process printing --material pla --nozzle 0.2 --printer "<Bambu Studio project>.3mf"` → **FAILED**: 29 faces with a 0.3 mm wall (minimum 0.4 = two 0.2 mm beads). The ⌀4 holes (r 2, likely the M3 heat-set insert holes) pass 0.3 mm from the flat side face at y = 17.95 (palm-side window/plate region, z −8.6…−2.5). Warnings: 5 flat overhangs, one 10.2 mm bridge, two ⌀14 horizontal holes (crown sags; teardrop or support), 4 knife edges. Best orientation is the current Z-up (least support). The STL check agrees (15 places, 0.30 mm).
+
+**Slicing:** OrcaSlicer is not installed. Bambu Studio's own CLI (`bambu-studio.exe --slice 0 --load-settings ... --load-filaments ...`) runs, but with system presets it **does not fill in the inherited parents**: the G-code said layer 0.2 (asked 0.08), bed 200 × 200 × 100 (defaults), and it stopped with -102 (G-code in the unprintable area of a multi-extruder printer). Don't use headless slices from bare system presets; slice in the Bambu Studio app, or from a project 3MF the owner saved.
+
+**Next:** owner decides on the thin walls (move the insert holes in, shrink the window or thicken the side) in Fusion, then re-run the check.

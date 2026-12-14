@@ -72,7 +72,7 @@ Not 0.15 mm line: it can snap at HLS stall (research log 2026-12-10).
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S5bd31755c11640cfb79654225a9e6c21R.jpg" width="70" alt="aluminium round rod"> | [**2 mm aluminium rod**](https://www.aliexpress.com/item/1005009599022636.html) (2 × 500 mm option) | Wrist U-joint pins 2 × 9 mm · wrist stop pins 4 × 6 mm · DIP linkage pins 8 × ~8 mm · finger edge rods (if used) | ~0.1 m + finger rods | 1 m | ~$3 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S5bd31755c11640cfb79654225a9e6c21R.jpg" width="70" alt="aluminium round rod"> | [**2 mm aluminium rod**](https://www.aliexpress.com/item/1005009599022636.html) (2 × 500 mm option) | Wrist U-joint pins 2 × 9 mm · wrist stop pins 4 × 6 mm · finger edge rods (if used) | ~0.1 m + finger rods | 1 m | ~$3 |
 | — | [**3 mm steel dowel pins**](https://www.aliexpress.com/w/wholesale-3mm-dowel-pin-304-stainless.html) (search link; 304 stainless, 3 × 6 and 3 × 10) | Forearm idler axles 32 × (3 × 6) · thumb idler axles 2 × (3 × 10) | 34 | 50 + 5 | ~$5 |
 
 Cut the 2 mm rod with a fine saw or side cutters and deburr. The dowel pins are bought to length (no cutting).
@@ -244,11 +244,12 @@ Done (2026-12-14, `cad/forearm/`):
   "Thumb rotate" has two Ø 8.1 × 2.9 seats on the cmc_flex axis (inner gap 7.2), "Thumb end" has two Ø 3.96 × 2.9
   stubs on a 6.6 mm block (0.3 side clearance), the same pattern as the finger joints. The old pinned thumb base
   (`pin_cmc_a/b`) is hidden and not on the list.
+- ✅ **No DIP linkage pins:** every finger joint uses printed pins and MR84ZZ bearings (owner, 2026-12-14), so
+  there are no metal pins in the fingers.
 
 Still to do:
 
-1. **DIP linkage pins 1.5 → 2 mm** (holes in the linkage plates and bars), if the fingers still use the linkage.
-2. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
+1. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
 
 ## Still to check
 

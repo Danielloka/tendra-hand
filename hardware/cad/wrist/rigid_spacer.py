@@ -9,8 +9,9 @@ One printed column replaces the wrist's forearm top, cardan, flange and actuator
 - between: a hollow column the 32 sheaths run straight through (their q = 0 path), with a window front and back to
   thread them;
 - two side plugs close the transition's openings for the actuator modules (MODULE_CUT): three walls standing on the
-  lane plate, closed on top by the comb plate, with an L-shaped lip over the shell around the opening, screwed with
-  4 x M2 x 8 into bosses inside the transition (2026-12-14; the modules' foot screws had no holes in the lane plate).
+  lane plate, closed on top by the comb plate, flush with the shell: a lip on each side lies in a rebate of the
+  shell, screwed with 4 x M2 x 8 into bosses inside the transition (2026-12-14; the modules' foot screws had no
+  holes in the lane plate).
 
 Swap back to the real wrist: unbolt the palm (4 x M3), take out the clamp stack, unbolt the spacer (4 x M3 from below)
 and the plugs (4 x M2 each). The sheaths, comb and clamp are the same parts.
@@ -120,33 +121,37 @@ def make_spacer_palm_v2():
 
 
 def make_plug(s: int = 1):
-    """Three walls in the module opening (outer wall + front and back walls) and an L-shaped lip (owner
-    2026-12-14): the outer face stands PLUG_LIP_T proud of the shell and laps over it to |y| PLUG_LIP_Y, hugging the
-    shell's taper, so the plug drops in and locates itself. 4 x M2 x 8 self-tapping through the lip into bosses inside
-    the transition (FA.plug_screws), clear of the side vents; the lip has the shell's vent slots."""
+    """Three walls in the module opening (outer wall + front and back walls) and a lip on each side (an L in
+    section; owner 2026-12-14): the outer wall and the lips follow the shell's outer face, flush with it, the lips
+    lying in the shell's rebates beside the opening (FA.plug_rebates), so the plug drops in from outside, locates
+    itself and the forearm reads as one smooth surface. 4 x M2 x 8 self-tapping through the lips into bosses inside
+    the transition (FA.plug_screws), clear of the side vents; the lips have the shell's vent slots."""
     x0, x1, y0, y1, _, _ = P.MODULE_CUT
     g, t = PLUG_GAP, PLUG_T
-    xa, xb = x0 + g, x1 - 1.0 - g  # xb: the module's outer wall plane (about the shell face)
+    xa = x0 + g
     ya, yb = y0 + g, y1 - g
     z0, z1 = PLUG_BOTTOM, PLUG_TOP
-    xf = P.SHELL_HALF_X + FA.PLUG_LIP_T  # the lip's outer face
-    dz = FA.BAY_Z0  # bay frame -> wrist frame
-    envelope, _ = FA._shell_lofts(FA.Z_TOP + FA.PLATE_T, FA.Z_IF - FA.FLANGE_T)
-    envelope = envelope.translate(cq.Vector(0, 0, dz))
-    lip = box(xb - 1.0, xf, -FA.PLUG_LIP_Y, FA.PLUG_LIP_Y, z0, z1).cut(envelope)
+    dz = cq.Vector(0, 0, FA.BAY_Z0)  # bay frame -> wrist frame
+    env = FA.shell_envelope().translate(dz)
+
+    def skin(depth: float, ylo: float, yhi: float):
+        return box(25.0, 60.0, ylo, yhi, z0, z1).intersect(env.cut(FA.shell_envelope(depth).translate(dz)))
+
+    ry0, ry1 = FA.PLUG_REBATE_Y[0] + g, FA.PLUG_REBATE_Y[1] - g
     p = fuse(
-        box(xb - t, xf, ya, yb, z0, z1),  # outer wall, out to the lip face
-        box(xa, xb, ya, ya + t, z0, z1),
-        box(xa, xb, yb - t, yb, z0, z1),
-        lip,
+        skin(t, ya, yb),  # outer wall, flush with the shell
+        skin(FA.PLUG_REBATE_D, ry0 - 1.0, ry1),  # lips in the rebates (overlap the wall by 1 in y)
+        skin(FA.PLUG_REBATE_D, -ry1, -ry0 + 1.0),
+        box(xa, 60.0, ya, ya + t, z0, z1).intersect(env),
+        box(xa, 60.0, yb - t, yb, z0, z1).intersect(env),
     )
-    for y in FA.TRANSITION_VENT_Y:  # keep the shell's side vents open where the lip covers them
-        if abs(y) < FA.PLUG_LIP_Y:
-            zc = sum(FA.TRANSITION_VENT_Z) / 2 + dz
-            p = p.cut(FA.slot_x(xb - 1.5, xf + 1, y, zc, FA.TRANSITION_VENT_Z[1] - FA.TRANSITION_VENT_Z[0]).val())
+    for y in FA.TRANSITION_VENT_Y:  # keep the shell's side vents open where the lips cover them
+        if ry0 < abs(y) < ry1:
+            zc = sum(FA.TRANSITION_VENT_Z) / 2 + FA.BAY_Z0
+            p = p.cut(FA.slot_x(25.0, 60.0, y, zc, FA.TRANSITION_VENT_Z[1] - FA.TRANSITION_VENT_Z[0]).val())
     for sx, y, z in FA.plug_screws():
         if sx > 0:
-            p = p.cut(cyl_x(xb - 2.0, xf + 1, y, z + dz, FA.CLEAR_M2 / 2))
+            p = p.cut(cyl_x(25.0, 60.0, y, z + FA.BAY_Z0, FA.CLEAR_M2 / 2))
     p = p.clean()
     return p if s > 0 else Wr.mirror_x(p)
 

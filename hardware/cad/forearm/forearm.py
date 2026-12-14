@@ -466,6 +466,7 @@ def transition() -> cq.Workplane:
     for sx in (-1, 1):
         w = w.cut(PT.box(*sorted((sx * x0, sx * x1)), y0, y1, zi0, z1 - BAY_Z0))
     w = w.union(tab_post())
+    w = w.cut(plug_rebates())
     w = w.union(plug_bosses())
     for x, y, z in plug_screws():  # M2 x 8 self-tapping, from outside through the side plug's lip
         x0, x1 = sorted((x * (shell_hx(z) - WP.SHELL_T - PLUG_BOSS_L + 0.6), x * (shell_hx(z) + 1.0)))
@@ -473,14 +474,36 @@ def transition() -> cq.Workplane:
     return w
 
 
-# Side plugs of the rigid wrist spacer (../wrist/rigid_spacer.py; owner 2026-12-14): an L-shaped lip laps over the
-# shell beside each module opening and is screwed into bosses inside the shell, 4 x M2 x 8 per plug, in the bands
-# below and above the side vent slots (the lip has the same slots).
-PLUG_LIP_T = 2.0  # lip outside the shell
-PLUG_LIP_Y = 21.0  # the lip reaches |y| 21 (the opening edge is at 15)
-PLUG_SCREW_Y = 18.0
-PLUG_BOSS_R = 2.5
-PLUG_BOSS_L = 4.0  # boss length inward from the shell's inner face
+# Side plugs of the rigid wrist spacer (../wrist/rigid_spacer.py; owner 2026-12-14): beside each module opening the
+# shell has a PLUG_REBATE_D deep rebate in its outer face; the plug's lip lies in it, flush with the shell (one smooth
+# surface), and is screwed into bosses inside the shell, 4 x M2 x 8 per plug, in the bands below and above the side
+# vent slots (the lip has the same slots).
+PLUG_REBATE_D = 1.2  # rebate depth = lip thickness (half the 2.4 shell)
+PLUG_REBATE_Y = (15.0, 20.0)  # |y| of the rebate: from the opening edge to just before the shell's corner round
+PLUG_SCREW_Y = 17.5
+PLUG_BOSS_R = 2.2
+PLUG_BOSS_L = 5.5  # boss length inward from the shell's inner face
+
+
+def shell_envelope(inset: float = 0.0) -> cq.Solid:
+    """The shell's outer envelope (a solid), inset by `inset` all round: the smooth loft of shell_sections."""
+    return cq.Solid.makeLoft(
+        [_rrect(-hx + inset, hx - inset, -hy + inset, hy - inset, CORNER_R - inset, z) for z, hx, hy in shell_sections()],
+        False,
+    )
+
+
+def plug_rebates() -> cq.Workplane:
+    """The outer PLUG_REBATE_D of the shell beside both module openings, lane plate top to the shell top."""
+    skin = cq.Workplane().add(shell_envelope()).cut(cq.Workplane().add(shell_envelope(PLUG_REBATE_D)))
+    w = None
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            y0, y1 = sorted((sy * PLUG_REBATE_Y[0], sy * PLUG_REBATE_Y[1]))
+            x0, x1 = sorted((sx * 25.0, sx * 50.0))
+            b = PT.box(x0, x1, y0, y1, Z_TOP + PLATE_T, Z_IF + 1.0)
+            w = b if w is None else w.union(b)
+    return skin.intersect(w)
 
 
 def shell_hx(z: float) -> float:

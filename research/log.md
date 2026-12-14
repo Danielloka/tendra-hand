@@ -56,6 +56,11 @@ Lab notebook for Tendra Hand. Newest entries at the top.
   above the lane plate and just under the flange, clear of the vents). The low bosses dip 0.3 into the plate (tangent
   broke the STEP). Plugs and transition valid, one body each, no clashes (rigid_spacer.py). **Open:** the real
   wrist modules still have no anchor for their foot screws.
+- **Side plugs made flush** (owner: "more smooth and clean"): the proud 2 mm lip is gone. The shell has a 1.2 mm deep
+  rebate beside each opening (|y| 15..20, lane plate to the top); the plug's outer wall and its two lips follow the
+  shell's outer loft exactly (same envelope, `FA.shell_envelope`), the lips lie in the rebates, so outside it is one
+  smooth surface with a seam. Screws now at y ±17.5 into Ø4.4 bosses 5.5 long. Plugs 14.6 g, valid, one body, no
+  clashes, zero overlap with the transition.
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

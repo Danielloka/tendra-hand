@@ -51,7 +51,7 @@ come from the drawing, not from a real part.
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/H4423ba19e0f649deb8e69b5d1bbe189e1.jpg" width="70" alt="MR84ZZ bearing"> | [**MR84ZZ** 4 × 8 × 3 mm](https://es.aliexpress.com/item/32335253074.html) (pick ZZ 4x8x3, not 4x8x2) | Fingers 4 × 4 joints × 2 = **32** · thumb `cmc_flex`, `mcp_flex`, `ip` 3 × 2 = **6** · wrist cardan **4** | **42** | 50 (5 packs of 10) | ~$14 |
-| — | [**MR63ZZ** 3 × 6 × 2.5 mm](https://www.ebay.de/itm/303749604968) (10-pack; or AliExpress: search "MR63ZZ 10pcs") | Forearm turning idlers, one per strand **32** · thumb `cmc_rot` idlers in the palm **2** | **34** | 40 (4 packs of 10) | ~$10 |
+| — | [**MR63ZZ** 3 × 6 × 2.5 mm](https://www.ebay.de/itm/303749604968) (10-pack; or AliExpress: search "MR63ZZ 10pcs") | Forearm turning idlers, one per strand **32** · thumb `cmc_rot` idlers in the palm **2** · spares for lost or rough ones **16** | **34** | 50 (5 packs of 10) | ~$12 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/S1efc10f6bea243a9bac5d54e48f35f6b8.jpg" width="70" alt="MR128ZZ bearing"> | [**MR128ZZ** 8 × 12 × 3.5 mm](https://www.aliexpress.com/item/1005006494444569.html) | Spool tip bearings in the side covers **16** · wrist module bearing plates **2** | **18** | 20 (2 packs) | ~$8 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/S58f7fc4ee63d4b42a7aff9efbd7c0e7dJ.jpg" width="70" alt="6700ZZ bearing"> | [**6700ZZ** 10 × 15 × 4 mm](https://aliexpress.com/item/1907469475.html) | Thumb rotation (`cmc_rot`) base in the palm | **2** | 1 pack of 10 | ~$3 |
 
@@ -185,7 +185,7 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | Feetech HLS3606M | 18 | 20 | $340 |
 | ☐ | Feetech bus cables | 5–10 | 10 | $10 |
 | ☐ | **MR84ZZ** 4 × 8 × 3 | **42** | 50 | $14 |
-| ☐ | **MR63ZZ** 3 × 6 × 2.5 | **34** | 40 | $10 |
+| ☐ | **MR63ZZ** 3 × 6 × 2.5 | **34** | 50 | $12 |
 | ☐ | **MR128ZZ** 8 × 12 × 3.5 | **18** | 20 | $8 |
 | ☐ | **6700ZZ** 10 × 15 × 4 | **2** | 10 | $3 |
 | ☐ | Dyneema/PE braid 0.40 mm | 16 m | 100 m | $12 |

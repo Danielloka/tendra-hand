@@ -1,174 +1,248 @@
-# Tendra Hand V1: bill of materials (shopping list)
+# Tendra Hand V1: shopping list
 
-> Written 2026-12-13. For the hand being printed now: the CadQuery palm, wrist and forearm with **Feetech HLS3606M**
-> servos (`hardware/cad/palm/`, `wrist/`, `forearm/`, `fingertip/`). The firmware and the simulation still describe
-> the older SCS0009 V1. Prices are **rough estimates in USD**, not quotes. Part lists per assembly come from the
-> READMEs in those folders; power and wiring (section F) is a recommendation, not yet designed in the repo.
+> **One right hand with its wrist and forearm**: the CadQuery palm, wrist and forearm, the Fusion fingers ("Palm v2")
+> and 18 × Feetech **HLS3606M**. Updated 2026-12-14. Pictures are the shops' own photos and link to nothing; click
+> the **part name** to open the shop. Prices are rough snapshots (USD) from 2026-12-14: check them in the cart.
+> The firmware and the simulation still describe the older SCS0009 V1.
 
-## Overview
+**How to read it:** sections 1–11 say what each part is for and how many go where. The **[order list](#order-list-totals)**
+at the end adds every use of a part into one total, with how much to buy. Section 12 (touch fingertips) is a later
+step with its own subtotal.
 
-| # | Category | Rough cost | Needed for |
-|---|---|---|---|
-| A | Servos (18 × HLS3606M) | ~$540, or $0 if Feetech sends them | Moving anything |
-| B | Bearings | ~$40 | Spools, wrist, thumb, finger joints |
-| C | Tendons, sheaths, pins, rods | ~$60 | Moving the joints |
-| D | Wrist drive parts | ~$25 | The 2-axis wrist |
-| E | Screws, inserts, threadlocker | ~$40 (kits) | Everything |
-| F | Power and wiring | ~$70–90 | Running 18 servos safely |
-| G | Electronics already owned | $0 | Control |
-| H | Cooling | ~$20 | Long, hard grips (can wait) |
-| I | Printing material | ~$40–90 | All printed parts |
-| J | Touch-sensing fingertips | ~$300–400 | A later step, not needed for first motion |
-| K | Tools (only if missing) | ~$50–100 | Assembly and tests |
+## At a glance
 
-**Total:** about **$300–350** with sponsored servos, about **$850** if the servos are bought. Touch fingertips add
-about $300–400.
+| | Different parts to buy | Rough cost |
+|---|---|---|
+| 1. Motors and control | 2 (+2 owned) | ~$350 ($10 if the servos are sponsored) |
+| 2. Bearings | **3** | ~$25 |
+| 3. Tendons and tubes | 4 | ~$75 |
+| 4. Pins and rods | **1** | ~$3 |
+| 5. Wrist drive | 4 | ~$20 |
+| 6. Screws, set screws, inserts | 7 (only **M2** and **M3**, plus 2 exceptions) | ~$40 |
+| 7. Glue | 2 | ~$32 |
+| 8. Power | 7 | ~$75 |
+| 9. Cooling | 2 | ~$19 |
+| 10. Filament | 2 (+1 optional) | ~$51 (+$37) |
+| 11. Tools | 4 | ~$47 |
+| **Total for the hand** | **~38** | **~$740**, or **~$400 with sponsored servos** |
+| 12. Touch fingertips (later) | 13 | ~$300–370 |
+
+Parts were merged to keep the list short (owner, 2026-12-14): **one joint bearing** (MR84ZZ) for every finger, thumb,
+wrist and idler bearing; **one pin stock** (2 mm rod); **screws only M2 and M3**. Some of these need small CAD changes:
+see [Design changes](#design-changes-these-merges-need).
 
 ---
 
-## A. Servos
+## 1. Motors and control
 
-| Qty | Part | Spec | Where it goes |
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Scf20ae8a2fd84b428f8948b50ead6a301.jpg" width="70" alt="Feetech HLS3606M servo"> | [**Feetech HLS3606M** servo](https://www.aliexpress.com/item/1005007103453444.html) (Feetech store, AliExpress) | 16 hand joints (IDs 1–16) + 2 wrist (17, 18) | **18** | 20 (2 spare) | ~$340 (≈$17 each) |
+| — | [Feetech 3-pin bus cable](https://www.aliexpress.com/w/wholesale-feetech-servo-bus-cable.html) (search: "Feetech 3P 5264 bus cable") | Daisy-chain extensions | 5–10 | 10 | ~$10 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sac26b6bc56a94b368db67531b4bd610eT.png" width="70" alt="ESP32-S3 dev board"> | [ESP32-S3-N16R8 dev board](https://www.aliexpress.com/item/1005013033169318.html) (pick the N16R8 option) | Controller | 1 | **owned** | ($6) |
+| — | [Feetech FE-URT-1](https://www.seeedstudio.com/Feetech-FE-URT-1-p-6705.html) (Seeed; being replaced by FE-URT-2) | PC/ESP32 ↔ servo bus | 1 | **owned** | ($10) |
+
+Measure one servo before printing the spine and frames: horn seat height, tab hole spacing and the shaft thread
+come from the drawing, not from a real part.
+
+## 2. Bearings (3 types)
+
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/H4423ba19e0f649deb8e69b5d1bbe189e1.jpg" width="70" alt="MR84ZZ bearing"> | [**MR84ZZ** 4 × 8 × 3 mm](https://es.aliexpress.com/item/32335253074.html) (pick ZZ 4x8x3, not 4x8x2) | Fingers 4 × 4 joints × 2 = **32** · thumb `cmc_flex`, `mcp_flex`, `ip` 3 × 2 = **6** · wrist cardan **4** · thumb `cmc_rot` idlers **2** | **44** | 50 (5 packs of 10) | ~$14 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S1efc10f6bea243a9bac5d54e48f35f6b8.jpg" width="70" alt="MR128ZZ bearing"> | [**MR128ZZ** 8 × 12 × 3.5 mm](https://www.aliexpress.com/item/1005006494444569.html) | Spool tip bearings in the side covers **16** · wrist module bearing plates **2** | **18** | 20 (2 packs) | ~$8 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S58f7fc4ee63d4b42a7aff9efbd7c0e7dJ.jpg" width="70" alt="6700ZZ bearing"> | [**6700ZZ** 10 × 15 × 4 mm](https://aliexpress.com/item/1907469475.html) | Thumb rotation (`cmc_rot`) base in the palm | **2** | 1 pack of 10 | ~$3 |
+
+The finger and thumb **axles are printed** into the finger modules (Ø 3.96 mm in the Fusion parts), so they cost nothing.
+
+## 3. Tendons and tubes
+
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S44b0c4c5c16b4a2580ac382ad79675976.jpg" width="70" alt="braided PE line"> | [**Dyneema / PE braid 0.40 mm**](https://www.aliexpress.com/i/3256805856035587.html) (8-strand, ~60 lb; check the diameter option) | 32 strands × ~0.5 m (16 joints × flexor + extensor) | ~16 m | 100 m spool | ~$12 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/HTB1cDWfe8Gw3KVjSZFwq6zQ2FXav.jpg" width="70" alt="PTFE tube"> | [**PTFE tube 1 mm ID × 2 mm OD**](https://www.aliexpress.com/item/32730855848.html) | 32 sheaths, forearm → wrist → palm | ~12 m | 20 m | ~$40–60 (cheaper as one bulk length) |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/H2ea53aa7ec194dcfa32c799f8dad8b76w.jpg" width="70" alt="PTFE Bowden tube"> | [PTFE tube 2 mm ID × 4 mm OD](https://www.aliexpress.com/i/3256801749623853.html) | Thumb neck eyelet (Ø 4) | 1 piece | 1 m | ~$3 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sc9ac4055a9444a74a28343a7f6d015795.jpg" width="70" alt="18G blunt needle"> | [18G stainless tube](https://www.aliexpress.com/i/3256803083191936.html) (100 mm cannulas; [short needles](https://www.aliexpress.com/item/1005006978670023.html) may be too short) | Thumb strand guides, bent R 5 | 8 | 10+ | ~$6 |
+
+Not 0.15 mm line: it can snap at HLS stall (research log 2026-12-10).
+
+## 4. Pins and rods (1 type)
+
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S5bd31755c11640cfb79654225a9e6c21R.jpg" width="70" alt="aluminium round rod"> | [**2 mm aluminium rod**](https://www.aliexpress.com/item/1005009599022636.html) (2 × 500 mm option) | Forearm turning rods 32 × 6 mm · wrist U-joint pins 2 × 9 mm · wrist stop pins 4 × 6 mm · DIP linkage pins 8 × ~8 mm · finger edge rods (if used) | ~0.3 m + finger rods | 1 m | ~$3 |
+
+Cut with a fine saw or side cutters, deburr, polish the forearm rods (the braid slides on them). If the braid wears
+grooves, 2 mm silver steel fits the same holes.
+
+## 5. Wrist drive
+
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S84250ba5c99b4cec8ffa48eb81adbbfd5.png" width="70" alt="T8 lead screw"> | [**T8 lead screw, lead 8**, 100 mm](https://www.aliexpress.com/item/1005007457419235.html) (choose **lead 8** (4-start), not lead 2) | One per wrist module, cut to 82 mm | 2 | 2 | ~$12 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Hf9808583dc124b74a9c4b02006138c3eM.jpg" width="70" alt="T8 brass nut"> | [T8 × 8 brass flange nut](https://www.aliexpress.com/item/4000777123199.html) | Carriages | 2 | 2 | ~$1 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S229f667d63614cc79a2a44df12038dcdq.jpg" width="70" alt="M3 ball link"> | [M3 RC ball link](https://www.aliexpress.com/item/1005004043955065.html) (check: 4.8 mm ball) | Carriage → push rod | 2 | 2 | ~$4 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sa7cbc573d0b14c2f92d7d58afed41f52r.jpg" width="70" alt="M3 threaded rod"> | [M3 stainless threaded rod](https://aliexpress.com/item/1005009252035403.html) (100 mm) | Push rods, 2 × ~44 mm | 1 | 1 | ~$2 |
+
+## 6. Screws, set screws and inserts
+
+Only **M2** and **M3**, with two exceptions that the parts force on us (marked ⚠).
+
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/i/3256804067244093.html) | Servo tabs: hand 16 × 4 = **64** · wrist servos **8** · palm cover **4** | **76** | 100 | ~$3 |
+| — | [**M2 × 5 set screw**](https://www.aliexpress.com/item/32696358870.html) (DIN 916, cup point) | Spool drive pins 16 × 4 = **64** · wrist coupler pins **8** | **72** | 100 | ~$14 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Seea1ef983d724c4dafa0fbdaadef472av.jpg" width="70" alt="M3 socket screw kit"> | [**M3 socket head kit**](https://www.aliexpress.com/i/2251832608527529.html) (160 pcs: 6–30 mm) | **× 8:** palm → wrist 4, modules 4, module back columns 4, nut flanges 4 = 16 · **× 10:** forearm plates 14 + side covers 12 + dev lugs 4 + transition → wrist 4 = 34 · **× 12:** U-joints 2 · **× 16:** fan 4 | **56** | 1 kit | ~$10 |
+| — | [**M3 × 4 + M4 × 8 set screws**](https://www.aliexpress.com/item/1005003025091854.html) (one listing, both sizes) | M3 × 4: wrist couplers and collars **6** · ⚠ M4 × 8: the 4 mm **axles** in MR84ZZ bearings: wrist cardan 4 + thumb idlers 2 = **6** | 6 + 6 | 10 + 10 | ~$5 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sd70dc273097b40b3a445ffeccffb1901K.jpg" width="70" alt="brass heat-set inserts"> | [**Heat-set inserts** M3 + M4](https://www.aliexpress.com/item/1005005962679263.html) | M3: wrist flange, lugs, forearm top, carriages, ball studs ~**20** · M4: under the 6 axle set screws **6** | 20 + 6 | 50 + 10 | ~$7 |
+| — | ⚠ [**M2.3 × 20 pan head**](https://www.aliexpress.com/w/wholesale-M2.3-pan-head-screw.html) (search link) | Spool centre screw into the servo shaft, cut to length | **16** | 20 | ~$3 |
+
+⚠ **Why two exceptions:** the HLS3606M shaft is threaded **M2.3** (its own horn screw), so the spool's centre screw
+must be M2.3. The **M4 × 8 set screws** are not fasteners but steel 4 mm axles for the MR84ZZ bearings.
+
+## 7. Glue
+
+| Picture | Part | Used where | Buy | ~Price |
+|---|---|---|---|---|
+| <img src="https://images.clasohlson.com/medias/sys_master/h6a/hff/68939738906654.jpg" width="70" alt="Loctite threadlocker"> | [Medium threadlocker](https://www.clasohlson.com/no/Loctite-skruelasing-/p/31-9015) (Clas Ohlson; Loctite 243 class) | Every set screw | 1 | ~$12 (130 NOK) |
+| <img src="https://m.media-amazon.com/images/P/B0B8L9TW56.01._SCLZZZZZZZ_.jpg" width="70" alt="Loctite 638"> | [Bearing retainer Loctite 638](https://www.amazon.de/dp/B0B8L9TW56) (Amazon.de) | Bearings pressed into printed parts | 1 | ~$20 |
+
+## 8. Power and wiring
+
+18 servos stalling at once draw up to ~23 A, so the supply must be big. The HLS3606M runs on 4.5–7.4 V.
+
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| — | [**Mean Well RSP-150-5**](https://www.mouser.com/ProductDetail/MEAN-WELL/RSP-150-5?qs=hJ2CX3hEdVE7RaMUbpovPg%3D%3D) (5 V / 30 A, trim up to ~5.5 V; also at [RS Norway](https://no.rs-online.com/web/p/switching-power-supplies/7911061)) | Servo power | 1 | 1 | ~$50 |
+| — | [Emergency stop, 22 mm, latching 1NC](https://www.aliexpress.com/w/wholesale-red-mushroom-emergency-stop-push-button.html) (search: "XB2-ES542") | Cuts servo power at once | 1 | 1 | ~$2 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S9c550a79ec21473480ae3311ca995c12P.jpg" width="70" alt="blade fuse holder"> | [Blade fuse holders + fuses](https://www.aliexpress.com/item/1005012706853763.html) (pick **10 A**) | One per branch of 6 servos | 3 | 5 | ~$4 |
+| — | [1000 µF 16 V capacitors](https://www.aliexpress.com/item/1005006048291139.html) (10 pcs) | One per branch | 3 | 10 | ~$2 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Saae68ed3b6a040de9635baa08ef84af6a.jpg" width="70" alt="bus bar"> | [4-stud bus bar](https://www.aliexpress.com/item/1005012609315770.html) (+ ring terminals) | Splits + and − into 3 branches (not through the FE-URT-1) | 2 | 2 | ~$5 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S9efe7d97344e459ebd9bcc01436f7225V.jpg" width="70" alt="silicone wire"> | [Silicone wire kit incl. 16 AWG](https://www.aliexpress.com/item/1005005450546335.html) | Supply → branches → servos | ~2 m | 1 kit | ~$8 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S911e96df18094ca6944828f554c9d7ceJ.png" width="70" alt="XT60 connectors"> | [XT60 pairs with leads](https://www.aliexpress.com/item/1005006069296787.html) | Plug the hand off the supply | 2 | 3 | ~$3 |
+
+At 5.5 V the servos give ~0.53 N·m instead of 0.59 at 6 V. A real 6 V / 25 A supply was not found in a good shop;
+it is an upgrade for later.
+
+## 9. Cooling
+
+| Picture | Part | Used where | Buy | ~Price |
+|---|---|---|---|---|
+| <img src="https://m.media-amazon.com/images/P/B00NEMGCIA.01._SCLZZZZZZZ_.jpg" width="70" alt="Noctua NF-A4x10 5V fan"> | [Noctua NF-A4x10 5V](https://www.amazon.de/dp/B00NEMGCIA) | Under the forearm's bottom plate (4 × M3 × 16 from the kit) | 1 | ~$17 |
+| — | [IRLZ44N MOSFET switch module](https://www.aliexpress.com/w/wholesale-IRLZ44N-mosfet-module.html) (search link) | ESP32 switches the fan when a servo gets warm | 1 | ~$2 |
+
+## 10. Filament
+
+| Picture | Part | Used where | Buy | ~Price |
+|---|---|---|---|---|
+| <img src="https://3d.nice-cdn.com/upload/image/product/large/default/3djake-petg-black-237467-en.jpg" width="70" alt="PETG filament"> | [**PETG** 1.75 mm, 1 kg](https://3djake.com/3djake/petg-black-2) (3DJake) | Palm, fingers, forearm bay, spools, covers, wrist | 1 kg | ~$22 |
+| <img src="https://3d.nice-cdn.com/upload/image/product/large/default/3djake-tpu-a95-black-1207069-en.png" width="70" alt="TPU filament"> | [TPU 95A 1.75 mm](https://www.3djake.com/3djake/tpu-a95-black) | Palm and finger pads | 1 roll | ~$29 |
+| <img src="https://3d.nice-cdn.com/upload/image/product/large/default/polymaker-fiberon-pa612-cf15-black-175-mm-500-g-1799916-en.png" width="70" alt="PA-CF filament"> | *Optional:* [PA612-CF15, 500 g](https://www.3djake.com/polymaker/fiberon-pa612-cf15-black) | Stronger wrist parts (PETG also works) | 0.5 kg | ~$37 |
+
+Print the bearing fit ring and the spool test set before the full run.
+
+## 11. Tools (only what's missing)
+
+| Picture | Part | For | ~Price |
 |---|---|---|---|
-| 16 | **Feetech HLS3606M** | 0.59 N·m at 6 V, 4.5–7.4 V, current feedback, 25-tooth spline | Hand joints, IDs 1–16, forearm bay |
-| 2 | **Feetech HLS3606M** | same | Wrist, IDs 17 and 18, lead-screw modules |
-| 1–2 | HLS3606M (spare) | same | Recommended: one dead servo stops the hand |
+| <img src="https://m.media-amazon.com/images/P/B000V4B2ZW.01._SCLZZZZZZZ_.jpg" width="70" alt="Bondhus ball-end hex key"> | [2.5 mm ball-end hex key](https://www.amazon.de/dp/B000V4B2ZW) (Bondhus) | Palm screws through the open back | ~$15 |
+| — | [Pin punch set 2–6 mm](https://www.amazon.de/dp/B003YC996M) | Pressing in the 2 mm rods | ~$16 |
+| — | [Heat-set insert tips M2–M5](https://www.amazon.de/dp/B08B17VQLD) | Inserts with a soldering iron | ~$11 |
+| — | 12 mm socket or spanner (any hardware store, e.g. Biltema) | Spool tensioner hex | ~$5 |
 
-Check that each servo comes with its horn and lead. Measure one before printing the spine and frames: horn seat
-height, tab hole spacing and the M2.3 shaft thread come from the drawing, not from a real part.
+Also useful: digital calipers, a luggage scale or hanging weights (tendon tests), a sharp tube cutter.
 
-## B. Bearings
+## 12. Touch-sensing fingertips (later step)
 
-| Qty | Bearing | Size (mm) | Where it goes |
-|---|---|---|---|
-| 18 (+2 spare) | **MR128ZZ** | 8 × 12 × 3.5 | 16 spool tip bearings in the side covers + 2 in the wrist modules |
-| 4 | **MR84ZZ** | 4 × 8 × 3 | Wrist cardan lugs |
-| 2 | **6700ZZ** | 10 × 15 × 4 | Thumb base, pressed into the palm |
-| 2 | **MR63ZZ** | 3 × 6 × 2.5 | Thumb `cmc_rot` idlers |
-| ~36 | Finger joint bearings | **check in Fusion** | 2 per joint: 4 fingers × 4 joints + thumb MCP and IP |
+Details: `electronics/fingertip_tt5/README.md`. Not needed to make the hand move.
 
-Small bearings are cheap in packs of 10, which also gives spares. The finger joint bearing size is not written in
-the repo notes: check the Fusion "Tendra Hand V1" fingers before ordering.
-
-## C. Tendons, sheaths, pins and rods
-
-| Qty | Part | Spec | Where it goes |
-|---|---|---|---|
-| 1 spool (≥ 50 m) | **Dyneema/UHMWPE braid, 0.4 mm** | ~50–80 lb | 32 strands of ~0.5 m. Not 0.15 mm: it can snap at HLS stall (log 2026-12-10) |
-| ~20 m | **PTFE tube, 1 mm ID × 2 mm OD** | (PEEK 1 × 2 fits the same bores) | 32 sheaths forearm → wrist → palm, plus spares |
-| ~0.5 m | PTFE tube, 2 mm ID × 4 mm OD (Bowden tube) | | Thumb neck eyelet (Ø4) |
-| 8 + spare | **18G stainless hypotube** | bent R 5 | Thumb strand guides |
-| ~0.5 m | **2 mm aluminium rod**, polished | 6061 | 32 forearm turning rods (6 mm each) + 6 wrist pins |
-| 8 + spare | **1.5 mm steel pins** | | DIP linkage, 2 per finger |
-| 4 | **3 mm steel dowels** | ≥ 10 mm | 2 thumb `cmc_flex` pins + 2 idler axles |
-| ? | Finger joint axles | match the bearings | Check in Fusion with the bearings |
-
-If the braid wears grooves into the aluminium rods, 2 mm silver steel or stainless rod fits the same holes.
-
-## D. Wrist drive
-
-| Qty | Part | Spec |
-|---|---|---|
-| 2 | **T8 lead screw, lead 8 mm (4-start)** | 82 mm (or 100 mm cut down) |
-| 2 | **T8 brass flange nut, lead 8** | must match the 8 mm lead |
-| 2 | **M3 RC ball link** | 4.8 mm ball |
-| 1 | M3 threaded rod | 2 pieces of ~44 mm |
-
-## E. Screws, inserts and small items
-
-Assortment kits are easier and cheaper than single sizes.
-
-| Item | About | Where it goes |
-|---|---|---|
-| **M2 × 8 self-tapping** | ~75 | 64 forearm servo tabs + 8 wrist servo tabs |
-| **M2 × 5 set screws (steel)** | 64 + spares | 4 drive pins per spool horn |
-| **M2.3 × ~20 screws** | 16 + spares | Spool centre screws (check length on a real servo) |
-| M2 × 6 self-tapping | 4 | Palm cover |
-| M2 screws | 8 | Wrist couplers (horn pins) |
-| M2.5 screws, various lengths | ~40 | Side covers, bottom plate, frames, transition |
-| M3 × 8 / × 10 / × 12 | ~16 | Palm → wrist, wrist modules and dev lugs, U-joints |
-| M3 × 4 set screws | 6 | Wrist couplers and collars |
-| M4 × 8 set screws | 4 | Cardan axles |
-| **Heat-set inserts** M3 (~20) and M4 (4) | | Wrist flange, lugs, forearm top, carriages |
-| Medium threadlocker (blue) | 1 | Every set screw |
-| Bearing retaining compound | 1 | Bearings pressed into printed parts |
-
-## F. Power and wiring (recommendation)
-
-Worst case, 18 servos stalling at 6 V draw about 18 × 1.3 A ≈ 23 A.
-
-| Qty | Part | Note |
-|---|---|---|
-| 1 | **6 V, ≥ 25 A (~150 W) power supply** | Alternative: Mean Well LRS-150F-5 (5 V 26 A) trimmed up to ~5.5 V (trusted brand, a little less torque). The V0 5 V / 2 A supply is far too small |
-| 1 | Main switch or **emergency-stop button** | Cuts servo power at once |
-| 3 | 10 A blade fuses + holders | One per branch of 6 servos |
-| 3 | 1000 µF 16 V capacitors | One per branch |
-| 1 | Power distribution block / bus bar | Servo power goes here, not through the FE-URT-1 |
-| ~2 m | 16–18 AWG silicone wire (red/black) | Supply → branches |
-| a few | XT60 or similar connectors | |
-| 3–6 | Spare or extension servo leads | Check the connector type on the delivered servos |
-
-## G. Electronics already owned
-
-- ESP32-S3-N16R8 + USB-C cable
-- FE-URT-1 signal converter
-
-The HLS servos need a new firmware driver (own memory table, not the SCS0009's): software only, nothing to buy.
-
-## H. Cooling (can wait)
-
-| Qty | Part |
-|---|---|
-| 1 | 40 × 40 × 10 mm **5 V fan** (e.g. Noctua NF-A4x10 5V) |
-| 4 | M3 × 14 self-tapping fan screws |
-| 1 | Small logic-level MOSFET module (ESP32 switches the fan) |
-
-## I. Printing material
-
-| Material | Amount | For |
-|---|---|---|
-| **PETG** | ~1 kg | Palm, forearm bay, spools, covers, fingers |
-| PA-CF (optional) | ~0.5 kg | Stronger wrist parts (PETG also works) |
-| TPU | small roll | Palm and fingertip pads (later) |
-
-Print the bearing fit test ring and the spool test set before the full run.
-
-## J. Touch-sensing fingertips (later step)
-
-Details: `hardware/electronics/fingertip_tt5/README.md` and `research/experiments/2026-12-05-fingertip-sensor/electronics/PCB_SPEC.md`.
-
-| Qty | Part | Note |
-|---|---|---|
-| 20 + 4 spare | **MLX90393SLW-ABA-011-RE** | Pad chips; thin stock at LCSC, buy at Digi-Key |
-| 5 + 1 spare | **MLX90393ELW-ABA-012-RE** | Tip chips; 0 stock at LCSC, buy at Digi-Key and consign to JLC |
-| 5–10 | **TT5 flex PCB**, assembled at JLCPCB | Files in `electronics/fingertip_tt5/fab/` |
-| 25+ / 5+ | 100 nF / 1 µF 0402 capacitors | Only if soldering the boards yourself |
-| ~25 | **N52 magnets Ø2 × 1 mm** | 5 per tip + spares |
-| 1 each | **Dragon Skin 20** + **Dragon Skin 10** (trial kits) + mould release | Two-layer skin |
-| 5 | Brass M1.6 screws | Board screws; never steel near the chips |
-| short piece | Brass tube | Hollow DIP pin for the wires |
-| 10 | M2 screws | Nail clamps |
-| ~2 m | 36 AWG silicone wire, 4 colours | |
-| 1 | TCA9548A breakout | I2C hub for the first hand |
-| 1–2 | Adafruit 4022 MLX90393 breakout | Bench test before ordering PCBs |
-
-## K. Tools (only what's missing)
-
-- Soldering iron with a heat-set insert tip
-- Hex keys, including a **2.5 mm ball-end** (palm screws through the open back)
-- **12 mm socket or spanner** (spool tensioner hex)
-- 2 mm pin punch (turning rods)
-- Digital calipers
-- Luggage scale or hanging weights (tendon force and friction tests)
-- Sharp tube cutter
+| Picture | Part | Used where | Total | Buy | ~Price |
+|---|---|---|---|---|---|
+| <img src="https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/003/213/191/413%7E16QFN-1-3X3%7ELW%7E16_sml%28200x200%29.jpg" width="70" alt="MLX90393 QFN"> | [MLX90393**SLW-ABA-011**-RE](https://www.digikey.com/en/products/detail/melexis-technologies-nv/MLX90393SLW-ABA-011-RE/5031683) (Digi-Key) | Pad chips, 4 per tip | 20 | 24 | ~$43 |
+| <img src="https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/003/213/191/413%7E16QFN-1-3X3%7ELW%7E16_sml%28200x200%29.jpg" width="70" alt="MLX90393 QFN"> | [MLX90393**ELW-ABA-012**-RE](https://www.digikey.com/en/products/detail/melexis-technologies-nv/MLX90393ELW-ABA-012-RE/6605148) (Digi-Key; send to JLC) | Tip chip, 1 per tip | 5 | 6 | ~$12 |
+| — | [TT5 flex PCB, assembled](https://jlcpcb.com/pcb-fabrication/flexible-pcb) (JLCPCB; files in `electronics/fingertip_tt5/fab/`) | One per tip | 5 | 5–10 | ~$80–150 |
+| — | [N52 magnets Ø 2 × 1 mm](https://www.aliexpress.com/w/wholesale-neodymium-magnet-2x1mm.html) (check "N52") | 5 per tip | 25 | 50 | ~$5 |
+| <img src="https://www.formx.eu/p/image.php/large/29ee90afb2cbfe4c.jpg" width="70" alt="Dragon Skin 20"> | [Dragon Skin 20, trial unit](https://shop.smooth-on.com/dragon-skin-20) | Skin shell (1 mm, holds the magnets) | 1 | 1 | ~$39 |
+| <img src="https://www.formx.eu/p/image.php/large/290d2ebb28101a89.jpg" width="70" alt="Dragon Skin 10"> | [Dragon Skin 10 Medium, trial unit](https://shop.smooth-on.com/dragon-skin-10-medium) | Soft layer | 1 | 1 | ~$39 |
+| <img src="https://www.formx.eu/p/image.php/large/9123aeae3d7752f9.jpg" width="70" alt="Ease Release 200"> | [Ease Release 200](https://www.formx.eu/seal-and-release/release-agents/ease-release/ease-release-200---340-gr.php) (FormX; aerosol) | Mould release | 1 | 1 | ~$23 |
+| — | [Brass M1.6 screws](https://www.aliexpress.com/w/wholesale-M1.6-brass-screw.html) (search link) | Board screw (never steel near the chips) | 5 | 1 pack | ~$3 |
+| — | [Brass tube 4 mm OD](https://www.aliexpress.com/item/4000337533587.html) (thin wall) | Hollow DIP pin for the wires | 1 piece | 300 mm | ~$3 |
+| — | [36 AWG silicone wire](https://www.aliexpress.com/w/wholesale-36awg-silicone-wire.html) (search link) | 4 wires per tip | ~2 m | 4 colours | ~$5 |
+| <img src="https://cdn-shop.adafruit.com/970x728/2717-05.jpg" width="70" alt="TCA9548A breakout"> | [Adafruit TCA9548A](https://www.adafruit.com/product/2717) | I2C hub for the first hand | 1 | 1 | ~$7 |
+| <img src="https://cdn-shop.adafruit.com/970x728/4022-10.jpg" width="70" alt="Adafruit MLX90393 breakout"> | [Adafruit MLX90393 breakout](https://www.adafruit.com/product/4022) | Bench test before ordering PCBs | 2 | 2 | ~$30 |
+| — | M2 screws (from section 6's M2 × 8 bag, or short M2 machine screws) | Nail clamps, 2 per tip | 10 | — | — |
 
 ---
 
-## Before ordering
+## Order list (totals)
 
-1. **Finger joint bearings and axles:** size not documented; check in Fusion first.
-2. **Thumb:** the parts above the thumb base still come from the V2 study, so its hardware may change.
-3. **Order in two rounds:** first servos, a few bearings, line, PTFE and screw kits for fit tests; the rest once the
-   test prints fit.
+Every use of a part added up. **Need** = what the hand uses; **Buy** = with packs and spares.
+
+| ✓ | Part | Need | Buy | ~Price |
+|---|---|---|---|---|
+| ☐ | Feetech HLS3606M | 18 | 20 | $340 |
+| ☐ | Feetech bus cables | 5–10 | 10 | $10 |
+| ☐ | **MR84ZZ** 4 × 8 × 3 | **44** | 50 | $14 |
+| ☐ | **MR128ZZ** 8 × 12 × 3.5 | **18** | 20 | $8 |
+| ☐ | **6700ZZ** 10 × 15 × 4 | **2** | 10 | $3 |
+| ☐ | Dyneema/PE braid 0.40 mm | 16 m | 100 m | $12 |
+| ☐ | PTFE 1 × 2 mm | 12 m | 20 m | $50 |
+| ☐ | PTFE 2 × 4 mm | 0.1 m | 1 m | $3 |
+| ☐ | 18G stainless tube | 8 | 10 | $6 |
+| ☐ | 2 mm aluminium rod | ~0.3 m | 1 m | $3 |
+| ☐ | T8 lead-8 screw, 100 mm | 2 | 2 | $12 |
+| ☐ | T8 × 8 brass nut | 2 | 2 | $1 |
+| ☐ | M3 ball link | 2 | 2 | $4 |
+| ☐ | M3 threaded rod | 0.1 m | 1 | $2 |
+| ☐ | M2 × 8 self-tapping | **76** | 100 | $3 |
+| ☐ | M2 × 5 set screw | **72** | 100 | $14 |
+| ☐ | M2.3 × 20 pan head | 16 | 20 | $3 |
+| ☐ | M3 socket head (8/10/12/16 mm) | **56** | 1 kit | $10 |
+| ☐ | M3 × 4 set screw | 6 | 10 | } $5 |
+| ☐ | M4 × 8 set screw (axles) | 6 | 10 | } |
+| ☐ | M3 heat-set insert | ~20 | 50 | } $7 |
+| ☐ | M4 heat-set insert | 6 | 10 | } |
+| ☐ | Threadlocker (medium) | 1 | 1 | $12 |
+| ☐ | Loctite 638 | 1 | 1 | $20 |
+| ☐ | Mean Well RSP-150-5 | 1 | 1 | $50 |
+| ☐ | Emergency stop | 1 | 1 | $2 |
+| ☐ | 10 A fuse holders | 3 | 5 | $4 |
+| ☐ | 1000 µF 16 V capacitors | 3 | 10 | $2 |
+| ☐ | Bus bars | 2 | 2 | $5 |
+| ☐ | 16 AWG silicone wire | 2 m | 1 kit | $8 |
+| ☐ | XT60 pairs | 2 | 3 | $3 |
+| ☐ | Noctua NF-A4x10 5V | 1 | 1 | $17 |
+| ☐ | MOSFET module | 1 | 1 | $2 |
+| ☐ | PETG 1 kg | 1 | 1 | $22 |
+| ☐ | TPU 95A | 1 | 1 | $29 |
+| ☐ | Tools (key, punch set, insert tips, socket) | – | as needed | $47 |
+| | **Total for the hand** | | | **≈ $740** (≈ $400 with sponsored servos) |
+| | + optional PA-CF | | | + $37 |
+| | + touch fingertips (section 12) | | | + $300–370 |
+
+**Bearings: 3 types, 64 bearings in the hand** (44 + 18 + 2).
+**Screws: 76 M2 tapping + 72 M2 set + 56 M3 + 16 M2.3 + 12 set screws (M3/M4)** ≈ 230 in total.
+
+---
+
+## Design changes these merges need
+
+The merges are decided (owner, 2026-12-14); the CAD does not show all of them yet:
+
+1. **Thumb `cmc_rot` idlers: MR63ZZ → MR84ZZ** on an M4 × 8 set-screw axle in an M4 insert (like the wrist cardan).
+   The idler tail in the palm's thenar housing grows from Ø 6 to Ø 8; the strand radius on the idler grows ~0.75 mm.
+2. **Thumb `cmc_flex`: Ø 3 steel pins → MR84ZZ + printed axle**, like every other finger and thumb joint.
+3. **Forearm M2.5 → M3:** 14 plate screws + 12 side-cover screws; pilot holes 2.1 → 2.5 mm (`PILOT_M25` in
+   `cad/forearm/forearm.py`).
+4. **DIP linkage pins 1.5 → 2 mm** (holes in the linkage plates and bars).
+5. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
+6. **Fan screws M3 × 14 → M3 × 16** (from the kit): they poke 2 mm into the 5 mm plenum.
+
+## Still to check
+
+- **Finger edge rods:** the Fusion fingers have Ø 2.0 holes; count the rods per finger to firm up the rod length.
+- **Servo shaft thread** (M2.3) and the horn: measure on a delivered servo.
+- **Power supply:** RSP-150-5 stock was unclear; RS Norway lists it.
+- Links marked "search link" had no fixed product page (AliExpress blocked the search); pick a listing with good reviews.
 
 Keep this file current when a part changes in the CAD (the per-assembly lists in the folder READMEs are the source).

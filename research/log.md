@@ -11,6 +11,18 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-14: Decision: fewer different bought parts (BOM)
+
+**Goal:** owner: a shopping list that is easy to build from, with as few different parts as possible.
+**Result:** `hardware/BOM.md` rewritten (pictures, shop links, totals). Found in Fusion "Palm v2": every finger and
+thumb joint has 2 × Ø 8.1 bearing seats and a Ø 3.96 axle; the owner confirmed: all of them use **MR84ZZ 4 × 8 × 3**
+on **printed axles**, except the thumb rotation (6700ZZ). Owner's merges: thumb `cmc_rot` idlers MR63ZZ → MR84ZZ;
+all small pins 2 mm (DIP linkage 1.5 → 2); screws only M2 and M3 (forearm M2.5 → M3). Exceptions that stay: the
+spool centre screw is **M2.3** (HLS shaft thread), and M4 × 8 set screws as the 4 mm axles of the wrist cardan and
+the idlers. Result: 3 bearing types (44 MR84ZZ, 18 MR128ZZ, 2 6700ZZ), one rod stock, ~38 different parts, ≈ $740
+(≈ $400 with sponsored servos) + $300–370 for the touch fingertips.
+**Next:** the CAD changes listed in `hardware/BOM.md` ("Design changes these merges need").
+
 ## 2026-12-13: Rigid wrist spacer, to test the hand and forearm without the wrist
 
 The owner wanted a copy of the Fusion "Forearm" design without the wrist, to test with. The palm can't bolt to the

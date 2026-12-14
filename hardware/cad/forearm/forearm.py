@@ -8,10 +8,10 @@ wrist's frame (FRAME_Z_BOTTOM, opening) is final.
 
 Printed parts (PETG or PA-CF, 0.2 mm layers):
 - spine: the bar between the two servo columns; the inner tabs of every servo screw to its sides
-- frame_A / frame_B: per column the outer tab beam, two rod ladders (one per side) and the front wall
+- frame_A / frame_B: per column the outer tab beam, two idler ladders (one per side) and the front wall
 - plate_bottom (air intake grille + 40 mm fan mount), transition (its floor is the "lane plate": every sheath
   passes it in its own hole)
-Bought: 16 x HLS3606M, 32 x 2 mm aluminium rod x 6 mm, 94 x M2 x 8 self-tapping (64 hand servo tabs, 4 wrist servo
+Bought: 16 x HLS3606M, 32 x MR63ZZ idlers on 32 x 3 x 6 mm steel dowels, 94 x M2 x 8 self-tapping (64 hand servo tabs, 4 wrist servo
 inner tabs, 14 plate screws, 12 side-cover screws: one screw for the whole bay since 2026-12-14, the plates and covers
 were M2.5); later a 40 x 40 x 10 mm 5 V fan + 4 x M3 x 16 socket head (from the M3 kit; was M3 x 14 self-tapping).
 
@@ -42,18 +42,17 @@ OUT = Path(__file__).resolve().parent / "out" / "bay"
 # geometry numbers of the structure (bay frame)
 # ---------------------------------------------------------------------------------------------------------------
 CLR = 0.5  # general clearance printed part <-> servo / spool
-SLOT_W = P.SLOT_W  # lane slot in a ladder (the strand runs in it, over its rod)
+SLOT_W = P.SLOT_W  # lane slot in a ladder (its idler turns in it)
 WALL_IN = (P.COL_FLEX - SLOT_W / 2 - 2.2, P.COL_FLEX - SLOT_W / 2)  # |x| of the inner ladder wall
 WALL_MID = (P.COL_FLEX + SLOT_W / 2, P.COL_EXT - SLOT_W / 2)
 WALL_OUT = (P.COL_EXT + SLOT_W / 2, P.COL_EXT + SLOT_W / 2 + 2.2)
-ROD_L = P.ROD["len"]  # 6 mm: across the 2.4 slot and 1.8 into the wall on each side
-ROD_HOLE_D = P.ROD["d"] - 0.05  # press fit (ream to 2.0 if the rod won't go in); through every wall of the ladder,
-# so each rod is pushed in from the outside (side cover off) to its own slot
+DOWEL_HOLE_D = P.IDLER["d"] - 0.05  # press fit (ream to 3.0 if the dowel won't go in); through every wall of the
+# ladder, so each dowel is pushed in from the outside (side cover off) through its idler
 SPOOL_CUT_R = P.CUP_R + 1.0  # ladders keep this far from every spool axis
 SLOT_Y_END = P.ROW_MAX + P.TUBE_OD / 2 + 0.3  # slots end here (outer rows + sheath)
 FRONT_T = 3.0
 FRONT_Y = (SLOT_Y_END, SLOT_Y_END + FRONT_T)
-LADDER_Y0 = P.ROW0 - 2 * P.WRAP_R - 2.0  # inner end of the ladders
+LADDER_Y0 = P.ROW0 - 2 * P.WRAP_R - 1.0  # inner end of the ladders
 SPINE_HALF_Y = P.SHAFT_Y + P.HLS_X0 - CLR  # the cases' inner ends at +-5.79
 TAB_FACE = P.CASE_HALF + P.HLS_TAB_Z[0]  # 6.75: |x| of the tab face (toward the middle) on the beams
 BEAM_Y = (P.SHAFT_Y + P.HLS_X1 + CLR, SLOT_Y_END)  # outer tab beam (y range, + side)
@@ -173,15 +172,17 @@ def servos() -> dict:
     return {k: cq.Compound.makeCompound(v) for k, v in out.items()}
 
 
-def rods_and_strands() -> dict:
-    rd = PT.rod()
-    rods, strands = [], []
+def idlers_and_strands() -> dict:
+    idl, dw = PT.idler(), PT.dowel()
+    idlers, dowels, strands = [], [], []
     for s in SL:
         for kind, ln in s["lanes"].items():
-            rods.append(rd.val().translate(cq.Vector(*ln["rod"])))
+            idlers.append(idl.val().translate(cq.Vector(*ln["idler"])))
+            dowels.append(dw.val().translate(cq.Vector(*ln["idler"])))
             strands.append(seg_tube(LY.strand_polyline(ln, s["sign"]), P.STRAND_D / 2))
     return {
-        "rods": cq.Compound.makeCompound(rods),
+        "idlers": cq.Compound.makeCompound(idlers),
+        "dowels": cq.Compound.makeCompound(dowels),
         "strands": cq.Compound.makeCompound(strands),
     }
 
@@ -231,7 +232,7 @@ def spine() -> cq.Workplane:
 
 def _ladder(sx: int, sy: int) -> cq.Workplane:
     """Three walls (inner, middle, outer) along z with the two lane slots between them, one stop shelf per lane
-    and level, and a hole for each lane's turning rod (through every wall: the rod goes in from outside). Built
+    and level, and a hole for each lane's idler dowel (through every wall: the dowel goes in from outside). Built
     for +x/+y, then mirrored."""
     y0, y1 = LADDER_Y0, SLOT_Y_END
     walls = None
@@ -259,8 +260,8 @@ def _ladder(sx: int, sy: int) -> cq.Workplane:
             shelves = sh if shelves is None else shelves.union(sh)
             holes.append(PT.cyl(P.SHEATH_BORE / 2 + 0.05, z0 + 1.5, z1 + 0.1, cx, row))
             holes.append(PT.cyl(1.1 / 2, z0 - 0.1, z0 + 1.6, cx, row))
-            c = ln["rod"]
-            holes.append(xcyl(ROD_HOLE_D / 2, WALL_IN[0] - 1, WALL_OUT[1] + 1, abs(c[1]), c[2]))
+            c = ln["idler"]
+            holes.append(xcyl(DOWEL_HOLE_D / 2, WALL_IN[0] - 1, WALL_OUT[1] + 1, abs(c[1]), c[2]))
     lad = walls.union(shelves)
     for h in holes:
         lad = lad.cut(h)
@@ -582,7 +583,7 @@ def ventilation(printed: dict) -> dict:
 def build() -> dict:
     g = {}
     g.update(servos())
-    g.update(rods_and_strands())
+    g.update(idlers_and_strands())
     g["fan"] = fan()
     g["tip_bearings"] = tip_bearings()
     g["sheaths"] = sheaths_in_bay()

@@ -6,8 +6,8 @@ assembly) shifts it into the wrist frame: z_wrist = z_bay + BAY_Z0.
 Per servo (slot) there are two lanes: "flex" = the hub groove (inner column |x| = COL_FLEX) and "ext" = the
 tensioner groove (outer column). Which strand of the joint runs in which lane is set by ASSIGNMENT (a flipped
 slot puts the joint's extensor on the hub: the ratchet does not care, the firmware sign does). Both strands run
-straight toward the column's channel (+Y for column A, -Y for B), turn 90 deg up over a fixed 2 mm aluminium rod
-(they slide over it), and enter their sheath at a stop shoulder right above the rod. In the bay every sheath stays in its own lane (x, row y);
+straight toward the column's channel (+Y for column A, -Y for B), turn 90 deg up over an MR63ZZ idler
+(a ball bearing), and enter their sheath at a stop shoulder right above the idler. In the bay every sheath stays in its own lane (x, row y);
 above z_free all sheaths fan together to their wrist comb cells with ONE shared S-profile (a "ribbon"), so no
 two sheaths ever cross.
 """
@@ -84,15 +84,15 @@ def slots() -> list[dict]:
         lanes = {}
         for kind, colx, dz in (("flex", P.COL_FLEX, hub_dz), ("ext", P.COL_EXT, -hub_dz)):
             x = sx * colx
-            zs = zc + dz  # strand height on its way to the rod
-            rod_c = np.array([x, s * (row - P.WRAP_R), zs + P.WRAP_R])  # the strand leaves it straight up at y = row
-            z_stop = zs + P.WRAP_R + P.ROD_R + P.STOP_GAP  # bottom of the stop shelf
+            zs = zc + dz  # strand height on its way to the idler
+            idler_c = np.array([x, s * (row - P.WRAP_R), zs + P.WRAP_R])  # the strand leaves it straight up at y = row
+            z_stop = zs + P.WRAP_R + P.IDLER_R + P.STOP_GAP  # bottom of the stop shelf
             lanes[kind] = {
                 "x": x,
                 "y": s * row,
                 "z_strand": zs,
                 "tangent": np.array([x, y0, zs]),
-                "rod": rod_c,
+                "idler": idler_c,
                 "z_stop": z_stop,
                 "z_sheath": z_stop + 1.5,  # the sheath end sits on the 1.5 mm shoulder
             }
@@ -113,9 +113,9 @@ def slots() -> list[dict]:
 
 
 def strand_polyline(lane: dict, sign: int, n_arc: int = 12) -> np.ndarray:
-    """Spool tangent -> rod (90 deg wrap) -> up to the stop shoulder (the free strand only)."""
+    """Spool tangent -> idler (90 deg wrap) -> up to the stop shoulder (the free strand only)."""
     x, zs = lane["x"], lane["z_strand"]
-    yc, zc = lane["rod"][1], lane["rod"][2]
+    yc, zc = lane["idler"][1], lane["idler"][2]
     pts = [lane["tangent"], np.array([x, yc, zs])]
     for a in np.linspace(0, math.pi / 2, n_arc)[1:]:
         pts.append(np.array([x, yc + sign * P.WRAP_R * math.sin(a), zc - P.WRAP_R * math.cos(a)]))
@@ -364,7 +364,7 @@ def fan_profile(h: np.ndarray) -> np.ndarray:
     return np.interp(np.asarray(h) * FAN_H, ref[:, 1], ref[:, 0]) / DMAX_REF
 
 
-DMAX_REF = 41.4  # largest lateral move (lane -> cell or wrist exit) of the ASSIGNMENT (38.6 with the 6 x 6 comb); the profile's reference
+DMAX_REF = 41.8  # largest lateral move (lane -> cell or wrist exit) of the ASSIGNMENT (41.73 since the rows moved out 0.5 for the idlers, 2026-12-14; 38.6 with the 6 x 6 comb); the profile's reference
 
 
 def fan_routes(sl, z0: float, assign: dict = ASSIGNMENT, n: int = 41) -> dict:

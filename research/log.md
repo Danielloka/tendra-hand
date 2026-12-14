@@ -11,6 +11,24 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-14: Forearm back to MR63ZZ idlers; one M2 screw for the whole bay
+
+**Goal:** apply the BOM merges in the CAD (owner).
+**Result:**
+- **Screws:** the plan was M2.5 → M3 for the bay's 14 plate and 12 side-cover screws, but an M3 pilot (Ø 2.5) would
+  leave **0.25 mm** of wall in the 3 mm front walls and next to the ladder ends. They are now **M2 × 8 self-tapping**,
+  the same screw as the servo tabs (0.7 mm of wall, more than the M2.5 had): 94 identical screws in the bay.
+  Fan screws M3 × 14 self-tapping → M3 × 16 socket head from the M3 kit.
+- **Thumb `cmc_rot` idlers stay MR63ZZ** (owner), and the forearm's 32 fixed 2 mm aluminium turning rods
+  (2026-12-10) became **MR63ZZ idlers on 3 × 6 mm steel dowels** again: ~2 % friction loss instead of ~27 %, one
+  idler bearing for the whole hand (34). Lane slots 2.4 → 3.1 mm, bay 4 mm taller (forearm 247 → 251 mm).
+- `check_bay.py` found 4 dowels touching a spool's ratchet cup (0.14 mm³): the old idler rows (26.5) were set for
+  the r 6.5 spool; with r 5 the idlers under a spool sit near the shaft height. `ROW0` is now a formula
+  (dowel ≥ 0.3 mm from the cup) = **27.0**; the fan's reference move `DMAX_REF` 41.4 → 41.8. Fan gap still 1.50,
+  bend R ≥ 18.6. At stall an idler carries 166 N (MR63ZZ C0 ~180 N; 125 N at the 75 % torque cap), dowel 64 MPa.
+**Next:** remaining merges in Fusion: thumb `cmc_flex` on MR84ZZ + printed axle, DIP linkage pins 2 mm, palm cover
+M2 × 8.
+
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 
 **Goal:** owner: a shopping list that is easy to build from, with as few different parts as possible.

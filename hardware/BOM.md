@@ -14,9 +14,9 @@ step with its own subtotal.
 | | Different parts to buy | Rough cost |
 |---|---|---|
 | 1. Motors and control | 2 (+2 owned) | ~$350 ($10 if the servos are sponsored) |
-| 2. Bearings | **3** | ~$25 |
+| 2. Bearings | **4** | ~$35 |
 | 3. Tendons and tubes | 4 | ~$75 |
-| 4. Pins and rods | **1** | ~$3 |
+| 4. Pins and rods | **2** | ~$8 |
 | 5. Wrist drive | 4 | ~$20 |
 | 6. Screws, set screws, inserts | 7 (only **M2** and **M3**, plus 2 exceptions) | ~$40 |
 | 7. Glue | 2 | ~$32 |
@@ -24,11 +24,12 @@ step with its own subtotal.
 | 9. Cooling | 2 | ~$19 |
 | 10. Filament | 2 (+1 optional) | ~$51 (+$37) |
 | 11. Tools | 4 | ~$47 |
-| **Total for the hand** | **~38** | **~$740**, or **~$400 with sponsored servos** |
+| **Total for the hand** | **~40** | **~$750**, or **~$410 with sponsored servos** |
 | 12. Touch fingertips (later) | 13 | ~$300–370 |
 
-Parts were merged to keep the list short (owner, 2026-12-14): **one joint bearing** (MR84ZZ) for every finger, thumb,
-wrist and idler bearing; **one pin stock** (2 mm rod); **screws only M2 and M3**. Some of these need small CAD changes:
+Parts were merged to keep the list short (owner, 2026-12-14): **one joint bearing** (MR84ZZ) for every finger, thumb
+and wrist joint; **one idler bearing** (MR63ZZ) wherever a strand turns (forearm and thumb); **screws only M2 and M3**
+(every screw in the forearm bay is the same M2 × 8). Some of these need small CAD changes:
 see [Design changes](#design-changes-these-merges-need).
 
 ---
@@ -45,11 +46,12 @@ see [Design changes](#design-changes-these-merges-need).
 Measure one servo before printing the spine and frames: horn seat height, tab hole spacing and the shaft thread
 come from the drawing, not from a real part.
 
-## 2. Bearings (3 types)
+## 2. Bearings (4 types)
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/H4423ba19e0f649deb8e69b5d1bbe189e1.jpg" width="70" alt="MR84ZZ bearing"> | [**MR84ZZ** 4 × 8 × 3 mm](https://es.aliexpress.com/item/32335253074.html) (pick ZZ 4x8x3, not 4x8x2) | Fingers 4 × 4 joints × 2 = **32** · thumb `cmc_flex`, `mcp_flex`, `ip` 3 × 2 = **6** · wrist cardan **4** · thumb `cmc_rot` idlers **2** | **44** | 50 (5 packs of 10) | ~$14 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/H4423ba19e0f649deb8e69b5d1bbe189e1.jpg" width="70" alt="MR84ZZ bearing"> | [**MR84ZZ** 4 × 8 × 3 mm](https://es.aliexpress.com/item/32335253074.html) (pick ZZ 4x8x3, not 4x8x2) | Fingers 4 × 4 joints × 2 = **32** · thumb `cmc_flex`, `mcp_flex`, `ip` 3 × 2 = **6** · wrist cardan **4** | **42** | 50 (5 packs of 10) | ~$14 |
+| — | [**MR63ZZ** 3 × 6 × 2.5 mm](https://www.ebay.de/itm/303749604968) (10-pack; or AliExpress: search "MR63ZZ 10pcs") | Forearm turning idlers, one per strand **32** · thumb `cmc_rot` idlers in the palm **2** | **34** | 40 (4 packs of 10) | ~$10 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/S1efc10f6bea243a9bac5d54e48f35f6b8.jpg" width="70" alt="MR128ZZ bearing"> | [**MR128ZZ** 8 × 12 × 3.5 mm](https://www.aliexpress.com/item/1005006494444569.html) | Spool tip bearings in the side covers **16** · wrist module bearing plates **2** | **18** | 20 (2 packs) | ~$8 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/S58f7fc4ee63d4b42a7aff9efbd7c0e7dJ.jpg" width="70" alt="6700ZZ bearing"> | [**6700ZZ** 10 × 15 × 4 mm](https://aliexpress.com/item/1907469475.html) | Thumb rotation (`cmc_rot`) base in the palm | **2** | 1 pack of 10 | ~$3 |
 
@@ -66,14 +68,14 @@ The finger and thumb **axles are printed** into the finger modules (Ø 3.96 mm i
 
 Not 0.15 mm line: it can snap at HLS stall (research log 2026-12-10).
 
-## 4. Pins and rods (1 type)
+## 4. Pins and rods (2 types)
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S5bd31755c11640cfb79654225a9e6c21R.jpg" width="70" alt="aluminium round rod"> | [**2 mm aluminium rod**](https://www.aliexpress.com/item/1005009599022636.html) (2 × 500 mm option) | Forearm turning rods 32 × 6 mm · wrist U-joint pins 2 × 9 mm · wrist stop pins 4 × 6 mm · DIP linkage pins 8 × ~8 mm · finger edge rods (if used) | ~0.3 m + finger rods | 1 m | ~$3 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S5bd31755c11640cfb79654225a9e6c21R.jpg" width="70" alt="aluminium round rod"> | [**2 mm aluminium rod**](https://www.aliexpress.com/item/1005009599022636.html) (2 × 500 mm option) | Wrist U-joint pins 2 × 9 mm · wrist stop pins 4 × 6 mm · DIP linkage pins 8 × ~8 mm · finger edge rods (if used) | ~0.1 m + finger rods | 1 m | ~$3 |
+| — | [**3 mm steel dowel pins**](https://www.aliexpress.com/w/wholesale-3mm-dowel-pin-304-stainless.html) (search link; 304 stainless, 3 × 6 and 3 × 10) | Forearm idler axles 32 × (3 × 6) · thumb idler axles 2 × (3 × 10) | 34 | 50 + 5 | ~$5 |
 
-Cut with a fine saw or side cutters, deburr, polish the forearm rods (the braid slides on them). If the braid wears
-grooves, 2 mm silver steel fits the same holes.
+Cut the 2 mm rod with a fine saw or side cutters and deburr. The dowel pins are bought to length (no cutting).
 
 ## 5. Wrist drive
 
@@ -90,15 +92,15 @@ Only **M2** and **M3**, with two exceptions that the parts force on us (marked �
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/i/3256804067244093.html) | Servo tabs: hand 16 × 4 = **64** · wrist servos **8** · palm cover **4** | **76** | 100 | ~$3 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/i/3256804067244093.html) | Forearm: servo tabs 16 × 4 = **64**, plates **14**, side covers **12** · wrist servo tabs **8** · palm cover **4** | **102** | 150 | ~$5 |
 | — | [**M2 × 5 set screw**](https://www.aliexpress.com/item/32696358870.html) (DIN 916, cup point) | Spool drive pins 16 × 4 = **64** · wrist coupler pins **8** | **72** | 100 | ~$14 |
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Seea1ef983d724c4dafa0fbdaadef472av.jpg" width="70" alt="M3 socket screw kit"> | [**M3 socket head kit**](https://www.aliexpress.com/i/2251832608527529.html) (160 pcs: 6–30 mm) | **× 8:** palm → wrist 4, modules 4, module back columns 4, nut flanges 4 = 16 · **× 10:** forearm plates 14 + side covers 12 + dev lugs 4 + transition → wrist 4 = 34 · **× 12:** U-joints 2 · **× 16:** fan 4 | **56** | 1 kit | ~$10 |
-| — | [**M3 × 4 + M4 × 8 set screws**](https://www.aliexpress.com/item/1005003025091854.html) (one listing, both sizes) | M3 × 4: wrist couplers and collars **6** · ⚠ M4 × 8: the 4 mm **axles** in MR84ZZ bearings: wrist cardan 4 + thumb idlers 2 = **6** | 6 + 6 | 10 + 10 | ~$5 |
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sd70dc273097b40b3a445ffeccffb1901K.jpg" width="70" alt="brass heat-set inserts"> | [**Heat-set inserts** M3 + M4](https://www.aliexpress.com/item/1005005962679263.html) | M3: wrist flange, lugs, forearm top, carriages, ball studs ~**20** · M4: under the 6 axle set screws **6** | 20 + 6 | 50 + 10 | ~$7 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Seea1ef983d724c4dafa0fbdaadef472av.jpg" width="70" alt="M3 socket screw kit"> | [**M3 socket head kit**](https://www.aliexpress.com/i/2251832608527529.html) (160 pcs: 6–30 mm) | **× 8:** palm → wrist 4, modules 4, module back columns 4, nut flanges 4 = 16 · **× 10:** dev lugs 4 + transition → wrist 4 = 8 · **× 12:** U-joints 2 · **× 16:** fan 4 | **30** | 1 kit | ~$10 |
+| — | [**M3 × 4 + M4 × 8 set screws**](https://www.aliexpress.com/item/1005003025091854.html) (one listing, both sizes) | M3 × 4: wrist couplers and collars **6** · ⚠ M4 × 8: the 4 mm **axles** of the wrist cardan's MR84ZZ bearings **4** | 6 + 4 | 10 + 10 | ~$5 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sd70dc273097b40b3a445ffeccffb1901K.jpg" width="70" alt="brass heat-set inserts"> | [**Heat-set inserts** M3 + M4](https://www.aliexpress.com/item/1005005962679263.html) | M3: wrist flange, lugs, forearm top, carriages, ball studs ~**20** · M4: under the 4 axle set screws **4** | 20 + 4 | 50 + 10 | ~$7 |
 | — | ⚠ [**M2.3 × 20 pan head**](https://www.aliexpress.com/w/wholesale-M2.3-pan-head-screw.html) (search link) | Spool centre screw into the servo shaft, cut to length | **16** | 20 | ~$3 |
 
 ⚠ **Why two exceptions:** the HLS3606M shaft is threaded **M2.3** (its own horn screw), so the spool's centre screw
-must be M2.3. The **M4 × 8 set screws** are not fasteners but steel 4 mm axles for the MR84ZZ bearings.
+must be M2.3. The **M4 × 8 set screws** are not fasteners but the steel 4 mm axles of the wrist cardan's MR84ZZ bearings.
 
 ## 7. Glue
 
@@ -146,7 +148,7 @@ Print the bearing fit ring and the spool test set before the full run.
 | Picture | Part | For | ~Price |
 |---|---|---|---|
 | <img src="https://m.media-amazon.com/images/P/B000V4B2ZW.01._SCLZZZZZZZ_.jpg" width="70" alt="Bondhus ball-end hex key"> | [2.5 mm ball-end hex key](https://www.amazon.de/dp/B000V4B2ZW) (Bondhus) | Palm screws through the open back | ~$15 |
-| — | [Pin punch set 2–6 mm](https://www.amazon.de/dp/B003YC996M) | Pressing in the 2 mm rods | ~$16 |
+| — | [Pin punch set 2–6 mm](https://www.amazon.de/dp/B003YC996M) | Pressing in the 2 mm pins and the 3 mm idler dowels | ~$16 |
 | — | [Heat-set insert tips M2–M5](https://www.amazon.de/dp/B08B17VQLD) | Inserts with a soldering iron | ~$11 |
 | — | 12 mm socket or spanner (any hardware store, e.g. Biltema) | Spool tensioner hex | ~$5 |
 
@@ -182,26 +184,28 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 |---|---|---|---|---|
 | ☐ | Feetech HLS3606M | 18 | 20 | $340 |
 | ☐ | Feetech bus cables | 5–10 | 10 | $10 |
-| ☐ | **MR84ZZ** 4 × 8 × 3 | **44** | 50 | $14 |
+| ☐ | **MR84ZZ** 4 × 8 × 3 | **42** | 50 | $14 |
+| ☐ | **MR63ZZ** 3 × 6 × 2.5 | **34** | 40 | $10 |
 | ☐ | **MR128ZZ** 8 × 12 × 3.5 | **18** | 20 | $8 |
 | ☐ | **6700ZZ** 10 × 15 × 4 | **2** | 10 | $3 |
 | ☐ | Dyneema/PE braid 0.40 mm | 16 m | 100 m | $12 |
 | ☐ | PTFE 1 × 2 mm | 12 m | 20 m | $50 |
 | ☐ | PTFE 2 × 4 mm | 0.1 m | 1 m | $3 |
 | ☐ | 18G stainless tube | 8 | 10 | $6 |
-| ☐ | 2 mm aluminium rod | ~0.3 m | 1 m | $3 |
+| ☐ | 2 mm aluminium rod | ~0.1 m | 1 m | $3 |
+| ☐ | 3 mm steel dowel pins (3 × 6, 3 × 10) | 32 + 2 | 50 + 5 | $5 |
 | ☐ | T8 lead-8 screw, 100 mm | 2 | 2 | $12 |
 | ☐ | T8 × 8 brass nut | 2 | 2 | $1 |
 | ☐ | M3 ball link | 2 | 2 | $4 |
 | ☐ | M3 threaded rod | 0.1 m | 1 | $2 |
-| ☐ | M2 × 8 self-tapping | **76** | 100 | $3 |
+| ☐ | M2 × 8 self-tapping | **102** | 150 | $5 |
 | ☐ | M2 × 5 set screw | **72** | 100 | $14 |
 | ☐ | M2.3 × 20 pan head | 16 | 20 | $3 |
-| ☐ | M3 socket head (8/10/12/16 mm) | **56** | 1 kit | $10 |
+| ☐ | M3 socket head (8/10/12/16 mm) | **30** | 1 kit | $10 |
 | ☐ | M3 × 4 set screw | 6 | 10 | } $5 |
-| ☐ | M4 × 8 set screw (axles) | 6 | 10 | } |
+| ☐ | M4 × 8 set screw (axles) | 4 | 10 | } |
 | ☐ | M3 heat-set insert | ~20 | 50 | } $7 |
-| ☐ | M4 heat-set insert | 6 | 10 | } |
+| ☐ | M4 heat-set insert | 4 | 10 | } |
 | ☐ | Threadlocker (medium) | 1 | 1 | $12 |
 | ☐ | Loctite 638 | 1 | 1 | $20 |
 | ☐ | Mean Well RSP-150-5 | 1 | 1 | $50 |
@@ -216,12 +220,12 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | PETG 1 kg | 1 | 1 | $22 |
 | ☐ | TPU 95A | 1 | 1 | $29 |
 | ☐ | Tools (key, punch set, insert tips, socket) | – | as needed | $47 |
-| | **Total for the hand** | | | **≈ $740** (≈ $400 with sponsored servos) |
+| | **Total for the hand** | | | **≈ $750** (≈ $410 with sponsored servos) |
 | | + optional PA-CF | | | + $37 |
 | | + touch fingertips (section 12) | | | + $300–370 |
 
-**Bearings: 3 types, 64 bearings in the hand** (44 + 18 + 2).
-**Screws: 76 M2 tapping + 72 M2 set + 56 M3 + 16 M2.3 + 12 set screws (M3/M4)** ≈ 230 in total.
+**Bearings: 4 types, 96 bearings in the hand** (42 MR84ZZ + 34 MR63ZZ + 18 MR128ZZ + 2 6700ZZ).
+**Screws: 102 M2 tapping + 72 M2 set + 30 M3 + 16 M2.3 + 10 set screws (M3/M4)** ≈ 230 in total.
 
 ---
 
@@ -229,14 +233,19 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 
 The merges are decided (owner, 2026-12-14); the CAD does not show all of them yet:
 
-1. **Thumb `cmc_rot` idlers: MR63ZZ → MR84ZZ** on an M4 × 8 set-screw axle in an M4 insert (like the wrist cardan).
-   The idler tail in the palm's thenar housing grows from Ø 6 to Ø 8; the strand radius on the idler grows ~0.75 mm.
-2. **Thumb `cmc_flex`: Ø 3 steel pins → MR84ZZ + printed axle**, like every other finger and thumb joint.
-3. **Forearm M2.5 → M3:** 14 plate screws + 12 side-cover screws; pilot holes 2.1 → 2.5 mm (`PILOT_M25` in
-   `cad/forearm/forearm.py`).
-4. **DIP linkage pins 1.5 → 2 mm** (holes in the linkage plates and bars).
-5. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
-6. **Fan screws M3 × 14 → M3 × 16** (from the kit): they poke 2 mm into the 5 mm plenum.
+Done (2026-12-14, `cad/forearm/`):
+
+- ✅ **Forearm turning rods → MR63ZZ idlers** on 3 × 6 mm dowels (owner): ~2 % friction instead of ~27 %; the bay
+  is 4 mm taller (forearm 247 → 251 mm). The thumb's two `cmc_rot` idlers stay MR63ZZ, so it is one idler bearing.
+- ✅ **Forearm M2.5 → M2 × 8 self-tapping** (plates and side covers): M3 would leave only 0.25 mm of wall beside
+  its pilot hole, so M2 (the servo-tab screw) was used instead. One screw for the whole bay.
+- ✅ **Fan screws M3 × 14 → M3 × 16** (from the kit): they poke 2 mm into the 5 mm plenum.
+
+Still to do:
+
+1. **Thumb `cmc_flex`: Ø 3 steel pins → MR84ZZ + printed axle**, like every other finger and thumb joint.
+2. **DIP linkage pins 1.5 → 2 mm** (holes in the linkage plates and bars), if the fingers still use the linkage.
+3. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
 
 ## Still to check
 

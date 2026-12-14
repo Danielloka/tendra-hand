@@ -7,7 +7,7 @@
   `../spool_ratchet_v0.py`): `hub()` on the horn (flexor groove + ratchet cup + post), `tensioner()` (3 flexure
   pawls + extensor groove + 12 mm hex + a hat over the post top), `centre_screw()`, `pins()`.
   All in the servo frame, so they drop straight onto `hls3606m()`.
-- `rod()`: the 2 mm aluminium turning rod, local frame: axis along +X, centred.
+- `idler()`: the MR63ZZ turning idler and `dowel()` its 3 mm axle, local frame: axis along +X, centred.
 """
 
 from __future__ import annotations
@@ -241,9 +241,14 @@ def pins() -> cq.Workplane:
     return out
 
 
-def rod() -> cq.Workplane:
-    L = P.ROD["len"]
-    return cq.Workplane("YZ").circle(P.ROD_R).extrude(L).translate((-L / 2, 0, 0))
+def idler() -> cq.Workplane:
+    d, D, B = P.IDLER["d"], P.IDLER["D"], P.IDLER["B"]
+    return cq.Workplane("YZ").circle(D / 2).circle(d / 2).extrude(B).translate((-B / 2, 0, 0))
+
+
+def dowel() -> cq.Workplane:
+    L = P.DOWEL_L
+    return cq.Workplane("YZ").circle(P.IDLER["d"] / 2).extrude(L).translate((-L / 2, 0, 0))
 
 
 def _vol(wp: cq.Workplane) -> float:
@@ -309,7 +314,7 @@ if __name__ == "__main__":
 
     out = Path(__file__).parent / "out" / "parts"
     out.mkdir(parents=True, exist_ok=True)
-    parts = {"hls3606m": hls3606m(), **spool_parts(), "rod": rod(), "tip_bearing": tip_bearing()}
+    parts = {"hls3606m": hls3606m(), **spool_parts(), "idler": idler(), "dowel": dowel(), "tip_bearing": tip_bearing()}
     info = {}
     for name, wp in parts.items():
         s = wp.val()

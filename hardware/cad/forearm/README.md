@@ -2,7 +2,7 @@
 
 The forearm carries the **16 hand servos** (Feetech **HLS3606M**, sponsored by Feetech) with one ratchet
 spool each. (The 2 wrist servos sat here from 2026-12-11; since 2026-12-13 they drive lead screws in two modules at
-the top of the transition, right under the wrist: `../wrist/`.) 32 tendon strands leave the spools, slide up over 2 mm aluminium rods into their own PTFE
+the top of the transition, right under the wrist: `../wrist/`.) 32 tendon strands leave the spools, turn up over MR63ZZ ball-bearing idlers into their own PTFE
 sheaths, and run as one ordered bundle up through the wrist (`../wrist/`) into the palm (`../palm/`). The bay is
 ventilated like a chimney, with a mount for a 40 mm fan. Everything is
 code CAD: every size is a named number in [`params.py`](params.py) (servo, spool, layout) or at the top of
@@ -27,12 +27,12 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 | Servos | 16 × HLS3606M | owner, 2026-12-07; stall 0.588 N·m, rated 0.147 N·m. The wrist's 2 (17/18) left the bay on 2026-12-13 (lead-screw wrist) |
 | Spool radius | **5 mm** (strand centre; 6.5 until 2026-12-10) | owner: the newest spool design, more pull; same ratio as V1's 5 mm spool in the router/sim. Strand force **118 N at stall, 29 N rated** |
 | Torque cap | **~75 % of stall** with 0.4 mm line | keeps the knotted line at safety factor 2 (`uv run python -m tendra.tendon`) |
-| Bay section | 77.9 × 77.2 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings; the wrist sheath row is gone again) | one case length + two spools wide; two columns deep |
-| Bay height | 117 mm (incl. both plates; 130 while the wrist servos were in it) | 4 levels per side, left and right interleaved every 12.5 mm |
-| Forearm length | wrist centre → bottom plate **247 mm** (280 → 260 → 247 on 2026-12-13: wrist 20 mm shorter, then the wrist servos out of the bay) | human ~260; fan 62 + transition + bay 117 + forearm top (to z −68) |
+| Bay section | 77.9 × 78.2 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings; +1.0 on 2026-12-14: sheath rows 0.5 further out so the idler dowels clear the ratchet cups) | one case length + two spools wide; two columns deep |
+| Bay height | 121 mm (incl. both plates; 117 with the 2 mm rods, 130 while the wrist servos were in it) | 4 levels per side, left and right interleaved every 12.5 mm |
+| Forearm length | wrist centre → bottom plate **251 mm** (280 → 260 → 247 on 2026-12-13: wrist 20 mm shorter, then the wrist servos out of the bay; +4 on 2026-12-14 for the idlers) | human ~260; fan 62 + transition + bay 121 + forearm top (to z −68) |
 | Sheath fan | 62 mm tall (was 80): R 20 arc low, straight, R ≈ 40 arc high; ≤ 51.5° tilt; 32 sheaths | same total wrap (friction) as the old 80 mm S; the gentle top stays inside the wrist's funnel |
 | Ratchet | 30 teeth × 3 staggered pawls = 4° steps = 0.35 mm of strand | fine re-tensioning |
-| Turning rods | 32 × 2 mm aluminium, 6 mm long, 90° wrap | owner, 2026-12-10: simpler than 32 bearings. ~27 % extra pull on the spool side (μ ≈ 0.15, estimate) |
+| Turning idlers | 32 × MR63ZZ (3 × 6 × 2.5) on 3 × 6 mm steel dowels, 90° wrap | owner, 2026-12-14: the same bearing as the thumb's `cmc_rot` idlers; ~2 % loss (the 2 mm rods of 2026-12-10…14 lost ~27 %) |
 | Ventilation | intake ~620 mm² (bottom grille), exhaust ~3800 mm² (high; side covers 1143 around the bearing bosses), 155 mm chimney | passive for idle/light use, 40 mm fan for long hard grips (see below) |
 
 ## How it works (for a learner)
@@ -75,20 +75,20 @@ same way. Which of a joint's two strands (flexor or extensor) sits on the hub do
 the firmware calibrates each joint's direction anyway.
 
 **Strands never touch.** Each strand runs straight from its spool toward its column's front (+Y for A, −Y
-for B), slides 90° over a fixed **2 mm aluminium rod** (6 mm long, pressed into the ladder walls on both sides of
-its 2.4 mm lane slot) and enters its sheath right above it. The sheath sits on a 1.5 mm shoulder in a **stop
+for B), turns 90° up over an **MR63ZZ idler** (a small ball bearing, 3 × 6 × 2.5, on a 3 mm steel dowel pressed
+into the ladder walls on both sides of its 3.1 mm lane slot) and enters its sheath right above it. The sheath sits on a 1.5 mm shoulder in a **stop
 shelf** (Ø1.1 strand hole below, Ø2.0 seat above, **6 mm deep** since 2026-12-11 so the tube is held firmly; the two
 highest shelves meet the lane plate and hold 2 mm). On top, every tube is guided **6 mm** too: the 3 mm lane plate
 plus a 3 mm pad over each group of 4 holes (snug Ø2.1, each hole along its own tube's path). Every strand has its own lane: an x column (one slot per groove)
-and a y row (lower levels further out, so lower sheaths pass outside the upper rods). The rod holes go through
-all three walls of a ladder, so every rod is pushed in from outside (side cover off) with a 2 mm pin punch.
+and a y row (lower levels further out, so lower sheaths pass outside the upper idlers). The dowel holes go through
+all three walls of a ladder, so every dowel is pushed in from outside (side cover off) through its idler with a
+3 mm pin punch (hold the idler in its slot with tweezers).
 
-*Rod vs. bearing (trade-off):* a rod is simpler, smaller (the bay got 4 mm shorter) and has no balls to fail, but
-the strand **slides**: with μ ≈ 0.15 (UHMWPE braid on aluminium, estimate: measure it) the spool side pulls
-e^(μ·π/2) ≈ 1.27× what reaches the sheath, and the friction adds some hysteresis. At stall the rod carries
-√2 × 118 = 166 N; as a simply supported beam over the slot that is ~180 MPa of bending, under 6061-T6's ~275 MPa
-yield (fine at the 75 % torque cap: ~135 MPa). Aluminium is soft, so braid can wear a groove into it over many
-cycles: use a polished rod, and if a groove shows, switch to 2 mm silver steel or stainless (same holes).
+*Idler vs. rod (trade-off, owner 2026-12-14):* from 2026-12-10 to 12-14 the strands slid over fixed 2 mm aluminium
+rods: simpler and 4 mm shorter, but ~27 % of the pull was lost to friction (μ ≈ 0.15), with hysteresis and wear.
+The idler rolls: ~2 % loss, no wear on the strand, and it is the same MR63ZZ as the thumb's `cmc_rot` idlers (one
+part to buy). At stall an idler carries √2 × 118 = 166 N, just under the MR63ZZ's static rating (~180 N; at the
+75 % torque cap ~125 N); its 3 mm steel dowel bends at ~64 MPa, far below steel's yield.
 
 **Ventilation (2026-12-10).** 16 servos in a closed box get warm: idle ≈ 2–3 W in total, a long hard grip
 10–30 W (HLS3606M rated 0.35 A at 6 V ≈ 2 W per servo, all heat while it holds). The bay is a **chimney**: cool
@@ -123,25 +123,24 @@ Printed (PETG or PA-CF; screws are self-tapping into the print unless noted):
 | Part | What | Fixings |
 |---|---|---|
 | `spine` | bar between the two columns: all inner servo tabs | 32 × M2 × 8 (tabs); the plate screws go into its ends |
-| `frame_A`, `frame_B` | per column: outer tab beam, two rod ladders (slots, rod holes, stop shelves), front wall with exhaust slots | 32 × M2 × 8 (tabs); the plate and cover screws go into its ends |
+| `frame_A`, `frame_B` | per column: outer tab beam, two idler ladders (slots, dowel holes, stop shelves), front wall with exhaust slots | 32 × M2 × 8 (tabs); the plate and cover screws go into its ends |
 | `plate_bottom` | closes the bay at the bottom: intake grille, 40 mm fan mount, fan cable slot (4 mm thick) | 7 × M2 × 8 self-tapping (the centre one counterbored) |
 | `transition` | lane plate (floor, one hole per sheath, exhaust slots) + slotted shell around the fan + flange to the wrist; open at both sides for the wrist's actuator modules (their outer walls close it), a post on the lane plate for the wrist servos' inner tabs | 7 × M2 × 8 self-tapping down into the frames, 4 × M3 up into the wrist's inserts, 4 × M2 × 8 (wrist servo tabs) |
 | `transition_cover` | closes the front window used to reach those screws | fixing not modelled yet |
 | `cover_L`, `cover_R` | spool access covers with exhaust slots at the top, 8 bearing bosses each (the spools' tip support) | 6 × M2 × 8 self-tapping each, into the front walls' ends; MR128ZZ pressed in |
 
 Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2.3 × 20 (verify length: 19 mm gives 4 mm in the shaft),
-32 × 2 mm aluminium rod × 6 mm (~20 cm of rod), 16 × MR128ZZ, PTFE tube 1 × 2 mm, 94 × M2 × 8 self-tapping (every screw in the bay: tabs, plates, covers; the plates and
+32 × MR63ZZ + 32 × 3 × 6 mm steel dowels, 16 × MR128ZZ, PTFE tube 1 × 2 mm, 94 × M2 × 8 self-tapping (every screw in the bay: tabs, plates, covers; the plates and
 covers were M2.5 until 2026-12-14: an M3 pilot would leave only 0.25 mm of wall there). Later: a 40 × 40 × 10 mm
 5 V fan + 4 × M3 × 16 socket head screws.
 
 **Assembly order:** servos onto the spine and the two frames' beams (all tab screws are still reachable), then
-the 32 rods (from outside, a drop of glue if loose), horns, pins, hub, tensioner, screw; then strands; the bottom
+the 32 idlers and their dowels (from outside, a drop of retaining compound if a dowel is loose), horns, pins, hub, tensioner, screw; then strands; the bottom
 plate (and the fan); the transition (its screws from inside, through the front window), the transition cover and
 the side covers.
 
 ## Open points (verify / next)
 
-- Measure the real rod friction (strand over a 2 mm rod, hanging weights both ends) and replace μ 0.15.
 - Measure servo temperatures in a long grip with the covers on (HLS temperature readback): passive enough, or fan?
 - From the drawing, not measured: HLS horn seat height, tab hole spacing across the width (±3.25), boss Ø8, cable
   exit; M2.3 × 20 screw availability. Measure a servo before printing the spine and frames.

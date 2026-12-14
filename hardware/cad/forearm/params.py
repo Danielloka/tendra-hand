@@ -15,7 +15,7 @@ Owner's choices (2026-12-07)
 - Tensioner after the ORCA hand idea: a part on the servo (hub), a ratchet, and a part that turns (tensioner).
 - 2026-12-10 (owner): the spool follows the newest (28BYJ-48 test) design: a **hat** on the tensioner over the post
   top, one screw through it (no washer), deeper anchor tunnels. The strands turn up over **2 mm aluminium rods**
-  (they slide over them) instead of ball-bearing idlers. The bay is **ventilated** (bottom intake, 40 mm fan
+  (they slide over them) instead of ball-bearing idlers (back to MR63ZZ idlers on 2026-12-14, owner). The bay is **ventilated** (bottom intake, 40 mm fan
   mount, exhaust vents high up) for airflow now and a fan later.
 - Code CAD (CadQuery), then into a new Fusion design.
 
@@ -195,7 +195,7 @@ EXT_GROOVE_Z = sum(Z["ext_groove"]) / 2  # 14.3 (tensioner: extensor strand)
 #    spool on the little-finger side) and right servos (shaft -> +X, thumb side) alternate every 12.5 mm, so their
 #    cases overlap across the middle: the bay is one case height + two spools wide. The spools sit near the
 #    middle (shafts at y = +-SHAFT_Y) and the cases point outward. Column A's strands run to the channel at +Y,
-#    column B's to -Y; each strand turns 90 deg up over a 2 mm aluminium rod into its own sheath. Every strand
+#    column B's to -Y; each strand turns 90 deg up over an MR63ZZ idler into its own sheath. Every strand
 #    has its own column (x) and row (y): no strand crosses or touches another.
 #    (An earlier single-column version of 8 levels made the forearm ~370 mm long from the wrist centre.)
 # -----------------------------------------------------------------------------------------------------
@@ -204,21 +204,20 @@ PITCH_SAME_SIDE = 25.0  # spool pitch on one side (spool dia 21 + 4); servos alt
 LEVELS = 4  # servos per side per column
 SHAFT_Y = 11.5  # |y| of the shafts: the two columns' spools 2 mm apart, the cases 0.5 clear of the spine
 COLUMNS = {"A": +1, "B": -1}  # column -> its side in y (= its channel direction)
-# Turning rods (owner 2026-12-10, replace the MR63ZZ idlers): the strand slides 90 deg over a fixed 2 mm aluminium
-# rod. One short rod per strand, spanning its lane slot, pressed into the ladder walls on both sides.
-ROD = {
-    "d": 2.0,
-    "len": 6.0,
-    "spec": "2 mm aluminium rod (6061-T6 / 6082, polished; 2 mm silver steel or stainless is a drop-in upgrade)",
-}
-ROD_R = ROD["d"] / 2
-WRAP_R = ROD_R + STRAND_D / 2  # strand centre line around the rod
-MU_ROD = 0.15  # UHMWPE braid sliding on aluminium (estimate; measure it): 90 deg wrap -> x e^(mu pi/2) = 1.27
-SLOT_W = 2.4  # lane slot in a ladder: the strand walks +-0.6 across the 1.6 groove, 0.4 margin
-ROW0 = 26.5  # first sheath row |y| (top level). Kept from the idler layout (so the lanes, the fan and the
-# assignment stay the same); the rods would allow ~25.9
+# Turning idlers (owner 2026-12-14: MR63ZZ ball bearings again, the same bearing as the thumb's cmc_rot idlers; from
+# 2026-12-10 to 12-14 they were fixed 2 mm aluminium rods the strand slid over, ~1.27x friction). One idler per strand
+# in its lane slot, on a 3 mm steel dowel through every wall of the ladder (pushed in from outside, side cover off).
+IDLER = {"d": 3.0, "D": 6.0, "B": 2.5, "spec": "MR63ZZ (3 x 6 x 2.5) on a 3 mm steel dowel, 6 mm long"}
+IDLER_R = IDLER["D"] / 2  # the strand runs on the outer race
+WRAP_R = IDLER_R + STRAND_D / 2  # strand centre line around the idler
+DOWEL_L = 6.0  # across the 3.1 slot and 1.45 into the wall on each side
+IDLER_EFF = 0.98  # ball-bearing idler, 90 deg wrap (as in the wrist); the rods lost ~27 %
+SLOT_W = IDLER["B"] + 2 * 0.3  # lane slot in a ladder: the idler + 0.3 each side
+ROW0 = SHAFT_Y + CUP_R + 0.3 + IDLER["d"] / 2 + WRAP_R  # 27.0: first sheath row |y| (top level). Since the spool
+# shrank to r 5 the idlers under a spool sit near the shaft's height, so the dowel (r 1.5) must clear the ratchet
+# cup (r 10.5) by 0.3; the old 26.5 (idler vs flange) let 4 dowels touch the cup (check_bay, 2026-12-14)
 ROW_PITCH = CELL_PITCH  # 2.6 between rows (one row per level, lower levels further out)
-STOP_GAP = 0.6  # rod top -> sheath stop shoulder
+STOP_GAP = 0.6  # idler top -> sheath stop shoulder
 SHEATH_GRIP = 6.0  # how deep each PTFE tube sits in its shelf's bore (owner 2026-12-11: longer holders; was 1.5).
 # Like the palm's 6 mm sockets. The top level's shelves stop at the lane plate (shorter there, but the tube then
 # goes on through the lane plate's hole).
@@ -283,9 +282,9 @@ _SPAN = sum(Z["bearing"]) / 2 - SERVO_BEARING_Z
 TIP_SHARE_EXT = (EXT_GROOVE_Z - SERVO_BEARING_Z) / _SPAN  # share of the extensor's pull that the tip bearing takes
 TIP_SHARE_FLEX = (FLEX_GROOVE_Z - SERVO_BEARING_Z) / _SPAN
 SHAFT_MOMENT_NO_TIP_NM = STRAND_STALL_N * EXT_GROOVE_Z / 1000  # cantilever moment at the case top, full stall
-ROD_LOAD_STALL = math.sqrt(2) * STRAND_STALL_N  # 90 deg wrap: resultant (upper bound: spool-side tension both ways)
-# rod bending: simply supported over the slot (+ 0.5 into each wall), central load
-ROD_STRESS_STALL = ROD_LOAD_STALL * (SLOT_W + 1.0) / 4 / (math.pi * ROD["d"] ** 3 / 32)  # MPa
+IDLER_LOAD_STALL = math.sqrt(2) * STRAND_STALL_N  # 90 deg wrap: resultant on the idler (MR63ZZ C0 ~ 180 N)
+# dowel bending: simply supported over the slot (+ 0.5 into each wall), central load
+DOWEL_STRESS_STALL = IDLER_LOAD_STALL * (SLOT_W + 1.0) / 4 / (math.pi * IDLER["d"] ** 3 / 32)  # MPa
 
 
 def summary() -> dict:
@@ -297,9 +296,9 @@ def summary() -> dict:
         "strand_stall_N": round(STRAND_STALL_N, 1),
         "strand_rated_N": round(STRAND_RATED_N, 1),
         "pawl_force_stall_N": round(PAWL_FORCE_STALL, 1),
-        "rod_load_stall_N": round(ROD_LOAD_STALL, 1),
-        "rod_bending_stress_stall_MPa": round(ROD_STRESS_STALL, 0),
-        "rod_friction_factor": round(math.exp(MU_ROD * math.pi / 2), 3),
+        "idler_load_stall_N": round(IDLER_LOAD_STALL, 1),
+        "dowel_bending_stress_stall_MPa": round(DOWEL_STRESS_STALL, 0),
+        "idler_friction_factor": round(1 / IDLER_EFF, 3),
         "ratchet_step_deg": 360 / TEETH_N / PAWLS,
         "tip_bearing_share_ext": round(TIP_SHARE_EXT, 2),
         "tip_bearing_share_flex": round(TIP_SHARE_FLEX, 2),

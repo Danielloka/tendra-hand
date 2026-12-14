@@ -390,6 +390,20 @@
       "width": 880,
       "height": 400,
       "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "photos/2026-12-14-feetech-hls3606m-servo.jpg",
+      "type": "photo",
+      "date": "2026-12-14",
+      "hand": "v1",
+      "description": "Feetech's official product photo of the HLS3606M servo (single shaft, HL-3606-C001) on a white background: a small black case with a red middle band printed 'FEETECH HLS3606M', a splined output shaft on top, mounting tabs on both sides and a thin black cable going out to the left. Photo by Feetech, from feetechrc.com/720955; EXIF removed.",
+      "alt": "A black and red Feetech HLS3606M servo with its output shaft on top and a thin cable.",
+      "caption": "The Feetech HLS3606M, the servo behind every joint of Tendra Hand V1. Photo: Feetech.",
+      "tags": ["servo", "feetech", "hls3606m", "partner", "electronics"],
+      "credit": "Photo: Feetech (feetechrc.com). Not covered by the project's CC BY 4.0 media licence.",
+      "width": 1199,
+      "height": 800,
+      "used_in": ["README.md", "website/content/pages/project.mdx"]
     }
   ]
 }

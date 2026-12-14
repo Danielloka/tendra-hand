@@ -37,7 +37,7 @@ see [Design changes](#design-changes-these-merges-need).
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Scf20ae8a2fd84b428f8948b50ead6a301.jpg" width="70" alt="Feetech HLS3606M servo"> | [**Feetech HLS3606M** servo](https://www.aliexpress.com/item/1005007103453444.html) (Feetech store, AliExpress) | 16 hand joints (IDs 1–16) + 2 wrist (17, 18) | **18** | 20 (2 spare) | ~$340 (≈$17 each) |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/Scf20ae8a2fd84b428f8948b50ead6a301.jpg" width="70" alt="Feetech HLS3606M servo"> | [**Feetech HLS3606M** servo](https://www.feetechrc.com/720955) (Feetech, single shaft HL-3606-C001; also on [AliExpress](https://www.aliexpress.com/item/1005007103453444.html)). Sponsored by Feetech, our servo partner | 16 hand joints (IDs 1–16) + 2 wrist (17, 18) | **18** | 20 (2 spare) | ~$340 (≈$17 each) |
 | — | [Feetech 3-pin bus cable](https://www.aliexpress.com/w/wholesale-feetech-servo-bus-cable.html) (search: "Feetech 3P 5264 bus cable") | Daisy-chain extensions | 5–10 | 10 | ~$10 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sac26b6bc56a94b368db67531b4bd610eT.png" width="70" alt="ESP32-S3 dev board"> | [ESP32-S3-N16R8 dev board](https://www.aliexpress.com/item/1005013033169318.html) (pick the N16R8 option) | Controller | 1 | **owned** | ($6) |
 | — | [Feetech FE-URT-1](https://www.seeedstudio.com/Feetech-FE-URT-1-p-6705.html) (Seeed; being replaced by FE-URT-2) | PC/ESP32 ↔ servo bus | 1 | **owned** | ($10) |

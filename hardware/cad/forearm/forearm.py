@@ -445,7 +445,9 @@ def transition() -> cq.Workplane:
             w = w.union(PT.box(x - 2.4, x + 2.4, y0, y1, zi0 - 0.01, zi0 + pad_h))
     for s in SL:
         for ln in s["lanes"].values():
-            w = w.cut(PT.cyl(SHEATH_HOLE / 2, zb - 1, zi0 + 0.01, ln["x"], ln["y"]))
+            # straight up to the plate top exactly, where the chords start (np.interp clamps zs[0] to the path's
+            # start, zi0): ending 0.01 higher left a crescent that meshed to the origin in the STL (2026-12-14)
+            w = w.cut(PT.cyl(SHEATH_HOLE / 2, zb - 1, zi0, ln["x"], ln["y"]))
     zp = zi0 + pad_h
     for pth in LY.fan_routes(SL, FAN_Z0, n=401).values():
         # two chords through the pad (the tube bends R 20 right above the plate since 2026-12-11: one chord would

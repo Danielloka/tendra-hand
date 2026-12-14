@@ -26,6 +26,14 @@ Lab notebook for Tendra Hand. Newest entries at the top.
   the r 6.5 spool; with r 5 the idlers under a spool sit near the shaft height. `ROW0` is now a formula
   (dowel ≥ 0.3 mm from the cup) = **27.0**; the fan's reference move `DMAX_REF` 41.4 → 41.8. Fan gap still 1.50,
   bend R ≥ 18.6. At stall an idler carries 166 N (MR63ZZ C0 ~180 N; 125 N at the 75 % torque cap), dowel 64 MPa.
+- **Fusion "Forearm" updated** (main assembly and "Forearm test (no wrist)"; not saved): the 8 printed bay parts
+  re-imported, the 16 servo + spool units 4 mm lower, the 32 rods replaced by one component "Idler MR63ZZ + dowel
+  3x6" placed 32 times. Fusion interference: only the intended fits (dowels in the frames, centre screw in the
+  shaft, ratchet teeth).
+- **Transition STL fix:** its print STL had a stray triangle fan to (0, 0, 0): the straight tube holes in the lane plate
+  ended 0.01 above the plate top, leaving a crescent face OCCT meshed wrongly. They now end flush with the top,
+  where the angled chords start (`np.interp` clamps the chords' intended start 1 mm lower to the plate top). One
+  body, clean mesh, no tube overlap.
 **Next:** remaining merges in Fusion: thumb `cmc_flex` on MR84ZZ + printed axle, DIP linkage pins 2 mm, palm cover
 M2 × 8.
 

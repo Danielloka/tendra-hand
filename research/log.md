@@ -43,6 +43,11 @@ Lab notebook for Tendra Hand. Newest entries at the top.
   idlers (32)"), "Wrist (lead screws)" (Cardan joint, Palm side, Drive R / L, Sheaths (24)), "Forearm test (no
   wrist)" (same, marked "(test)"), "Old parts (not used)"; every "Body1" / STEP-import name replaced by the part's
   name. Palm v2 (fingers and thumb) removed from this design by the owner: not needed here.
+- **Transition shell smooth** (owner): the shell was a ruled loft through 11 sections (a kink every 6.5 mm); now a
+  smooth loft through the same sections. It dips up to 0.09 mm inside the ruled shape just above the lane plate;
+  the tubes keep >= 0.69 mm to the inner face (margin 0.5), measured on the fan paths. `check_bay.py` not run to the
+  end (the curved shell made it > 25 min; owner: skip). In Fusion: transition + cover replaced, tendon and PTFE
+  tube sketches redrawn from the code (spool -> idler -> sheath).
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

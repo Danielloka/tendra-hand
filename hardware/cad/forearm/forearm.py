@@ -541,15 +541,17 @@ def shell_sections(n: int = 11) -> np.ndarray:
 
 
 def _shell_lofts(zi0: float, zi1: float):
-    """Outer loft over the whole shell, inner loft (inset by the wall) from zi0 to zi1."""
+    """Outer loft over the whole shell, inner loft (inset by the wall) from zi0 to zi1. Smooth lofts through the
+    sections (owner 2026-12-14: the ruled ones kinked every 6.5 mm). The smooth face dips up to 0.09 below the ruled
+    one just above the lane plate; the tubes still keep >= 0.68 from the inner face (SHELL_MARGIN 0.5)."""
     t = WP.SHELL_T
     sec = shell_sections()
-    out = cq.Solid.makeLoft([_rrect(-hx, hx, -hy, hy, CORNER_R, z) for z, hx, hy in sec], True)
+    out = cq.Solid.makeLoft([_rrect(-hx, hx, -hy, hy, CORNER_R, z) for z, hx, hy in sec], False)
     zs = [zi0] + [z for z in sec[:, 0] if zi0 + 0.5 < z < zi1 - 0.5] + [zi1]
     inner = cq.Solid.makeLoft(
         [_rrect(-np.interp(z, sec[:, 0], sec[:, 1]) + t, np.interp(z, sec[:, 0], sec[:, 1]) - t,
                 -np.interp(z, sec[:, 0], sec[:, 2]) + t, np.interp(z, sec[:, 0], sec[:, 2]) - t, CORNER_R - t, z)
-         for z in zs], True)  # fmt: skip
+         for z in zs], False)  # fmt: skip
     return out, inner
 
 

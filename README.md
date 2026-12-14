@@ -42,6 +42,18 @@ Tendra Hand starts there: a hardware + software project to build a humanoid robo
 
 V1 adds the remaining three fingers and uses 16 smart servos (DIPs are mechanically coupled to the PIPs).
 
+## Servo partner: Feetech
+
+<img src="media/photos/2026-12-14-feetech-hls3606m-servo.jpg" width="320" alt="A black and red Feetech HLS3606M servo with its output shaft on top and a thin cable.">
+
+Tendra Hand V1 is built around the **[Feetech HLS3606M](https://www.feetechrc.com/720955)**, and Feetech is sponsoring the servos for the full hand. Thank you, Feetech!
+
+It is an amazing motor for a tendon-driven hand. It is small enough that 16 of them fit in a forearm, and its **constant-current (force) mode** lets a finger grip with a set force instead of only going to a position, so it can hold an egg as well as a tool. A magnetic encoder gives a precise position, and every servo reports its position, load, current and temperature over one shared data cable. That is exactly what a hand that has to learn to feel what it holds needs.
+
+Want to build your own? Get the servos from [Feetech](https://www.feetechrc.com/720955) (single-shaft HL-3606-C001); the full parts list is in [`hardware/BOM.md`](hardware/BOM.md).
+
+<sub>Product photo: Feetech. It is not covered by the project's CC BY 4.0 media licence.</sub>
+
 ## Repository layout
 
 | Folder | Contents |
@@ -67,6 +79,7 @@ uv run python sim/twin.py --fake        # digital twin (software ESP32)
 - Robot model: [`hardware/robot_description/`](hardware/robot_description/)
 - Plan: [`docs/roadmap.md`](docs/roadmap.md)
 - Key decisions and lessons: [`docs/research.md`](docs/research.md)
+- Illustrated design notes: [how the hand works](docs/design/how-the-hand-works.md), [what we chose](docs/design/what-we-chose.md), [technical note](docs/design/technical-note.md)
 
 **Physical build:** V1 assembly is in progress. A complete build guide, bill of materials, and print package will be added once the first hand is successfully assembled and characterised. Until then, the CAD and simulation are the primary references.
 

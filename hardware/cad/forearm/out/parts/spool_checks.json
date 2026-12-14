@@ -1,0 +1,18 @@
+{
+ "groove_wall_hub_mm": 3.55,
+ "groove_wall_tensioner_mm": 2.3,
+ "post_wall_mm": 1.05,
+ "hat_wall_mm": 1.48,
+ "anchor_bridge_mm": 0.9,
+ "anchor_wall_to_hub_bore_mm": 1.85,
+ "anchor_wall_to_tensioner_bore_mm": 0.6,
+ "anchor_chord_deg": 86.4,
+ "hat_wall_at_head_mm": 1.77,
+ "hat_in_bearing_mm": 3.5,
+ "head_below_hat_top_mm": 1.2,
+ "hat_inside_hex": true,
+ "screw_len_to_4mm_in_shaft_mm": 19.0,
+ "spool_top_mm": 22.2,
+ "hub_tensioner_clash_mm3": 0.0,
+ "pawl_preload_overlap_mm3": 1.432
+}

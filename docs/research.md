@@ -2,6 +2,8 @@
 
 The short version of what we've learned building Tendra Hand: the big decisions, why we made them, and the lessons worth passing on. The full lab notebook, with every measurement, experiment script and dead end, is the [research log](https://github.com/Danielloka/tendra-hand/blob/dev/research/log.md) on the `dev` branch.
 
+Illustrated pages, written to go on the website: [How the hand works](design/how-the-hand-works.md), [What we chose](design/what-we-chose.md), [Technical note](design/technical-note.md).
+
 ## Key decisions
 
 | Decision | Why |
@@ -10,6 +12,7 @@ The short version of what we've learned building Tendra Hand: the big decisions,
 | **One motor per joint, pulling both ways** (an antagonistic tendon loop on one spool) | One motor both bends and straightens its joint, so there are no springs to fight and no slack to manage. |
 | **Tendons cross each joint exactly on its axis** | If a tendon passes beside a joint, its length changes as the joint bends, so moving one joint drags the next one (coupling). Each 1 mm off the axis costs ~1.7 mm of tendon over a full bend. On the axis, the length stays constant. |
 | **Smart servos for V1** (Feetech SCS0009 on one serial bus) | The V0 steppers can't sense their position, so the hand had to be straightened by hand before every start. Servos report where they are, and one cable replaces 32 motor wires. |
+| **HLS3606M on the printed forearm** (16 hand + 2 wrist; owner, 2026-12-07) | The SCS0009 cannot measure current, and its fingertip force stays a few newtons. The HLS3606M adds current sensing and several times the torque in a similar body. The simulated V1 model still uses the SCS0009. |
 | **16 servos for 20 joints**: each finger's fingertip joint (DIP) follows its middle joint (PIP) at 0.75× | Real fingers move these two together, and so do Shadow, ORCA, LEAP and Tesla. It saves four motors, their power and forearm space. |
 | **A rigid bar, not a tendon, couples the fingertip** | A coupling tendon stretches and goes slack, and the fingertip has no motor of its own to take the slack up. The bar stays within 0.6° of the target ratio over the whole range. |
 | **5 mm spools, 7 mm knuckle drums** | Doubles the pull per motor. Fingertip force is the biggest gap to the best hands (~4.7 N for V1 vs 45 N for 1X NEO), so every millimetre of lever counts. |
@@ -35,7 +38,7 @@ The full V1 layout (forearm motors, one antagonistic loop per joint, tendons on 
 |---|---|---|---|---|
 | Fingertip force | ~4.7 N | ~12 N | 45 N | ~80 N |
 
-Next steps to close the gap: stronger servos with current sensing (Feetech HLS3606M) for the knuckles and thumb, braided tendons that stretch far less than fishing line, and soft fingertip pads, which cut the force a grip needs by about 3×.
+The forearm now being printed uses Feetech HLS3606M servos on every joint. The September 2026 lever study put that near 13 N stall with a 5 mm spool and a 7.5 mm knuckle drum — still far below 1X. The ~4.7 N in the table is the round number for the earlier SCS0009 design; the same study gives about 3.4 N stall with a 6 mm spool and drum, and about 5.1 N with a 5 mm spool and a 7.5 mm drum. Still to do: braided tendons that stretch far less than fishing line, and soft fingertip pads, which cut the force a grip needs by about 3×.
 
 ## Where to read more
 

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" role="img" aria-labelledby="title desc">
+  <title id="title">Fingertip force compared with other hands</title>
+  <desc id="desc">Horizontal bars of stall fingertip force. A human tip pinch is about 80 newtons, 1X NEO about 45, Sharpa Wave about 20, Aero Hand Open about 12, a Tendra estimate with HLS3606M servos about 13, and the earlier SCS0009 design about 3.4. Tendra figures are calculations, not measurements of a built hand.</desc>
+  <style>
+    .lab { font: 600 14px system-ui, Segoe UI, sans-serif; fill: #1d1d1f; }
+    .n { font: 600 13px system-ui, Segoe UI, sans-serif; fill: #4a5160; }
+    .note { font: 400 12px system-ui, Segoe UI, sans-serif; fill: #6e6e73; }
+    .axis { stroke: #d8dde6; stroke-width: 1; }
+  </style>
+  <rect width="880" height="420" fill="#f4f7fb"/>
+  <text font-family="system-ui, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#1d1d1f" x="36" y="40">Fingertip force, stall</text>
+  <text class="note" x="36" y="62">Newtons. Tendra bars are calculated from motor torque and lever arms, not measured on a built hand.</text>
+  <!-- scale 80 N = 560 px, origin x=250 -->
+  <line class="axis" x1="250" y1="84" x2="810" y2="84"/>
+  <g font-family="system-ui, Segoe UI, sans-serif" font-size="11" fill="#6e6e73">
+    <text x="250" y="78" text-anchor="middle">0</text>
+    <text x="390" y="78" text-anchor="middle">20</text>
+    <text x="530" y="78" text-anchor="middle">40</text>
+    <text x="670" y="78" text-anchor="middle">60</text>
+    <text x="810" y="78" text-anchor="middle">80 N</text>
+  </g>
+  <!-- rows y centers -->
+  <text class="lab" x="36" y="124">Human tip pinch</text>
+  <rect x="250" y="106" width="560" height="22" rx="6" fill="#1d1d1f"/>
+  <text class="n" x="820" y="122">~80</text>
+  <text class="lab" x="36" y="172">1X NEO</text>
+  <rect x="250" y="154" width="315" height="22" rx="6" fill="#0066CC"/>
+  <text class="n" x="575" y="170">45</text>
+  <text class="lab" x="36" y="220">Sharpa Wave</text>
+  <rect x="250" y="202" width="140" height="22" rx="6" fill="#8eb6e8"/>
+  <text class="n" x="400" y="218">20</text>
+  <text class="lab" x="36" y="268">Aero Hand Open</text>
+  <rect x="250" y="250" width="84" height="22" rx="6" fill="#8eb6e8"/>
+  <text class="n" x="344" y="266">~12</text>
+  <text class="lab" x="36" y="316">Tendra, HLS estimate</text>
+  <rect x="250" y="298" width="91" height="22" rx="6" fill="#0066CC"/>
+  <text class="n" x="351" y="314">~13</text>
+  <text class="lab" x="36" y="364">Tendra V1, SCS0009</text>
+  <rect x="250" y="346" width="24" height="22" rx="6" fill="#b9c4d4"/>
+  <text class="n" x="284" y="362">~3.4</text>
+  <text class="note" x="36" y="400">Peer numbers from the 30 Sep 2026 survey. The HLS bar assumes a 5 mm spool and a 7.5 mm knuckle drum.</text>
+</svg>

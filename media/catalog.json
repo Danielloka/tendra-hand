@@ -59,7 +59,8 @@
       "used_in": [
         "website/content/data/gallery.json",
         "website/content/pages/project.mdx",
-        "website/content/journey.json"
+        "website/content/journey.json",
+        "research/study/index.html"
       ]
     },
     {
@@ -80,7 +81,8 @@
       "width": 1125,
       "height": 2000,
       "used_in": [
-        "website/content/data/gallery.json"
+        "website/content/data/gallery.json",
+        "research/study/index.html"
       ]
     },
     {
@@ -141,7 +143,8 @@
       "width": 1125,
       "height": 2000,
       "used_in": [
-        "website/content/data/gallery.json"
+        "website/content/data/gallery.json",
+        "README.md"
       ]
     },
     {
@@ -231,7 +234,9 @@
       "width": 1600,
       "height": 1200,
       "used_in": [
-        "website/content/journey.json"
+        "website/content/journey.json",
+        "research/study/index.html",
+        "README.md"
       ]
     },
     {
@@ -253,8 +258,152 @@
       "width": 1600,
       "height": 1200,
       "used_in": [
-        "website/content/journey.json"
+        "website/content/journey.json",
+        "research/study/index.html"
       ]
+    },
+    {
+      "file": "screenshots/2026-12-04-v1-wallpaper-desktop.png",
+      "type": "screenshot",
+      "date": "2026-12-04",
+      "hand": "v1",
+      "tags": [
+        "v1",
+        "render",
+        "sim",
+        "mujoco",
+        "tendons",
+        "artwork",
+        "wallpaper",
+        "vision"
+      ],
+      "description": "Desktop wallpaper (16:9) made from a MuJoCo render of the V1 hand: the five-finger hand seen from the palm side, fingers gently curled and thumb out, blue tendons visible, with a blue glow behind it on a deep navy background, a faint neural-network constellation and a perspective grid floor. The forearm fades into the dark. Left side text: 'Open-source robotics', 'Tendra Hand', 'Teaching machines to do what human hands do.' and the roadmap Hand > Senses > Skills > Understanding > Home with Hand highlighted; footer 'V1 · 20 joints · 16 servos · tendon-driven · 3D-printed · tendrahand.com'.",
+      "alt": "A white robotic hand with blue tendons glows against a dark blue background next to the title Tendra Hand.",
+      "caption": "Tendra Hand V1: teaching machines to do what human hands do.",
+      "width": 1920,
+      "height": 1080,
+      "used_in": []
+    },
+    {
+      "file": "screenshots/2026-12-04-v1-wallpaper-phone.png",
+      "type": "screenshot",
+      "date": "2026-12-04",
+      "hand": "v1",
+      "tags": [
+        "v1",
+        "render",
+        "sim",
+        "mujoco",
+        "tendons",
+        "artwork",
+        "wallpaper",
+        "vision"
+      ],
+      "description": "Phone wallpaper (portrait, made at 1080x2340, stored at 2000 px tall) of the same V1 hand render: the glowing hand fills the middle, the top is left empty for the lock-screen clock, and the centred text below reads 'Open-source robotics', 'Tendra Hand', 'Teaching machines to do what human hands do.', the roadmap Hand > Senses > Skills > Understanding > Home and 'V1 · 20 joints · tendon-driven · tendrahand.com'.",
+      "alt": "A glowing white robotic hand with blue tendons above the title Tendra Hand, in portrait format.",
+      "caption": "Tendra Hand V1 phone wallpaper.",
+      "width": 923,
+      "height": 2000,
+      "used_in": []
+    },
+    {
+      "file": "videos/2026-12-07-v1-finger-and-palm-parts.mp4",
+      "type": "video",
+      "date": "2026-12-07",
+      "hand": "v1",
+      "description": "Short handheld clip (10 s, portrait, with cleaned-up room sound) of 3D-printed hand parts on a wooden table: a dark grey printed palm with finger slots along the top edge, a blue three-segment finger that is lifted and bent by hand, and two white knuckle base parts with ball bearings. Only fingertips of the person holding the finger are visible.",
+      "alt": "Printed hand parts on a table: a grey palm, a blue jointed finger being bent by hand, and white knuckle bases with bearings.",
+      "caption": "Fresh prints: the palm, a jointed finger and the knuckle bases.",
+      "tags": [
+        "print",
+        "palm",
+        "finger",
+        "knuckle",
+        "bearings",
+        "video"
+      ],
+      "width": 1080,
+      "height": 1920,
+      "used_in": []
+    },
+    {
+      "file": "diagrams/2026-12-13-control-stack.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Three-card diagram: a computer sends joint targets in radians, an ESP32-S3 keeps torque off until a command, and forearm servos pull tendons. Blue arrows labelled USB-C and servo bus.",
+      "alt": "A diagram of three stages: computer, ESP32-S3, and forearm tendons.",
+      "caption": "Joint angles on the computer become tendon pulls in the forearm.",
+      "tags": ["diagram", "architecture", "firmware", "tendon"],
+      "width": 880,
+      "height": 250,
+      "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-tendon-loop.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Side-view schematic of one joint: proximal and distal bones, a drum centred on the joint pin, two blue strands wound onto one spool, with notes that the cord must cross the axis.",
+      "alt": "A diagram of one joint driven both ways by two strands on a single spool.",
+      "caption": "One spool closes and opens the joint. The cord crosses the pin.",
+      "tags": ["diagram", "tendon", "joint"],
+      "width": 880,
+      "height": 400,
+      "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-dip-bar.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Schematic of a finger in three segments with a blue bar from the back of the middle joint to the palm side of the tip, labelled so the tip bends about 0.75 times the middle joint.",
+      "alt": "A diagram of a rigid bar coupling a fingertip joint to the middle joint.",
+      "caption": "The fingertip has no motor. A bar makes it follow the middle joint.",
+      "tags": ["diagram", "linkage", "dip", "finger"],
+      "width": 880,
+      "height": 340,
+      "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-force-gap.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Horizontal bar chart of stall fingertip force: human tip pinch about 80 N, 1X NEO 45 N, Sharpa Wave 20 N, Aero Hand Open about 12 N, Tendra HLS estimate about 13 N, Tendra SCS0009 design about 3.4 N. Caption states the Tendra bars are calculated, not measured.",
+      "alt": "A bar chart comparing fingertip force, with a human hand longest and the Tendra SCS0009 design shortest.",
+      "caption": "Calculated Tendra fingertip force against published figures for other hands.",
+      "tags": ["diagram", "force", "comparison"],
+      "width": 880,
+      "height": 420,
+      "used_in": ["docs/design/what-we-chose.md"]
+    },
+    {
+      "file": "diagrams/2026-12-13-wrist-cables.svg",
+      "type": "diagram",
+      "date": "2026-12-13",
+      "hand": "v1",
+      "description": "Square wrist seen along the arm. Opposite corners share a letter: L on front-left and back-right, R on front-right and back-left. The centre is labelled finger tendons. Text explains same-direction winding nods the wrist and opposite winding swings it, and that each cord is a 2:1 tackle.",
+      "alt": "A diagram of a wrist whose two servos each pull a pair of opposite corners.",
+      "caption": "Two servos, four diagonal cords, finger tendons through the middle.",
+      "tags": ["diagram", "wrist", "tendon"],
+      "width": 880,
+      "height": 400,
+      "used_in": ["docs/design/how-the-hand-works.md"]
+    },
+    {
+      "file": "photos/2026-12-14-feetech-hls3606m-servo.jpg",
+      "type": "photo",
+      "date": "2026-12-14",
+      "hand": "v1",
+      "description": "Feetech's official product photo of the HLS3606M servo (single shaft, HL-3606-C001) on a white background: a small black case with a red middle band printed 'FEETECH HLS3606M', a splined output shaft on top, mounting tabs on both sides and a thin black cable going out to the left. Photo by Feetech, from feetechrc.com/720955; EXIF removed.",
+      "alt": "A black and red Feetech HLS3606M servo with its output shaft on top and a thin cable.",
+      "caption": "The Feetech HLS3606M, the servo behind every joint of Tendra Hand V1. Photo: Feetech.",
+      "tags": ["servo", "feetech", "hls3606m", "partner", "electronics"],
+      "credit": "Photo: Feetech (feetechrc.com). Not covered by the project's CC BY 4.0 media licence.",
+      "width": 1199,
+      "height": 800,
+      "used_in": ["README.md", "website/content/pages/project.mdx"]
     }
   ]
 }

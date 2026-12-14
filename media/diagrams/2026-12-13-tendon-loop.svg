@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" role="img" aria-labelledby="title desc">
+  <title id="title">One motor bends and straightens one joint</title>
+  <desc id="desc">Two strands leave one spool in opposite directions and wrap a drum centred on the joint pin. Because the cord crosses the joint axis, bending the joint does not change the cord length.</desc>
+  <style>
+    .h { font: 700 15px system-ui, Segoe UI, sans-serif; fill: #1d1d1f; }
+    .b { font: 400 13px system-ui, Segoe UI, sans-serif; fill: #4a5160; }
+    .lab { font: 600 12px system-ui, Segoe UI, sans-serif; fill: #0066CC; }
+    .bone { fill: #eef2f7; stroke: #1d1d1f; stroke-width: 2; }
+    .cord { fill: none; stroke: #0066CC; stroke-width: 3; stroke-linecap: round; }
+  </style>
+  <rect width="880" height="400" fill="#f4f7fb"/>
+  <!-- proximal -->
+  <path class="bone" d="M70 150 h150 a18 18 0 0 1 18 18 v36 a18 18 0 0 1 -18 18 H70 a18 18 0 0 1 -18 -18 v-36 a18 18 0 0 1 18 -18 z"/>
+  <text class="b" x="92" y="190">proximal</text>
+  <!-- pin + drum -->
+  <circle cx="268" cy="186" r="36" fill="#fff" stroke="#1d1d1f" stroke-width="2"/>
+  <circle cx="268" cy="186" r="7" fill="#1d1d1f"/>
+  <text class="lab" x="248" y="128">joint axis</text>
+  <!-- distal, bent up -->
+  <g transform="rotate(-28 268 186)">
+    <path class="bone" d="M304 150 h150 a18 18 0 0 1 18 18 v36 a18 18 0 0 1 -18 18 H304 a8 8 0 0 1 -8 -8 v-56 a8 8 0 0 1 8 -8 z"/>
+    <text class="b" x="340" y="190">distal</text>
+  </g>
+  <!-- strands: top leaves drum to spool left, bottom the other way -->
+  <path class="cord" d="M268 150 C268 110, 200 100, 150 250"/>
+  <path class="cord" d="M268 222 C268 250, 210 250, 168 268"/>
+  <!-- spool -->
+  <g transform="translate(110 300)">
+    <rect x="0" y="8" width="96" height="52" rx="8" fill="#fff" stroke="#1d1d1f" stroke-width="2"/>
+    <circle cx="48" cy="34" r="16" fill="#f4f7fb" stroke="#0066CC" stroke-width="3"/>
+    <text class="lab" x="8" y="0">one spool</text>
+  </g>
+  <text class="h" x="500" y="80">Both ways, one motor</text>
+  <text class="b" x="500" y="108">The closing strand and the opening</text>
+  <text class="b" x="500" y="128">strand wind the same spool in</text>
+  <text class="b" x="500" y="148">opposite directions. Turn the spool</text>
+  <text class="b" x="500" y="168">and one side shortens as the other</text>
+  <text class="b" x="500" y="188">pays out.</text>
+  <text class="h" x="500" y="232">Cross the pin, not beside it</text>
+  <text class="b" x="500" y="260">The drum sits on the joint axis.</text>
+  <text class="b" x="500" y="280">Bending then does not change how</text>
+  <text class="b" x="500" y="300">much cord that joint needs, so one</text>
+  <text class="b" x="500" y="320">finger joint does not drag the next.</text>
+  <text class="b" x="500" y="348">A cord 1 mm off the axis changes</text>
+  <text class="b" x="500" y="368">length by about 1.7 mm over a full bend.</text>
+</svg>

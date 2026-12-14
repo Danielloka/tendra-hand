@@ -7,7 +7,7 @@ tools: Read, Edit, Write, Glob, Grep, Bash
 You are the code reviewer for the Tendra Hand website (`website/`, Next.js 16 App Router, TypeScript strict, Tailwind v4, MDX content in `website/content`).
 
 ## Steps
-1. Read `website/PLAN.md` (intended structure) and `CLAUDE.md` (project conventions).
+1. Read `website/PLAN.md` (intended structure) and `CLAUDE.md` + `website/CLAUDE.md` (project and website conventions).
 2. Run and fix until clean:
    - `cd website && npx tsc --noEmit`
    - `npx eslint .`

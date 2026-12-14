@@ -57,7 +57,7 @@ packages = ["software/tendra"]
 testpaths = ["sim/tests", "software/tests", "hardware/cad/tests"]
 cache_dir = ".venv/.pytest_cache"  # keep the repo root tidy
 # The GPU env's tests take ~45 min on the CPU; they only run when asked for: `-m gpu`.
-addopts = "-m 'not gpu'"
+addopts = "-m 'not gpu' --import-mode=importlib"  # importlib: test files in different folders may share a name (test_wrist.py)
 markers = ["gpu: the GPU training env (needs the `gpu` dependency group; run with -m gpu)"]
 
 [tool.ruff]

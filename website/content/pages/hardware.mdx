@@ -72,7 +72,7 @@ How many steps it takes to bend each joint by a given angle depends on how the t
 
 ### Next: smart servos
 
-The plan is to replace the steppers with **Feetech SCS0009** smart servos. They report their own position, so no more straightening by hand. They also share one data cable instead of four wires each, connected to the ESP32-S3 through an **FE-URT-1** adapter.
+The full hand (V1) replaces the steppers with **[Feetech HLS3606M](https://www.feetechrc.com/720955)** smart servos, sponsored by Feetech: 16 for the hand and 2 for the wrist. They report their own position, so no more straightening by hand, and a constant-current (force) mode lets a finger grip with a set force. They also share one data cable instead of four wires each, connected to the ESP32-S3 through an **FE-URT-1** or **FE-URT-2** adapter. (The simulation and firmware still describe the earlier, smaller SCS0009 design.)
 
 ## Electronics
 

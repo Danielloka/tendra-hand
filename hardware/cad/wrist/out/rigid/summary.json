@@ -1,0 +1,18 @@
+{
+  "wrist_spacer": {
+    "valid": true,
+    "volume_mm3": 43384.5,
+    "mass_g_petg": 55.1
+  },
+  "side_plug_R": {
+    "valid": true,
+    "volume_mm3": 11119.3,
+    "mass_g_petg": 14.1
+  },
+  "side_plug_L": {
+    "valid": true,
+    "volume_mm3": 11119.3,
+    "mass_g_petg": 14.1
+  },
+  "clashes": {}
+}

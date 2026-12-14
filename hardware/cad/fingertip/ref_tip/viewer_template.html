@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tendra Hand: sensing tips on the owner's tip shapes</title>
+<style>
+  :root { --ink:#1d1d1f; --mute:#6e6e73; --line:#e5e5ea; --bg:#f5f5f7; --accent:#0066CC; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; }
+  #app { display:grid; grid-template-columns: 1fr 340px; height:100vh; }
+  #view { position:relative; background: radial-gradient(circle at 50% 40%, #ffffff 0%, var(--bg) 75%); }
+  #view canvas { display:block; width:100%; height:100%; }
+  #hint { position:absolute; left:16px; bottom:12px; color:var(--mute); font-size:12px; }
+  #title { position:absolute; left:20px; top:16px; }
+  #title h1 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.01em; }
+  #title p { margin:2px 0 0; color:var(--mute); }
+  aside { border-left:1px solid var(--line); padding:18px 18px 24px; overflow:auto; background:#fff; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:20px 0 8px; font-weight:600; }
+  h2:first-child { margin-top:0; }
+  .seg { display:flex; background:var(--bg); border-radius:9px; padding:3px; gap:3px; }
+  .seg button { flex:1; border:0; background:transparent; padding:7px 6px; border-radius:7px; font:inherit; color:var(--ink); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.12); color:var(--accent); font-weight:600; }
+  .seg button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  label.row { display:flex; align-items:center; gap:8px; padding:3px 0; cursor:pointer; }
+  .sw { width:12px; height:12px; border-radius:3px; border:1px solid rgba(0,0,0,.15); flex:none; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:4px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:last-child { text-align:right; color:var(--mute); padding-left:10px; }
+  .note { color:var(--mute); font-size:12.5px; }
+  .note b { color:var(--ink); font-weight:600; }
+  @media (max-width: 820px) { #app { grid-template-columns:1fr; grid-template-rows: 60vh auto; } aside { border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="title"><h1 id="ttl">Sensing finger tip</h1><p id="sub"></p></div>
+    <div id="hint">Drag to turn · scroll to zoom · right-drag to pan</div>
+  </div>
+  <aside>
+    <h2>Tip</h2>
+    <div class="seg" id="tipSeg"></div>
+    <h2>Skin</h2>
+    <div class="seg" id="skinSeg">
+      <button data-v="solid">Solid</button><button data-v="xray" aria-pressed="true">See-through</button><button data-v="off">Off</button>
+    </div>
+    <h2>Cut</h2>
+    <div class="seg" id="cutSeg">
+      <button data-v="none" aria-pressed="true">Whole</button><button data-v="x">Half (side)</button><button data-v="z">Across pad</button>
+    </div>
+    <h2>Explode</h2>
+    <input type="range" id="explode" min="0" max="1" step="0.01" value="0" aria-label="Explode parts">
+    <h2>Parts</h2>
+    <div id="parts"></div>
+    <h2>Numbers</h2>
+    <table id="nums"></table>
+    <h2>What changed from the old sensing tip</h2>
+    <p class="note" id="notes"></p>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const b64 = (s, T) => { const bin = atob(s); const u8 = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return new T(u8.buffer); };
+
+// explode directions in the fingertip frame (x = joint axis, -y = pad, +z = tip)
+const EXPL = { skin_shell:[0,-14,10], skin_soft:[0,-9,6], magnets:[0,-20,14], nail:[0,10,0], nail_screws:[0,18,0],
+  board_screw:[0,-6,0], flex:[0,-4,1], stiffeners:[0,-4,1], chips:[0,-4.6,1.2], caps:[0,-4.6,1.2], core:[0,0,0] };
+const SKIN = new Set(["skin_shell","skin_soft"]);
+
+// crease normals: smooth across soft edges, sharp across corners
+function geometryFor(part) {
+  const v = b64(part.v, Float32Array), f = b64(part.f, Uint32Array);
+  const n = f.length, pos = new Float32Array(n*3), nor = new Float32Array(n*3);
+  const fn = new Float32Array(n);  // face normals per triangle (n/3 * 3)
+  const key = i => Math.round(v[3*i]*2e3)+","+Math.round(v[3*i+1]*2e3)+","+Math.round(v[3*i+2]*2e3);
+  const groups = new Map();
+  for (let t=0; t<n; t+=3) {
+    const a=f[t]*3,b=f[t+1]*3,c=f[t+2]*3;
+    const ux=v[b]-v[a],uy=v[b+1]-v[a+1],uz=v[b+2]-v[a+2], wx=v[c]-v[a],wy=v[c+1]-v[a+1],wz=v[c+2]-v[a+2];
+    let nx=uy*wz-uz*wy, ny=uz*wx-ux*wz, nz=ux*wy-uy*wx; const l=Math.hypot(nx,ny,nz)||1;
+    fn[t]=nx/l; fn[t+1]=ny/l; fn[t+2]=nz/l;
+    for (let k=0;k<3;k++){ const vi=f[t+k]; pos.set([v[3*vi],v[3*vi+1],v[3*vi+2]], 3*(t+k));
+      const kk=key(vi); if(!groups.has(kk)) groups.set(kk,[]); groups.get(kk).push(t); }
+  }
+  const cosLim = Math.cos(38*Math.PI/180);
+  for (let t=0; t<n; t+=3) for (let k=0;k<3;k++) {
+    const list = groups.get(key(f[t+k])); let sx=0,sy=0,sz=0;
+    for (const s of list) { const d = fn[t]*fn[s]+fn[t+1]*fn[s+1]+fn[t+2]*fn[s+2]; if (d>cosLim){ sx+=fn[s]; sy+=fn[s+1]; sz+=fn[s+2]; } }
+    const l=Math.hypot(sx,sy,sz)||1; nor.set([sx/l,sy/l,sz/l], 3*(t+k));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos,3)); g.setAttribute("normal", new THREE.BufferAttribute(nor,3));
+  return g;
+}
+
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
+renderer.outputEncoding = THREE.sRGBEncoding;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 2000);
+camera.position.set(62, 30, 70);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.target.set(0, 12, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8dce3, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(40, 80, 60); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-60, 20, -40); scene.add(fill);
+const root = new THREE.Group(); root.rotation.x = -Math.PI/2; scene.add(root);  // frame z (tip) -> screen up
+
+const clipX = new THREE.Plane(new THREE.Vector3(-1,0,0), 0);   // keep x < 0 after the root rotation (x unchanged)
+const clipZ = new THREE.Plane(new THREE.Vector3(0,-1,0), 14);  // keep frame z < 14 (frame z = world y)
+let tip = Object.keys(DATA)[0], skinMode = "xray", cut = "none", explode = 0;
+const hidden = new Set();
+let meshes = {};
+
+function material(p) {
+  const skin = SKIN.has(p.key);
+  const m = new THREE.MeshStandardMaterial({ color:new THREE.Color(p.color).convertSRGBToLinear(), roughness: skin ? 0.6 : (p.key==="magnets"||p.key.includes("screw") ? 0.3 : 0.55),
+    metalness: (p.key==="magnets"||p.key.includes("screw")) ? 0.6 : 0.0, side:THREE.FrontSide });
+  return m;
+}
+function build() {
+  root.clear(); meshes = {};
+  for (const p of DATA[tip].parts) {
+    const geo = geometryFor(p);
+    const mesh = new THREE.Mesh(geo, material(p));
+    // back faces drawn flat in the part's colour: through a cut they look like a solid section face
+    const cap = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color:new THREE.Color(p.color).convertSRGBToLinear().multiplyScalar(0.82), side:THREE.BackSide,
+      polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2 }));  // wins where it touches a neighbour's wall
+    mesh.add(cap); mesh.userData = p; meshes[p.key] = mesh; root.add(mesh);
+  }
+  update(); info();
+}
+function update() {
+  const planes = cut === "x" ? [clipX] : cut === "z" ? [clipZ] : [];
+  for (const [k, m] of Object.entries(meshes)) {
+    const skin = SKIN.has(k);
+    m.visible = !hidden.has(k) && !(skin && skinMode === "off");
+    // a cut shows the skin as a solid section (stacked see-through layers would wash it out)
+    const op = skin ? (skinMode === "solid" || cut !== "none" ? 1 : (k === "skin_shell" ? 0.28 : 0.16)) : 1;
+    m.material.transparent = op < 1; m.material.opacity = op; m.material.depthWrite = op >= 1;
+    m.renderOrder = skin ? 2 : 1;
+    m.material.clippingPlanes = planes;
+    const cm = m.children[0].material; cm.clippingPlanes = planes;
+    cm.transparent = op < 1; cm.opacity = op; cm.depthWrite = op >= 1;
+    m.children[0].visible = cut !== "none" || op < 1 ? cut !== "none" : false;
+    const d = EXPL[k] || [0,0,0], e = explode*0.7; m.position.set(d[0]*e, d[1]*e, d[2]*e);
+  }
+}
+function info() {
+  const r = DATA[tip].report, o = r.outer_mm;
+  $("ttl").textContent = tip === "finger" ? "Sensing finger tip" : "Sensing thumb tip";
+  $("sub").textContent = `Your ${tip} tip shape · ${o.width} × ${o.thickness} mm · tip ${o.tip_from_axis} mm past the joint axis`;
+  const t = r.taxels;
+  const rows = [
+    ["Joint part (hub, pins, neck)", r.joint_unchanged ? "unchanged ✓" : "CHANGED"],
+    ["Joint", r.joint_note],
+    ["Taxels", "4 on the pad (2 × 2) + 1 tip"],
+    ["Magnet under the surface", r.mag_depth_from_surface.map(x=>x.toFixed(2)).join(" / ") + " mm"],
+    ["Skin over each chip", r.skin_over_pad_chips.map(x=>x.toFixed(2)).join(" / ") + " mm"],
+    ["Pad board", `${r.pad_board.width} × ${r.pad_board.length} mm, tilted ${r.pad_board.tilt_deg}°`],
+    ["Flex neck round the fold", r.neck_length + " mm"],
+    ["Silicone (shell + soft)", `${(r.volumes_mm3.skin_shell/1000).toFixed(2)} + ${(r.volumes_mm3.skin_soft/1000).toFixed(2)} cm³`],
+    ["Parts overlapping", Object.keys(r.overlap_mm3).filter(k => r.overlap_mm3[k] > 0.1).length ? "see report" : "none ✓"],
+  ];
+  $("nums").innerHTML = rows.map(([a,b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+  const parts = DATA[tip].parts;
+  $("parts").innerHTML = parts.map(p => `<label class="row"><input type="checkbox" data-k="${p.key}" ${hidden.has(p.key)?"":"checked"}><span class="sw" style="background:${p.color}"></span>${p.label}</label>`).join("");
+  $("parts").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? hidden.delete(i.dataset.k) : hidden.add(i.dataset.k); update(); });
+  $("notes").innerHTML = tip === "finger"
+    ? "<b>Outside = your shape.</b> The skin's surface is your finger tip model; your joint part below the tip block is kept as is. <b>Pad board 10.8 mm wide</b> (TT5 is 12) so 1 mm of skin fits on each side of your 13 mm tip. The board <b>tilts 14°</b> to follow your curved pad, so all four magnets sit 1 mm under the surface. The grid moved up 1 mm (z 11 / 17) to clear the cut-away underside. <b>Tip tab 4.6 mm</b> (was 6): its capacitor moves beside the chip, so the tab stays off the nail. The flex neck is an <b>S</b> (the tip chip sits almost level with the pad board), bent no tighter than 1.5 mm. Nail: printed U-shaped plate on your flat back, 2 × M2."
+    : "<b>Outside = your shape.</b> The skin's surface is your thumb tip model; your joint part is kept as is. The thumb is 15 mm wide, so the <b>standard 12 mm TT5 pad board fits</b>; it tilts 11° to follow the pad. Same 4.6 mm tip tab as the finger. S-shaped flex neck, 2.0 mm bend radius. <b>Open:</b> the thumb IP is tendon-driven and its tendon runs through the hub centre, so the wire exit (the finger uses a hollow +x pin) still needs a route; the flex tail is only a stub here.";
+}
+function seg(id, cb) { const el = $(id); el.querySelectorAll("button").forEach(b => b.onclick = () => { el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x===b)); cb(b.dataset.v); }); }
+$("tipSeg").innerHTML = Object.keys(DATA).map(k => `<button data-v="${k}" aria-pressed="${k===tip}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("");
+seg("tipSeg", v => { tip = v; build(); });
+seg("skinSeg", v => { skinMode = v; update(); });
+const VIEWS = { none:[[62,30,70],[0,12,0]], x:[[95,14,0.01],[0,13,0]], z:[[0.01,85,28],[0,10,0]] };
+function look(v){ const [p,t] = VIEWS[v]; camera.position.set(...p); controls.target.set(...t); }
+seg("cutSeg", v => { cut = v; look(v); update(); });
+$("explode").oninput = e => { explode = +e.target.value; update(); };
+
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize);
+if (!window.THREE || !THREE.OrbitControls) { $("sub").textContent = "Could not load three.js (needs internet once)."; }
+else { resize(); build(); (function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>

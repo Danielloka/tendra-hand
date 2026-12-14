@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sensing fingertip explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering explainer for the person who will build it
+   IDEA a workshop assembly drawing that moves: parts fly in one step at a time, numbered like a build sheet
+   PICTURE the live 3D fingertip, large, with play, explode, section cut and DIP bend
+   COLOUR white sheet, black ink, signal red for N magnets and the active step; parts keep their real colours
+   TYPE Archivo wide 800 for titles + Archivo for text
+   LAYOUT tabs over a big canvas with a parts panel at the right; on phones canvas first, panel below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#111214,#eceef1);--mute:light-dark(#5d636c,#9aa1ab);--line:light-dark(#e3e5e8,#272a30);--panel:light-dark(#f6f7f8,#16181c);--red:#e4002b;--blue:#3b6fd3;--canvas:light-dark(#f3f4f6,#1a1c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-stretch:112%;font-weight:800;font-size:22px;line-height:1.15;margin:0 0 8px}
+p{margin:0 0 10px;max-width:68ch}
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;padding:20px max(3vw,16px) 12px;border-top:6px solid var(--ink)}
+.top p{color:var(--mute);margin:6px 0 0}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:0 max(3vw,16px) 12px;border-bottom:1px solid var(--line)}
+nav button,.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:min(78svh,820px)}
+.stage{position:relative;background:var(--canvas);min-height:420px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;pointer-events:none}
+.hud>*{pointer-events:auto}
+.ctl{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:14px;min-height:44px}
+.ctl input[type=range]{width:120px;accent-color:var(--red)}
+.ctl label{white-space:nowrap}
+.tip{position:absolute;top:12px;left:12px;max-width:min(360px,70%);background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4;pointer-events:none;display:none}
+.tip b{display:block;font-size:15px;margin-bottom:2px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;max-height:min(78svh,820px)}
+.step{padding:16px 18px;border-bottom:1px solid var(--line)}
+.step .n{font-stretch:112%;font-weight:800;font-size:44px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.step h2{margin-top:6px}
+.step p{font-size:15px;color:var(--ink)}
+.stepbar{display:flex;gap:4px;margin:10px 0 4px}
+.stepbar i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.stepbar i.on{background:var(--red)}
+.nav2{display:flex;gap:8px;flex-wrap:wrap}
+.list{overflow:auto;padding:8px 10px 14px;flex:1}
+.list h3{font-size:13px;font-weight:700;color:var(--mute);margin:12px 8px 4px}
+.row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1.3;min-height:40px}
+.row:hover,.row.sel{background:var(--bg)}
+.row input{width:18px;height:18px;accent-color:var(--ink);flex:none}
+.sw{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.2)}
+.info{padding:14px 18px;border-top:1px solid var(--line);font-size:14px;min-height:96px}
+.info b{display:block;font-size:15px}
+.band{padding:clamp(24px,4vw,48px) max(3vw,16px)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.fig{position:relative;min-height:340px;background:var(--canvas);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Archivo,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--canvas);stroke-width:4px}
+.bars{display:grid;gap:10px;margin:14px 0}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.bar .tr{height:14px;background:var(--line);border-radius:7px;position:relative;overflow:hidden}
+.bar .tr span{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:7px}
+.bar .tr .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mute)}
+.bar b{text-align:right;white-space:nowrap}
+.sat{color:var(--red);font-weight:700}
+.sl{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:10px;align-items:center;min-height:44px}
+.sl input{accent-color:var(--red);width:100%}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.r{text-align:right;font-variant-numeric:tabular-nums}
+.imgs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.imgs figure{margin:0;background:var(--canvas);border-radius:12px;padding:12px}
+.imgs img{max-width:100%;display:block;margin:auto}
+.imgs figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media(max-width:900px){.view{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line);max-height:none}.stage{min-height:62svh}.two,.imgs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ctl input[type=range]{width:90px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Tendra sensing fingertip</h1>
+    <p>Every part, how it goes together, how the skin is cast and how it feels a touch. Drag to turn, scroll to zoom, hover a part to name it.</p>
+  </div>
+</header>
+<nav role="tablist" aria-label="Views">
+  <button role="tab" id="t-assembly" aria-selected="true">Assembly</button>
+  <button role="tab" id="t-casting" aria-selected="false">Casting the skin</button>
+  <button role="tab" id="t-sense" aria-selected="false">How it senses</button>
+  <button role="tab" id="t-pcb" aria-selected="false">Flex PCB</button>
+  <button role="tab" id="t-bench" aria-selected="false">Bench test rig</button>
+</nav>
+
+<section class="view" id="v3d">
+  <div class="stage" id="stage">
+    <div class="load" id="load">Loading parts…</div>
+    <div class="tip" id="tip"></div>
+    <div class="hud">
+      <div class="ctl"><button class="btn primary" id="play">Play</button></div>
+      <div class="ctl" id="c-explode"><label for="explode">Explode</label><input type="range" id="explode" min="0" max="1" step="0.01" value="0"></div>
+      <div class="ctl" id="c-cut"><label for="cut">Section cut</label><input type="range" id="cut" min="-9" max="9" step="0.1" value="9"></div>
+      <div class="ctl" id="c-bend"><label for="bend">Bend DIP</label><input type="range" id="bend" min="0" max="70" step="1" value="0"></div>
+      <div class="ctl" id="c-ref"><input type="checkbox" id="ref"><label for="ref">Old tip</label></div>
+    </div>
+  </div>
+  <aside>
+    <div class="step" id="stepbox">
+      <div class="n" id="sn">1</div>
+      <h2 id="sh">Loading</h2>
+      <p id="sp"></p>
+      <div class="stepbar" id="sbar"></div>
+      <div class="nav2"><button class="btn" id="prev">Back</button><button class="btn" id="next">Next step</button><button class="btn" id="all">Show all</button></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="info" id="info"><b>Click a part</b>to read what it does. Untick a box to hide a part.</div>
+  </aside>
+</section>
+
+<section class="band" id="vsense" hidden>
+  <div class="two">
+    <div>
+      <h2>Press moves the magnet toward the chip; shear moves it sideways</h2>
+      <p>Each taxel is one magnet in the skin over one 3-axis magnetometer. Push the sliders. Pressing squeezes the soft layer, the magnet comes closer and <b>Bz</b> grows. A sideways (shear) push tilts the silicone and <b>Bx</b> changes sign with the direction. Slip shows as shear rising toward what friction allows, then jumping.</p>
+      <div class="sl"><label for="press">Press</label><input type="range" id="press" min="0" max="2.6" step="0.02" value="0.6"><output id="po"></output></div>
+      <div class="sl"><label for="shear">Shear</label><input type="range" id="shear" min="-1.5" max="1.5" step="0.02" value="0.3"><output id="so"></output></div>
+      <div class="bars" id="bars"></div>
+      <p class="note">Simplified model of one magnet (N52 Ø2 × 1 mm, 3.5 mm soft gap): on-axis cylinder field, dipole direction off axis, neighbours ignored. The full study gave about 8 mT at rest, 9 mT per mm of press and 3.3 mT per mm of shear. The chip clips at about ±39.6 mT on z, which is why the gap is 3.5 mm and not less.</p>
+    </div>
+    <div class="fig" id="fside" style="min-height:420px"></div>
+  </div>
+  <div class="two" style="margin-top:36px">
+    <div class="fig" id="fgrid" style="min-height:360px"></div>
+    <div>
+      <h2>Four readings together say where the touch is</h2>
+      <p>Drag the dot on the pad. Each of the four pad chips sees more press the closer the contact is to it, so the mix of the four tells the hand where it is touching. The fifth chip on the tip top feels pushes on the end of the finger.</p>
+      <p>The magnets alternate N and S (red and blue). Their far fields cancel, so a steel pan or the other fingertip's magnets shift all four readings much less than a press does: about 14 % of a 1 N press on the pad in the study.</p>
+      <p>The hand tares (re-zeroes) whenever the finger is known to be free, which removes slow drift from the silicone and temperature.</p>
+      <table class="stack"><thead><tr><th>Chip</th><th>Where</th><th>Address</th><th>Magnet</th></tr></thead><tbody id="addr"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="vpcb" hidden>
+  <div class="two">
+    <div>
+      <h2>One flex board carries all five chips and folds round the tip</h2>
+      <p>TT5 is a 2-layer flex circuit, 0.11 mm thick, laid out flat at 12.0 × 21.55 mm. The square pad section holds four chips, a 4 mm neck bends 60° round the core's corner (radius 2 mm) and the small tab carries the tip chip. FR4 stiffeners (0.2 mm) keep the chip areas flat; the neck alone bends. A tail with four solder pads goes down to the wires.</p>
+      <p>All chips share one I²C bus (4 wires: 3V3, GND, SDA, SCL). Each fingertip is one bus, one TCA9548A mux channel per finger at first.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Part</th><th>Refs</th><th class="r">Qty</th><th>LCSC</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>MLX90393 -011</td><td>U1–U4</td><td class="r">4</td><td>C2649492</td><td>Pad chips, addresses 0x0C–0x0F</td></tr>
+          <tr><td>MLX90393 -012</td><td>U5</td><td class="r">1</td><td>C3716135</td><td>Tip chip, 0x10. Out of stock at LCSC: buy and consign</td></tr>
+          <tr><td>100 nF 0402</td><td>C1–C5</td><td class="r">5</td><td>C1525</td><td>One beside each chip</td></tr>
+          <tr><td>1 µF 0402</td><td>C6</td><td class="r">1</td><td>C52923</td><td>Bulk supply decoupling</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">KiCad 10 project: hardware/electronics/fingertip_tt5. ERC and DRC pass with 0 errors.</p>
+    </div>
+    <div class="imgs" id="pcbimgs"></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!--DATA-->
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = p => p < .5 ? 2*p*p : 1 - (-2*p + 2)**2 / 2;
+
+/* ---------- steps per mode: each part's state at each step: [opacity, dx, dy, dz] ---------- */
+const PCB = ["pad_board","flex","tip_board","tail","chips","caps"];
+const SKIN = ["skin_shell","skin_soft","magnet0","magnet1","magnet2","magnet3","magnet4"];
+const ASM = {
+  steps: [
+    ["The finger as it is", "The middle phalanx and the DIP joint stay as they are. The new fingertip replaces only the last segment (tick Old tip to compare)."],
+    ["Print the core", "PETG. The knuckle below z 5 mm is the original part; above it the core is reshaped: a flat pocket for the board on the pad side, a 30° facet at the tip, a wire channel and two registration pins."],
+    ["Fit the hollow brass pin", "A Ø4 brass tube replaces the +x pin stub. The four wires go through it, on the joint axis, so bending the finger never stretches them."],
+    ["Fold the flex board onto the core", "Four chips sit on the pad pocket, the neck bends round the corner (r 2 mm) and the tab with the fifth chip lies on the tip facet. The tail drops into the service pocket, where the wires are soldered."],
+    ["Screw the board down", "One M1.6 brass screw through the centre of the 2 × 2 grid. Brass, because steel next to the magnetometers would read as a big field."],
+    ["Slide on the silicone cap", "The cast skin (soft layer inside, 1 mm shell outside, five magnets in the shell) slips on like a thimble. Two pins on the core go through holes in its back flange, so it only fits one way."],
+    ["Clamp it with the nail", "The printed nail plate squeezes the skin's flange. Two M2 non-magnetic screws. To change a worn skin: undo two screws."],
+  ],
+  appear: {middle:0, core:1, tube:2, board_screw:4, nail:6, nail_screws:6, ...Object.fromEntries(PCB.map(p=>[p,3])), ...Object.fromEntries(SKIN.map(p=>[p,5]))},
+  dir: {tube:[30,0,0], board_screw:[0,-26,0], nail:[0,26,0], nail_screws:[0,40,0], ...Object.fromEntries(PCB.map(p=>[p,[0,-18,0]])), ...Object.fromEntries(SKIN.map(p=>[p,[0,0,34]])), magnet0:[0,-10,34], magnet1:[0,-10,34], magnet2:[0,-10,34], magnet3:[0,-10,34], magnet4:[0,-10,34]},
+  state(id, k){ const a = this.appear[id]; if (a === undefined) return null; const d = this.dir[id] || [0,0,0]; return k >= a ? [1,0,0,0] : [0, ...d]; }
+};
+const CAST = {
+  steps: [
+    ["Close the mould around the insert", "Two printed mould halves and the cast-1 insert. The insert fills everything that will be inside the outer shell; small pins on it leave sockets for the magnets."],
+    ["Cast 1: pour the shell", "Dragon Skin 20 goes in through the pour hole until it shows at the vents. It fills a 1 mm gap: the tough, grippy outer shell."],
+    ["Open the mould, pull the insert", "The shell stays in the pad half. The insert comes out through the bottom by its handle."],
+    ["Drop in the five magnets", "Into the sockets, poles alternating: red = N out, blue = S out. A dimple beside each N socket marks it. A dot of silicone holds each one."],
+    ["Close again with the dummy core", "A copy of the core with the boards and chips as solid fill. The gap between it and the shell is the soft layer."],
+    ["Cast 2: pour the soft layer", "Dragon Skin 10, the part that squeezes when you press. It locks the magnets in place."],
+    ["Demould: the finished cap", "A two-layer silicone cap with five magnets, ready to slide onto the real core (Assembly, step 6)."],
+  ],
+  state(id, k){
+    const M = id.startsWith("magnet");
+    if (id === "mould_pad_half") return [k <= 6 ? .35 : 0, 0, k===2||k===3||k===6 ? -32 : 0, 0];
+    if (id === "mould_back_half") return [k <= 6 ? .35 : 0, 0, k===2||k===3||k===6 ? 32 : 0, 0];
+    if (id === "mould_insert_cast1") return k <= 1 ? [1,0,0,0] : [0,0,0,-45];
+    if (id === "mould_dummy_core_cast2") return k >= 4 && k <= 5 ? [1,0,0,0] : [0,0,0,-45];
+    if (id === "skin_shell") return k >= 1 ? [k === 3 || k === 4 ? .4 : 1,0,0,0] : [0,0,0,0];
+    if (M) return k >= 3 ? [1,0,0,0] : [0,0,-14,0];
+    if (id === "skin_soft") return k >= 5 ? [1,0,0,0] : [0,0,0,0];
+    return null;
+  }
+};
+const MODES = {assembly: ASM, casting: CAST};
+
+/* ---------- three.js scene ---------- */
+const stage = $("stage"), canvas = document.createElement("canvas");
+stage.prepend(canvas);
+let renderer, scene, camera, controls, root, distal, meshes = {}, data, mode = "assembly";
+let t = 0, target = 0, playing = false, selected = null;
+const cutPlane = new THREE.Plane(new THREE.Vector3(-1,0,0), 9);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function decode(m){
+  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+  const q = new Uint16Array(b(m.v)), idx = m.i32 ? new Uint32Array(b(m.i)) : new Uint16Array(b(m.i));
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) pos[i] = m.lo[i%3] + q[i] / 65535 * m.span[i%3];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeVertexNormals(); g.computeBoundingBox();
+  return g;
+}
+
+function makePart(p){
+  const g = decode(p.mesh), c = new THREE.Color(p.colour);
+  const front = new THREE.MeshStandardMaterial({color:c, roughness:p.group==="hardware"?.35:.7, metalness:p.group==="hardware"?.6:0, flatShading:false, clippingPlanes:[], transparent:true, polygonOffset:true, polygonOffsetFactor:1});
+  const back = new THREE.MeshBasicMaterial({color:c.clone().multiplyScalar(.55), side:THREE.BackSide, clippingPlanes:[], transparent:true});
+  const grp = new THREE.Group();
+  const m1 = new THREE.Mesh(g, front), m2 = new THREE.Mesh(g, back);
+  m1.userData.part = p; m2.userData.part = p;
+  grp.add(m1, m2); grp.userData = {p, front, back, m1, on:true, op:1};
+  return grp;
+}
+
+function fit(box){
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+  controls.target.copy(c);
+  camera.position.copy(c).add(new THREE.Vector3(-0.9, -1.15, 0.55).normalize().multiplyScalar(s * 1.25 / Math.min(1, camera.aspect * .9)));
+  camera.near = s / 100; camera.far = s * 20; camera.updateProjectionMatrix(); controls.update();
+}
+
+function init(){
+  renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.localClippingEnabled = true;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(35, 1, .1, 2000);
+  camera.up.set(0,0,1);
+  controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, .75));
+  const d1 = new THREE.DirectionalLight(0xffffff, .75); d1.position.set(-40,-60,80); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0xffffff, .3); d2.position.set(50,40,-20); scene.add(d2);
+  root = new THREE.Group(); distal = new THREE.Group(); root.add(distal); scene.add(root);
+  for (const p of data.parts){
+    const g = makePart(p); meshes[p.id] = g;
+    (p.id === "middle" ? root : distal).add(g);
+  }
+  const ref = meshes.ref_distal; ref.userData.front.opacity = .28; ref.userData.front.depthWrite = false; ref.userData.back.visible = false; ref.userData.on = false;
+  /* bench: lay the printed parts out on a grid, print orientation */
+  const bench = new THREE.Group(); bench.visible = false; scene.add(bench); meshes._bench = bench;
+  let x = 0, y = 0, rowH = 0; const W = 330;
+  for (const p of data.bench){
+    const g = makePart(p), bb = g.userData.m1.geometry.boundingBox, sz = bb.getSize(new THREE.Vector3());
+    if (x + sz.x > W){ x = 0; y -= rowH + 14; rowH = 0; }
+    g.position.set(x - bb.min.x, y - bb.max.y, -bb.min.z); x += sz.x + 14; rowH = Math.max(rowH, sz.y);
+    bench.add(g); meshes["b_" + p.id] = g;
+  }
+  bench.position.x = -W/2; bench.position.y = -(y - rowH) / 2;
+  new ResizeObserver(size).observe(stage); size();
+  canvas.addEventListener("pointermove", hover);
+  canvas.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
+  canvas.addEventListener("click", e => { const p = pick(e); if (p) select(p.id); });
+  $("load").remove();
+  window._v = () => ({scene, camera, controls, meshes});
+  setMode("assembly", true);
+  requestAnimationFrame(loop);
+}
+
+function size(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+function pick(e){
+  const r = canvas.getBoundingClientRect();
+  mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mv, camera);
+  const hits = ray.intersectObjects(scene.children, true).filter(h => {
+    let o = h.object, vis = true; while (o){ if (!o.visible) vis = false; o = o.parent; }
+    const u = h.object.parent.userData;
+    if (!vis || !u.p || u.op < .3 || h.object !== u.m1) return false;
+    return !(u.front.clippingPlanes.length && h.point.x > cutPlane.constant);
+  });
+  return hits.length ? hits[0].object.userData.part : null;
+}
+function hover(e){
+  const p = pick(e), tip = $("tip");
+  if (!p){ tip.style.display = "none"; canvas.style.cursor = ""; return; }
+  canvas.style.cursor = "pointer";
+  tip.innerHTML = `<b>${esc(p.label)}</b>${esc(p.text)}`; tip.style.display = "block";
+}
+function select(id){
+  selected = id;
+  const g = meshes[id] || meshes["b_" + id], p = g && g.userData.p;
+  if (p) $("info").innerHTML = `<b>${esc(p.label)}</b>${esc(p.text)}`;
+  for (const r of document.querySelectorAll(".row")) r.classList.toggle("sel", r.dataset.id === id);
+  for (const k in meshes){ const u = meshes[k].userData; if (u.front) u.front.emissive.setHex(k === id || k === "b_" + id ? 0x553300 : 0); }
+}
+
+/* ---------- parts list ---------- */
+const GROUPS = [["context","The finger"],["printed","Printed parts"],["pcb","Flex PCB and electronics"],["skin","Silicone skin and magnets"],["hardware","Hardware"],["mould","Moulds"],["bench","Bench rig parts"]];
+function list(){
+  const ids = mode === "bench" ? data.bench.map(p => p.id) : Object.keys(meshes).filter(k => !k.startsWith("_") && !k.startsWith("b_") && (MODES[mode].state(k, MODES[mode].steps.length - 1) || (k === "ref_distal" && mode === "assembly")));
+  const parts = ids.map(id => (meshes[id] || meshes["b_" + id]).userData.p);
+  let magShown = false;
+  $("list").innerHTML = GROUPS.map(([g, name]) => {
+    const rows = parts.filter(p => p.group === g).filter(p => { if (!p.id.startsWith("magnet")) return true; if (magShown) return false; return magShown = true; });
+    if (!rows.length) return "";
+    return `<h3>${name}</h3>` + rows.map(p => {
+      const id = p.id.startsWith("magnet") ? "magnets" : p.id;
+      const sw = id === "magnets" ? `linear-gradient(90deg,var(--red) 50%,var(--blue) 50%)` : esc(p.colour);
+      const lab = id === "magnets" ? "5 × N52 magnets Ø2 × 1 mm" : p.label;
+      const on = id === "magnets" ? meshes.magnet0.userData.on : (meshes[id] || meshes["b_" + id]).userData.on;
+      return `<div class="row" data-id="${esc(p.id)}"><input type="checkbox" aria-label="Show ${esc(lab)}" data-t="${esc(id)}" ${on ? "checked" : ""}><span class="sw" style="background:${sw}"></span><span>${esc(lab)}</span></div>`;
+    }).join("");
+  }).join("");
+}
+$("list").addEventListener("click", e => {
+  const cb = e.target.closest("input"), row = e.target.closest(".row");
+  if (cb){
+    const ids = cb.dataset.t === "magnets" ? Object.keys(meshes).filter(k => k.startsWith("magnet")) : [cb.dataset.t];
+    for (const id of ids){ const g = meshes[id] || meshes["b_" + id]; g.userData.on = cb.checked; }
+    if (cb.dataset.t === "ref_distal") $("ref").checked = cb.checked;
+    return;
+  }
+  if (row) select(row.dataset.id);
+});
+
+/* ---------- steps ---------- */
+function stepUI(){
+  const M = MODES[mode]; if (!M) return;
+  const k = Math.round(target), [h, p] = M.steps[k];
+  $("sn").textContent = k + 1; $("sh").textContent = h; $("sp").textContent = p;
+  $("sbar").innerHTML = M.steps.map((_, i) => `<i class="${i <= k ? "on" : ""}"></i>`).join("");
+  $("prev").disabled = k === 0; $("next").disabled = k === M.steps.length - 1;
+}
+function go(k){ const n = MODES[mode].steps.length - 1; target = Math.max(0, Math.min(n, k)); if (reduce) t = target; stepUI(); }
+$("next").onclick = () => { playing = false; $("play").textContent = "Play"; go(Math.round(target) + 1); };
+$("prev").onclick = () => { playing = false; $("play").textContent = "Play"; go(Math.round(target) - 1); };
+$("all").onclick = () => { playing = false; $("play").textContent = "Play"; go(99); };
+let holdUntil = 0;
+$("play").onclick = () => {
+  playing = !playing; $("play").textContent = playing ? "Pause" : "Play";
+  if (playing && Math.round(target) >= MODES[mode].steps.length - 1){ t = 0; go(0); }
+  holdUntil = performance.now() + 900;
+};
+
+function setMode(m, first){
+  mode = m;
+  for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-selected", b.id === "t-" + m);
+  const three = m === "assembly" || m === "casting" || m === "bench";
+  $("v3d").hidden = !three; $("vsense").hidden = m !== "sense"; $("vpcb").hidden = m !== "pcb";
+  if (!three){ if (m === "sense") sense(); if (m === "pcb") pcb(); return; }
+  if (!data) return;
+  $("stepbox").hidden = m === "bench"; $("play").parentElement.hidden = m === "bench";
+  $("c-explode").hidden = m !== "assembly"; $("c-bend").hidden = m !== "assembly"; $("c-ref").hidden = m !== "assembly"; $("c-cut").hidden = m === "bench";
+  root.visible = m !== "bench"; meshes._bench.visible = m === "bench";
+  playing = false; $("play").textContent = "Play";
+  if (m === "bench"){ $("info").innerHTML = "<b>The bench test rig</b>Printed fixtures to test one taxel on a kitchen scale before building a fingertip: which gap, magnet and silicone. Hover or click a part."; }
+  else { t = target = m === "assembly" ? MODES[m].steps.length - 1 : 0; if (m === "casting") $("bend").value = 0; stepUI(); $("info").innerHTML = "<b>Click a part</b>to read what it does. Untick a box to hide a part."; }
+  list(); apply();
+  if (m === "bench") fit(new THREE.Box3().setFromObject(meshes._bench));
+  else { const b = new THREE.Box3(); for (const id of ["core","skin_shell","nail", m === "casting" ? "mould_pad_half" : "middle"]) b.expandByObject(meshes[id]); if (m === "assembly"){ b.min.z = Math.max(b.min.z, -12); } fit(b); }
+}
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => setMode(b.id.slice(2));
+$("ref").onchange = e => { meshes.ref_distal.userData.on = e.target.checked; list(); };
+
+function apply(){
+  const M = MODES[mode]; if (!M) return;
+  const k0 = Math.floor(t), k1 = Math.min(k0 + 1, M.steps.length - 1), f = ease(t - k0);
+  const ex = +$("explode").value, cut = +$("cut").value < 8.9;
+  cutPlane.constant = +$("cut").value;
+  for (const id in meshes){
+    if (id.startsWith("_") || id.startsWith("b_")) continue;
+    const g = meshes[id], u = g.userData;
+    let s0 = M.state(id, k0), s1 = M.state(id, k1);
+    if (id === "ref_distal") s0 = s1 = mode === "assembly" ? [.28,0,0,0] : null;
+    if (!s0){ g.visible = false; u.op = 0; continue; }
+    const s = s0.map((v, i) => v + (s1[i] - v) * f);
+    const op = s[0] * (u.on ? 1 : 0);
+    g.visible = op > .01; u.op = op;
+    const exd = mode === "assembly" && ASM.dir[id] ? ASM.dir[id].map(v => v * ex * .8) : [0,0,0];
+    g.position.set(s[1] + exd[0], s[2] + exd[1], s[3] + exd[2]);
+    const ghost = id === "ref_distal";
+    u.front.opacity = ghost ? .28 : op; u.back.opacity = op;
+    u.front.depthWrite = !ghost && op > .99; u.front.transparent = ghost || op < .99; u.back.transparent = op < .99;
+    const cp = cut && !ghost ? [cutPlane] : [];
+    if (u.front.clippingPlanes.length !== cp.length){ u.front.clippingPlanes = cp; u.back.clippingPlanes = cp; u.front.needsUpdate = u.back.needsUpdate = true; }
+  }
+  distal.rotation.x = mode === "assembly" ? +$("bend").value * Math.PI / 180 : 0;
+  meshes.middle.visible = mode === "assembly" && meshes.middle.userData.on;
+}
+
+let last = performance.now(); const bg = new THREE.Color();
+function loop(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (playing && now > holdUntil && MODES[mode]){
+    if (Math.abs(t - target) < 1e-3){
+      if (target >= MODES[mode].steps.length - 1){ playing = false; $("play").textContent = "Play"; }
+      else { go(target + 1); }
+    }
+  }
+  if (Math.abs(t - target) > 1e-4){
+    const sp = reduce ? 99 : 1.1;
+    t += Math.sign(target - t) * Math.min(Math.abs(target - t), dt * sp * Math.max(1, Math.abs(target - t)));
+    if (Math.abs(t - target) < 1e-3){ t = target; holdUntil = now + 1500; }
+  }
+  if (root && root.visible) apply();
+  bg.setStyle(getComputedStyle(stage).backgroundColor); scene.background = bg;
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- how it senses (SVG) ---------- */
+const BR = 1450, R = 1, L = 1, GAP = 3.5, D0 = GAP + .4;  /* mT, mm; chip sensing point ~0.4 mm under its top */
+const onAxis = z => BR / 2 * ((z + L) / Math.hypot(z + L, R) - z / Math.hypot(z, R));
+function field(dx, dz){  /* dz: magnet near face above the sensing point; returns [Bx, Bz] in mT */
+  const zc = dz + L / 2, r = Math.hypot(dx, zc), mz = 1;
+  const bx = 3 * dx * zc * mz / r**5, bz = (3 * zc * zc / r**2 - 1) * mz / r**3;
+  const k = onAxis(dz) / (2 / zc**3);
+  return [bx * k, bz * k];
+}
+const SAT = 39.6;
+let sideObs = null, gridObs = null, contact = [0.25, 0.35];
+function sense(){
+  const fs = $("fside"), fg = $("fgrid");
+  if (!sideObs){ sideObs = new ResizeObserver(drawSide); sideObs.observe(fs); gridObs = new ResizeObserver(drawGrid); gridObs.observe(fg); }
+  $("addr").innerHTML = [["U1","pad, distal, right","0x0C","N out"],["U2","pad, distal, left","0x0D","S out"],["U3","pad, proximal, right","0x0E","S out"],["U4","pad, proximal, left","0x0F","N out"],["U5","tip top (30° facet)","0x10","N out"]]
+    .map(r => `<tr><td data-l="Chip">${r[0]}</td><td data-l="Where">${r[1]}</td><td data-l="Address">${r[2]}</td><td data-l="Magnet">${r[3]}</td></tr>`).join("");
+  drawSide(); drawGrid();
+}
+function drawSide(){
+  const fs = $("fside"), W = fs.clientWidth, H = fs.clientHeight; if (!W) return;
+  const pr = +$("press").value, sh = +$("shear").value;
+  $("po").textContent = pr.toFixed(2) + " mm"; $("so").textContent = (sh >= 0 ? "+" : "") + sh.toFixed(2) + " mm";
+  const sc = Math.min(W / 22, (H - 50) / 11.5), cx = W / 2, base = H - 30;
+  const Y = mm => base - mm * sc, X = mm => cx + mm * sc;
+  const soft = GAP - pr, top = 1.45 + soft + 2.0;
+  const sx = sh * (1 - 0.15 * pr);
+  const [bx, bz] = field(sx * .9, Math.max(.2, D0 - pr));
+  const skin = (x0, x1, y0, y1, dx) => `M${X(x0)},${Y(y0)} L${X(x1)},${Y(y0)} L${X(x1 + dx)},${Y(y1)} L${X(x0 + dx)},${Y(y1)}Z`;
+  const pressW = 6;
+  fs.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Side view of one taxel">
+    <rect x="${X(-10)}" y="${Y(0)}" width="${20 * sc}" height="${30}" fill="#e9e9e4" stroke="#999"/>
+    <rect x="${X(-6)}" y="${Y(.31)}" width="${12 * sc}" height="${.31 * sc}" fill="#2e7d4f"/>
+    <rect x="${X(-1.5)}" y="${Y(1.45)}" width="${3 * sc}" height="${1.14 * sc}" fill="#1d1f24"/>
+    <path d="${skin(-9, 9, 1.45, 1.45 + soft, sx * .9)}" fill="#8fc7e8" opacity=".85"/>
+    <path d="${skin(-9 + sx * .9, 9 + sx * .9, 1.45 + soft, top, sx * .1)}" fill="#e8a983"/>
+    <rect x="${X(-1 + sx)}" y="${Y(1.45 + soft + 1)}" width="${2 * sc}" height="${sc}" fill="var(--red)"/>
+    <rect x="${X(-pressW / 2 + sx)}" y="${Y(top + 4)}" width="${pressW * sc}" height="${4 * sc}" rx="6" fill="#5b6170" opacity=".85"/>
+    <line x1="${X(0)}" y1="${Y(1.45 - .4)}" x2="${X(0) + bx / SAT * 140}" y2="${Y(1.45 - .4) - bz / SAT * 140}" stroke="var(--red)" stroke-width="3" marker-end="url(#ah)"/>
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--red)"/></marker></defs>
+    <text x="${X(-9.6)}" y="${Y(.6)}">core</text>
+    <text x="${X(2)}" y="${Y(.95)}">chip</text>
+    <text x="${X(-9.6)}" y="${Y(1.45 + soft / 2) + 5}">soft layer ${soft.toFixed(2)} mm</text>
+    <text x="${X(2.2 + sx)}" y="${Y(1.45 + soft + .7)}">magnet (N up)</text>
+    <text x="${X(3.6 + sx)}" y="${Y(top + 2)}">finger presses</text>
+    <text x="${X(-9.6)}" y="${Y(top) - 8}">outer shell with magnet</text>
+  </svg>`;
+  const rows = [["Bx", bx], ["Bz", bz]];
+  $("bars").innerHTML = rows.map(([n, v]) => {
+    const w = Math.min(1, Math.abs(v) / SAT) * 50, left = v >= 0 ? 50 : 50 - w, satd = Math.abs(v) >= SAT;
+    return `<div class="bar"><span>${n}</span><div class="tr"><span style="left:${left}%;width:${w}%;background:${satd ? "var(--red)" : "var(--ink)"}"></span><i class="mid"></i></div><b class="${satd ? "sat" : ""}">${satd ? "clipped" : v.toFixed(1) + " mT"}</b></div>`;
+  }).join("") + (() => { const r0 = field(0, D0)[1], dz = bz - r0, r = pr > .02 && dz > .05 ? Math.abs(bx) / dz : 0;
+    return `<div class="bar"><span>Ratio</span><div class="tr"><span style="left:0;width:${Math.min(100, r * 100)}%;background:var(--blue)"></span></div><b>${r ? r.toFixed(2) : "no press"}</b></div><p class="note">Ratio = shear signal / press signal. When it nears what friction allows, the object is about to slip: the hand should squeeze a bit harder.</p>`; })();
+}
+function drawGrid(){
+  const fg = $("fgrid"), W = fg.clientWidth, H = fg.clientHeight; if (!W) return;
+  const s = Math.min(W - 40, H - 60), x0 = (W - s) / 2, y0 = (H - s) / 2 + 6;
+  const chips = [[.25,.25,1,"0x0D"],[.75,.25,-1,"0x0C"],[.25,.75,-1,"0x0F"],[.75,.75,1,"0x0E"]];
+  const v = chips.map(([cx, cy]) => Math.exp(-(((cx - contact[0])**2 + (cy - contact[1])**2) / .05)));
+  fg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pad seen from the palm side with four taxels">
+    <rect x="${x0}" y="${y0}" width="${s}" height="${s}" rx="${s * .12}" fill="#e8a983"/>
+    ${chips.map(([cx, cy, pol, a], i) => `<circle cx="${x0 + cx * s}" cy="${y0 + cy * s}" r="${s * .07 + v[i] * s * .1}" fill="var(--ink)" opacity="${.12 + v[i] * .5}"/>
+      <circle cx="${x0 + cx * s}" cy="${y0 + cy * s}" r="${s * .05}" fill="${pol > 0 ? "var(--red)" : "var(--blue)"}"/>
+      <text x="${x0 + cx * s}" y="${y0 + cy * s + s * .2}" text-anchor="middle">${a} ${Math.round(v[i] * 100)}%</text>`).join("")}
+    <circle id="dot" cx="${x0 + contact[0] * s}" cy="${y0 + contact[1] * s}" r="14" fill="none" stroke="var(--ink)" stroke-width="3" style="cursor:grab"/>
+    <text x="${x0}" y="${y0 - 12}">Pad seen from the palm, tip at the top</text>
+  </svg>`;
+  const svg = fg.querySelector("svg");
+  const move = e => { const r = svg.getBoundingClientRect(); contact = [Math.max(0, Math.min(1, (e.clientX - r.left - x0) / s)), Math.max(0, Math.min(1, (e.clientY - r.top - y0) / s))]; drawGrid(); };
+  svg.onpointerdown = e => { svg.setPointerCapture(e.pointerId); move(e); svg.onpointermove = move; };
+  svg.onpointerup = () => { svg.onpointermove = null; };
+  svg.style.touchAction = "none";
+}
+$("press").oninput = drawSide; $("shear").oninput = drawSide;
+
+function pcb(){
+  if (!data || $("pcbimgs").childElementCount) return;
+  const im = data.images || {};
+  $("pcbimgs").innerHTML = [["pcb_top","Top: chips and capacitors (KiCad render, flat before folding)"],["pcb_bottom","Bottom side"]]
+    .filter(([k]) => im[k]).map(([k, c]) => `<figure><img src="${im[k]}" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`).join("") || `<p class="note">Renders not bundled.</p>`;
+}
+
+/* ---------- load ---------- */
+async function load(){
+  const inl = document.getElementById("partsdata");
+  if (inl) return JSON.parse(inl.textContent);
+  const res = await fetch("parts.json"), total = +res.headers.get("Content-Length") || 0, rd = res.body.getReader(), chunks = []; let got = 0;
+  for (;;){ const {done, value} = await rd.read(); if (done) break; chunks.push(value); got += value.length; $("load").textContent = `Loading parts… ${(got / 1e6).toFixed(1)} MB${total ? " of " + (total / 1e6).toFixed(1) : ""}`; }
+  return JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+}
+load().then(d => { data = d; if (!window.THREE || !THREE.OrbitControls){ $("load").textContent = "Could not load three.js."; return; } init(); })
+  .catch(e => { $("load").textContent = "Could not load the parts: " + e.message; });
+}
+</script>
+</body>
+</html>

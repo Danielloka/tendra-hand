@@ -31,7 +31,7 @@ INDEX = {  # part -> occurrence name in the prototype
     "distal": "Body30 (1) (1):1",
 }
 PALM = "Body30 (1) (2):1"
-EXPORT_DIR = "C:/Users/07dan/Documents/Projects/Robotic-hand/hardware/robot_description/v1_export"
+EXPORT_DIR = "C:/Users/07dan/Projects/Tendra-Hand/hardware/robot_description/v1_export"
 X_ABD, Y_ABD, Z_ABD = -8.531, 12.523, 59.976  # index sideways axis (along Y)
 X_FLEX, Y_FLEX = -14.031, 19.023  # flex axes (along X) pass through this x (face of the boss), y
 Z_MCP, Z_PIP, Z_DIP = 78.976, 118.976, 141.976

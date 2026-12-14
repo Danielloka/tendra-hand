@@ -1,0 +1,278 @@
+{
+ "frame": "V1 world (mm); wrist centre W = [-27.5306, 26.25, -12.0236]",
+ "kinematics": {
+  "drive": {
+   "rod_length": 43.51,
+   "ball_z_range": [
+    -71.79444358930118,
+    -20.204203100253785
+   ],
+   "stroke_mm": 48.43645878368351,
+   "screw_turns": 6.054557347960439,
+   "nut_force_cont_N": 63.542530417423094,
+   "nut_force_peak_N": 152.50207300181543,
+   "nut_speed_mm_s": 14.8,
+   "u_joint_deg": {
+    "pin1": [
+     -67.91452558909025,
+     40.123299149370915
+    ],
+    "pin2": [
+     -43.55095322070956,
+     34.0279438017833
+    ],
+    "ball": [
+     5.433284990337389,
+     17.316625707357975
+    ]
+   }
+  },
+  "work_range": {
+   "range": [
+    [
+     -30.0,
+     30.0
+    ],
+    [
+     -15.0,
+     10.0
+    ]
+   ],
+   "flex_cont_Nm": 1.23404077164704,
+   "flex_peak_Nm": 2.9616978519528963,
+   "dev_cont_Nm": 3.7338704761336494,
+   "dev_peak_Nm": 8.961289142720759,
+   "flex_deg_s": 59.84535462051726,
+   "dev_deg_s": 24.91225783010113
+  },
+  "full_range": {
+   "flex_cont_min_Nm": 0.3734450572262652,
+   "dev_cont_min_Nm": 2.9726971928406014,
+   "flex_peak_max_Nm": 4.282869120342418,
+   "dev_peak_max_Nm": 10.231462171172279
+  },
+  "bundle": {
+   "min_bend_R": 12.079730642373002,
+   "worst_pose": [
+    -52.0,
+    -32.0
+   ],
+   "ring_envelope_half": [
+    14.377674051643986,
+    10.474361711319414
+   ],
+   "ring_opening_half": [
+    14.4,
+    13.6
+   ],
+   "free_length_q0": [
+    69.0,
+    69.0
+   ],
+   "cut_length_add": 7.0
+  },
+  "rod_bundle_gap": 10.538824948538545,
+  "pocket_reach": 12.565851542971531,
+  "clamp_half_x": 12.625,
+  "torque_limit": 0.6
+ },
+ "valid": {
+  "wrist_ring": true,
+  "dev_lug_B": true,
+  "dev_lug_F": true,
+  "forearm_top": true,
+  "module_R": true,
+  "module_L": true,
+  "palm_flange": true,
+  "carriage": true,
+  "coupler": true,
+  "collar": true,
+  "u_block_R": true,
+  "u_block_L": true,
+  "rod_head": true,
+  "clamp_plate_1": true,
+  "clamp_plate_2": true,
+  "clamp_plate_3": true,
+  "clamp_plate_4": true,
+  "clamp_lid": true
+ },
+ "mass_g_solid": {
+  "wrist_ring": 6.1,
+  "dev_lug_B": 3.1,
+  "dev_lug_F": 3.1,
+  "forearm_top": 44.3,
+  "module_R": 20.3,
+  "module_L": 20.2,
+  "palm_flange": 8.4,
+  "carriage": 2.8,
+  "coupler": 0.9,
+  "collar": 0.4,
+  "u_block_R": 0.2,
+  "u_block_L": 0.2,
+  "rod_head": 0.4,
+  "clamp_plate_1": 0.4,
+  "clamp_plate_2": 0.2,
+  "clamp_plate_3": 0.2,
+  "clamp_plate_4": 0.3,
+  "clamp_lid": 0.2
+ },
+ "mass_g_printed_total": 116.2,
+ "wrist_size_q0": {
+  "x": 78.8,
+  "y": 49.4,
+  "z": [
+   -129.8,
+   15.0
+  ]
+ },
+ "forearm_top": {
+  "width": 78.8,
+  "depth": 49.4,
+  "z_range": [
+   -68.0,
+   6.0
+  ]
+ },
+ "interference": {
+  "-52.0/-32.0": [],
+  "-52.0/+0.0": [],
+  "-52.0/+22.0": [],
+  "-25.0/-32.0": [],
+  "-25.0/+0.0": [],
+  "-25.0/+22.0": [],
+  "+0.0/-32.0": [],
+  "+0.0/+0.0": [],
+  "+0.0/+22.0": [],
+  "+25.0/-32.0": [],
+  "+25.0/+0.0": [],
+  "+25.0/+22.0": [],
+  "+52.0/-32.0": [],
+  "+52.0/+0.0": [],
+  "+52.0/+22.0": []
+ },
+ "interference_clear": true,
+ "stops": {
+  "flex+": {
+   "inside": 0.0,
+   "past": 0.353,
+   "ok": true
+  },
+  "flex-": {
+   "inside": 0.0,
+   "past": 0.353,
+   "ok": true
+  },
+  "dev+": {
+   "inside": 0.0,
+   "past": 0.353,
+   "ok": true
+  },
+  "dev-": {
+   "inside": 0.0,
+   "past": 0.353,
+   "ok": true
+  }
+ },
+ "sanity": {
+  "in_place": [],
+  "pushed_3mm": [
+   [
+    "wrist_ring",
+    "dev_lug_B",
+    295.897,
+    [
+     -0.0,
+     19.8,
+     -2.0
+    ]
+   ]
+  ],
+  "ok": true
+ },
+ "fan_gaps_mm": {
+  "module_R": 2.55,
+  "servo_R": 1.65,
+  "horn_R": 1.17,
+  "coupler_R": 2.6,
+  "bearing_mr128_R": 5.24,
+  "collar_R": 5.14,
+  "carriage_R": null,
+  "nut_R": null
+ },
+ "palm_chassis_checked": true,
+ "print": {
+  "wrist_ring": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "flat, z up: the pin bores run along the layers"
+  },
+  "palm_flange": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "upside down on the lug tops: the pin holes run along the layers"
+  },
+  "dev_lug_B": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "lying on its outer y face: pin hole vertical"
+  },
+  "dev_lug_F": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "as dev_lug_B"
+  },
+  "forearm_top": {
+   "material": "PETG",
+   "orientation": "on its back face (y+ down): walls vertical"
+  },
+  "module_R": {
+   "material": "PETG",
+   "orientation": "on its outer face (x+ down)"
+  },
+  "module_L": {
+   "material": "PETG",
+   "orientation": "mirror of module_R"
+  },
+  "carriage": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "plate down (2 printed, the left one mirrored)"
+  },
+  "coupler": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "horn face down (2 printed)"
+  },
+  "collar": {
+   "material": "PETG",
+   "orientation": "flat (2 printed)"
+  },
+  "u_block_R": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "on its side, pin 1 bore vertical"
+  },
+  "u_block_L": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "as u_block_R"
+  },
+  "rod_head": {
+   "material": "PA-CF (or PETG)",
+   "orientation": "boss up (2 printed); tap M3 for the rod"
+  },
+  "clamp_plate_1": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_2": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_3": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_plate_4": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  },
+  "clamp_lid": {
+   "material": "PETG",
+   "orientation": "flat on its back (grooves up)"
+  }
+ },
+ "seconds": 259
+}

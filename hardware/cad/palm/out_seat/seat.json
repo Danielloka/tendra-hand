@@ -1,0 +1,22 @@
+{
+ "P_mm": [
+  5.0,
+  10.0,
+  38.0
+ ],
+ "a1": [
+  0.0,
+  -0.7071,
+  0.7071
+ ],
+ "a2": [
+  0.6,
+  -0.5657,
+  -0.5657
+ ],
+ "twist_deg": 30.0,
+ "rot_dir_beta_deg": 20.0,
+ "rot_wrap_deg": 120.0,
+ "thenar_back_y": 39.67,
+ "note": "Copy of the palm. The palm in params.py is the previous seat."
+}

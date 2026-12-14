@@ -1,5 +1,5 @@
 {
-  "updated": "2026-09-27",
+  "updated": "2026-12-14",
   "groups": [
     {
       "name": "Electronics",
@@ -64,23 +64,24 @@
       "name": "Planned upgrade: smart servos",
       "items": [
         {
-          "part": "Feetech SCS0009 smart servo",
-          "qty": 16,
-          "spec": "5 V, serial bus (half-duplex), addressable IDs, position feedback",
-          "notes": "Replaces the steppers in Phase 2. Daisy-chained on one cable and no manual homing.",
+          "part": "Feetech HLS3606M smart servo",
+          "qty": 18,
+          "spec": "4.5 to 7.4 V, serial bus (half-duplex), magnetic encoder, constant-current (force) mode, reports position, load, current and temperature",
+          "notes": "16 for the hand and 2 for the wrist. Sponsored by Feetech, our servo partner. Daisy-chained on one cable and no manual homing.",
+          "link": "https://www.feetechrc.com/720955",
           "planned": true
         },
         {
-          "part": "Feetech FE-URT-1 signal converter",
+          "part": "Feetech FE-URT-1 / FE-URT-2 signal converter",
           "qty": 1,
           "spec": "Connects the ESP32-S3 serial port to the servo bus",
-          "notes": "Needed for the servo upgrade in Phase 2."
+          "notes": "Needed for the servo upgrade in Phase 2. The FE-URT-2 replaces the FE-URT-1."
         },
         {
           "part": "5 V power supply for the servos",
           "qty": 1,
-          "spec": "5 to 6 V, at least 15 A",
-          "notes": "Sized for 16 servos, split into 3 branches with capacitors. The 5 V / 2 A supply is only for the stepper prototype.",
+          "spec": "5 to 6 V, at least 25 A",
+          "notes": "Sized for 18 servos (up to about 23 A if all stall at once), split into 3 branches with capacitors. The 5 V / 2 A supply is only for the stepper prototype.",
           "planned": true
         }
       ]

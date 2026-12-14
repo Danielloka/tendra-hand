@@ -1,0 +1,9 @@
+{
+ "base_free_range_mm3": 0.0,
+ "stops_deg_past_limit": {
+  "max": 2.0,
+  "min": 2.0
+ },
+ "idler_vs_base_mm3": 0.0,
+ "thumb_sweep_worst_mm3": 0.0
+}

@@ -1,0 +1,154 @@
+{
+  "bbox_xyz": {
+    "holder_base": [
+      46.4,
+      38.8,
+      6.4
+    ],
+    "holder_lid": [
+      46.4,
+      38.8,
+      6.1
+    ],
+    "puck_mould_g2.5": [
+      40.0,
+      40.0,
+      6.5
+    ],
+    "puck_mould_g3.5": [
+      40.0,
+      40.0,
+      7.5
+    ],
+    "puck_mould_g4.5": [
+      40.0,
+      40.0,
+      8.5
+    ],
+    "puck_lid": [
+      40.0,
+      40.0,
+      5.0
+    ],
+    "puck_template_D2": [
+      40.0,
+      40.0,
+      5.0
+    ],
+    "puck_template_D3": [
+      40.0,
+      40.0,
+      5.0
+    ],
+    "press_crossbar": [
+      160.0,
+      30.0,
+      70.0
+    ],
+    "press_leg": [
+      56.0,
+      70.0,
+      95.0
+    ],
+    "press_leg_mirror": [
+      56.0,
+      70.0,
+      95.0
+    ],
+    "press_knob": [
+      36.0,
+      36.0,
+      14.0
+    ],
+    "press_rod_screw": [
+      8.0,
+      8.0,
+      47.0
+    ],
+    "press_rod_weights": [
+      34.0,
+      34.0,
+      90.0
+    ],
+    "press_head_flat6x6": [
+      6.0,
+      6.0,
+      15.5
+    ],
+    "press_head_ball10": [
+      10.0,
+      10.0,
+      15.5
+    ],
+    "stage": [
+      147.0,
+      84.0,
+      44.0
+    ],
+    "shear_pulley": [
+      18.0,
+      18.0,
+      7.0
+    ],
+    "shear_slider": [
+      24.0,
+      24.0,
+      5.5
+    ],
+    "shear_hanger": [
+      32.0,
+      32.0,
+      24.0
+    ],
+    "jig_posts_d2": [
+      30.0,
+      66.0,
+      13.8
+    ],
+    "jig_posts_d4": [
+      30.0,
+      66.0,
+      15.8
+    ],
+    "jig_posts_d8": [
+      30.0,
+      66.0,
+      19.8
+    ],
+    "jig_posts_d16": [
+      30.0,
+      66.0,
+      27.8
+    ],
+    "jig_carrier": [
+      50.0,
+      70.0,
+      1.6
+    ]
+  },
+  "fits_220_bed": true,
+  "volumes_positive": true,
+  "all_valid": true,
+  "lid_vs_base_mm3": 0.0,
+  "puck_vs_lid_mm3": 0.0,
+  "foot_margin_around_chip_mm": 1.0,
+  "lid_plugs_vs_mould_g3.5_mm3": 0.0,
+  "plug_bottom_above_floor_g3.5_mm": 3.5,
+  "rod_clearance_mm": 0.2,
+  "head_pin_in_socket_clearance_mm": 0.175,
+  "screw_resolution_mm_per_mark": 0.0583,
+  "press": {
+    "puck_top_above_scale": 12.1,
+    "rod_top_at_contact": 67.1,
+    "rod_top_retracted_8mm": 75.1,
+    "web_underside": 76.9,
+    "weight_rod_top_at_contact": 95.1,
+    "boss_top": 91.0,
+    "leg_height": 95.0,
+    "rod_fits_under_web": true
+  },
+  "shear": {
+    "eye_height_above_stage": 13.6,
+    "stage_z_puck_top": 10.1
+  }
+}

@@ -247,9 +247,10 @@ Done (2026-12-14, `cad/forearm/`):
 - ✅ **No DIP linkage pins:** every finger joint uses printed pins and MR84ZZ bearings (owner, 2026-12-14), so
   there are no metal pins in the fingers.
 
-Still to do:
+- ✅ **Palm cover:** counted as M2 × 8 from the same pack (owner: screw counts and lengths here are estimates; the
+  pack of 150 covers it). The DIP linkage is printed too (printed pins).
 
-1. **Palm cover M2 × 6 → M2 × 8:** check that the cover bosses are deep enough.
+Nothing left to change in the CAD for these merges.
 
 ## Still to check
 

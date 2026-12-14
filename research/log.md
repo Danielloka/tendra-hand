@@ -37,7 +37,8 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 - **Thumb `cmc_flex` already on MR84ZZ** in Fusion ("Forearm" → Palm v2): "Thumb rotate" has two Ø 8.1 × 2.9 seats
   on the cmc_flex axis, "Thumb end" two Ø 3.96 × 2.9 stubs (0.3 mm side clearance). Nothing to change.
 - **No DIP linkage pins** (owner): the fingers use only printed pins and bearings; dropped from the BOM.
-**Next:** palm cover M2 × 8.
+- Palm cover: no check needed (owner: screw counts are estimates; the 150 pack of M2 × 8 covers it). DIP linkage
+  is printed, with printed pins. **All BOM merges are done.**
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

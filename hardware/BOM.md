@@ -196,7 +196,7 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | M3 threaded rod | 0.1 m | 1 | $2 |
 | ☐ | M2 × 8 self-tapping | **110** | 150 | $5 |
 | ☐ | M2 × 5 set screw | **72** | 100 | $14 |
-| ☐ | M2.3 × 20 pan head | 16 | 20 | $3 |
+| ☐ | M2.3 × 20 pan head **machine** screw | 16 | 20 | $3 |
 | ☐ | M3 socket head (8/10/12/16 mm) | **26** | 1 kit | $10 |
 | ☐ | M3 × 4 set screw | 6 | 10 | } $5 |
 | ☐ | M4 × 8 set screw (axles) | 4 | 10 | } |

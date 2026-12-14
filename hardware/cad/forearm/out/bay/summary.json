@@ -3,17 +3,17 @@
   "spine": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 15.2
+   "vol_cm3": 15.3
   },
   "frame_A": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 58.0
+   "vol_cm3": 58.1
   },
   "frame_B": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 58.0
+   "vol_cm3": 58.1
   },
   "plate_bottom": {
    "valid": true,
@@ -69,7 +69,7 @@
   "lane_plate_mm2": 446,
   "exhaust_transition_mm2": 1961,
   "chimney_height_mm": 167.3,
-  "fan": "40 x 40 x 10 mm, M3 x 14 self-tapping (fan screw) through the fan into the bottom plate"
+  "fan": "40 x 40 x 10 mm, M3 x 16 socket head (M3 kit; was M3 x 14 self-tapping) through the fan into the bottom plate"
  },
  "assignment": {
   "AL0": [

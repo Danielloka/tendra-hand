@@ -59,7 +59,7 @@ tensioner is in reach.
    (servo shaft + cover) instead of hanging off the servo shaft. Without it, the extensor's pull 14.3 mm out bends
    the HLS output shaft with up to 1.7 N·m at full stall; now the tip bearing takes ~74 % of the extensor's
    pull (~43 % of the flexor's) and the shaft barely bends. The strands pull across the shaft, so the load
-   lies in the cover's own plane, where a 2 mm plate is stiff. The hats locate the cover; 6 × M2.5 clamp it.
+   lies in the cover's own plane, where a 2 mm plate is stiff. The hats locate the cover; 6 × M2 × 8 self-tapping clamp it.
 Both strands are tied in **anchor tunnels** that run 0.9 mm under the groove floor (the first test print's
 tunnels ran at the surface and their skin broke). To re-tension: take the side cover off (the bearings stay in
 it), loosen the screw a quarter turn (the hub stays on its pins), turn the hex the way of the arrow on the hat with a 12 mm socket (it goes over the hat and the
@@ -100,7 +100,7 @@ whole bay instead of straight back out. Slots are 2 mm wide (fingers and screws 
 - **Now (passive):** the inlet (~620 mm²) limits it: ~3 W carried away at a 15 K rise by the chimney alone, plus
   what the shell itself loses. Fine for idle and normal use.
 - **Later (fan):** a **40 × 40 × 10 mm 5 V fan** (e.g. Noctua NF-A4x10 5V) screws under the bottom plate with
-  4 × M3 × 14 self-tapping fan screws (32 mm pitch, pilots in the plate) and blows in; its cable goes through
+  4 × M3 × 16 socket head screws from the M3 kit (32 mm pitch, pilots in the plate; they poke 2 mm into the plenum) and blows in; its cable goes through
   the 4 × 3 slot beside it. ~2 L/s through the bay takes 30 W away at a ~12 K rise. The spine screw under the
   fan hub is counterbored so the fan sits flat. Idea for the firmware: the HLS reports its temperature over the
   bus, so the ESP32 can switch the fan (MOSFET) when any servo gets warm. Leave the grille open when the arm
@@ -122,16 +122,17 @@ Printed (PETG or PA-CF; screws are self-tapping into the print unless noted):
 
 | Part | What | Fixings |
 |---|---|---|
-| `spine` | bar between the two columns: all inner servo tabs | 32 × M2 × 8 (tabs); M2.5 into the plates |
-| `frame_A`, `frame_B` | per column: outer tab beam, two rod ladders (slots, rod holes, stop shelves), front wall with exhaust slots | 32 × M2 × 8 (tabs); M2.5 into the plates and for the covers |
-| `plate_bottom` | closes the bay at the bottom: intake grille, 40 mm fan mount, fan cable slot (4 mm thick) | 7 × M2.5 × 10 (the centre one counterbored) |
-| `transition` | lane plate (floor, one hole per sheath, exhaust slots) + slotted shell around the fan + flange to the wrist; open at both sides for the wrist's actuator modules (their outer walls close it), a post on the lane plate for the wrist servos' inner tabs | 7 × M2.5 down into the frames, 4 × M3 up into the wrist's inserts, 4 × M2 × 8 (wrist servo tabs) |
+| `spine` | bar between the two columns: all inner servo tabs | 32 × M2 × 8 (tabs); the plate screws go into its ends |
+| `frame_A`, `frame_B` | per column: outer tab beam, two rod ladders (slots, rod holes, stop shelves), front wall with exhaust slots | 32 × M2 × 8 (tabs); the plate and cover screws go into its ends |
+| `plate_bottom` | closes the bay at the bottom: intake grille, 40 mm fan mount, fan cable slot (4 mm thick) | 7 × M2 × 8 self-tapping (the centre one counterbored) |
+| `transition` | lane plate (floor, one hole per sheath, exhaust slots) + slotted shell around the fan + flange to the wrist; open at both sides for the wrist's actuator modules (their outer walls close it), a post on the lane plate for the wrist servos' inner tabs | 7 × M2 × 8 self-tapping down into the frames, 4 × M3 up into the wrist's inserts, 4 × M2 × 8 (wrist servo tabs) |
 | `transition_cover` | closes the front window used to reach those screws | fixing not modelled yet |
-| `cover_L`, `cover_R` | spool access covers with exhaust slots at the top, 8 bearing bosses each (the spools' tip support) | 6 × M2.5 each, into the front walls' ends; MR128ZZ pressed in |
+| `cover_L`, `cover_R` | spool access covers with exhaust slots at the top, 8 bearing bosses each (the spools' tip support) | 6 × M2 × 8 self-tapping each, into the front walls' ends; MR128ZZ pressed in |
 
 Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2.3 × 20 (verify length: 19 mm gives 4 mm in the shaft),
-32 × 2 mm aluminium rod × 6 mm (~20 cm of rod), 16 × MR128ZZ, PTFE tube 1 × 2 mm, M2/M2.5/M3 screws. Later: a 40 × 40 × 10 mm
-5 V fan + 4 × M3 × 14 self-tapping fan screws.
+32 × 2 mm aluminium rod × 6 mm (~20 cm of rod), 16 × MR128ZZ, PTFE tube 1 × 2 mm, 94 × M2 × 8 self-tapping (every screw in the bay: tabs, plates, covers; the plates and
+covers were M2.5 until 2026-12-14: an M3 pilot would leave only 0.25 mm of wall there). Later: a 40 × 40 × 10 mm
+5 V fan + 4 × M3 × 16 socket head screws.
 
 **Assembly order:** servos onto the spine and the two frames' beams (all tab screws are still reachable), then
 the 32 rods (from outside, a drop of glue if loose), horns, pins, hub, tensioner, screw; then strands; the bottom

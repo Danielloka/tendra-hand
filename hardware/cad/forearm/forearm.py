@@ -11,8 +11,9 @@ Printed parts (PETG or PA-CF, 0.2 mm layers):
 - frame_A / frame_B: per column the outer tab beam, two rod ladders (one per side) and the front wall
 - plate_bottom (air intake grille + 40 mm fan mount), transition (its floor is the "lane plate": every sheath
   passes it in its own hole)
-Bought: 16 x HLS3606M, 32 x 2 mm aluminium rod x 6 mm, 68 x M2 x 8 self-tapping (4 for the wrist servos' inner tabs), M2.5 x 10 self-tapping;
-later a 40 x 40 x 10 mm 5 V fan + 4 x M3 x 14 self-tapping.
+Bought: 16 x HLS3606M, 32 x 2 mm aluminium rod x 6 mm, 94 x M2 x 8 self-tapping (64 hand servo tabs, 4 wrist servo
+inner tabs, 14 plate screws, 12 side-cover screws: one screw for the whole bay since 2026-12-14, the plates and covers
+were M2.5); later a 40 x 40 x 10 mm 5 V fan + 4 x M3 x 16 socket head (from the M3 kit; was M3 x 14 self-tapping).
 
 Ventilation (2026-12-10, owner): the bay works as a chimney. Cool air comes in through the grille in the bottom
 plate (under the fan mount), spreads in the 5 mm plenum under the lowest servos, rises past the cases, horns and
@@ -57,7 +58,7 @@ SPINE_HALF_Y = P.SHAFT_Y + P.HLS_X0 - CLR  # the cases' inner ends at +-5.79
 TAB_FACE = P.CASE_HALF + P.HLS_TAB_Z[0]  # 6.75: |x| of the tab face (toward the middle) on the beams
 BEAM_Y = (P.SHAFT_Y + P.HLS_X1 + CLR, SLOT_Y_END)  # outer tab beam (y range, + side)
 PILOT_M2 = 1.6  # M2 self-tapping pilot
-PILOT_M25 = 2.1
+CLEAR_M2 = 2.4  # M2 clearance through the plates and covers (M2.5 until 2026-12-14)
 PLATE_T = 3.0
 BOT_PLATE_T = 4.0  # bottom plate: grille + fan screws + a counterbored spine screw under the fan hub
 TUBE_GUIDE = 6.0  # lane plate + pad: how long each tube is guided on top (owner 2026-12-11)
@@ -69,7 +70,7 @@ FAN = {
     "size": 40.0,  # 40 x 40 x 10 mm, 5 V (e.g. Noctua NF-A4x10 5V; any 4010 with 32 mm hole pitch)
     "t": 10.0,
     "hole_pitch": 32.0,
-    "screw": "M3 x 14 self-tapping (fan screw) through the fan into the bottom plate",
+    "screw": "M3 x 16 socket head (M3 kit; was M3 x 14 self-tapping) through the fan into the bottom plate",
     "pilot": 2.5,
     "hub_r": 11.0,  # the fan's motor hub: no airflow inside this, so no grille there
     "blade_r": 19.0,
@@ -224,7 +225,7 @@ def spine() -> cq.Workplane:
         x0 = sx * TAB_FACE
         b = b.cut(xcyl(PILOT_M2 / 2, min(x0, x0 - sx * 7), max(x0, x0 - sx * 7), y, z))
     for z in (Z_BOT, Z_TOP):  # plate screws, into the ends
-        b = b.cut(PT.cyl(PILOT_M25 / 2, z - 10 if z == Z_TOP else z, z + 10 if z == Z_BOT else z))
+        b = b.cut(PT.cyl(PILOT_M2 / 2, z - 10 if z == Z_TOP else z, z + 10 if z == Z_BOT else z))
     return b
 
 
@@ -286,11 +287,11 @@ def channel_frame(sy: int) -> cq.Workplane:
     for x, y in _plate_screws():
         if y > 0:
             for z, d in ((Z_BOT, 1), (Z_TOP, -1)):
-                f = f.cut(PT.cyl(PILOT_M25 / 2, min(z, z + 10 * d), max(z, z + 10 * d), x, y))
+                f = f.cut(PT.cyl(PILOT_M2 / 2, min(z, z + 10 * d), max(z, z + 10 * d), x, y))
     for sx in (-1, 1):  # side cover screws, into the front wall's ends
         for z in COVER_SCREW_Z:
             x0 = sx * X_SIDE
-            f = f.cut(xcyl(PILOT_M25 / 2, min(x0, x0 - sx * 8), max(x0, x0 - sx * 8), sum(FRONT_Y) / 2, z))
+            f = f.cut(xcyl(PILOT_M2 / 2, min(x0, x0 - sx * 8), max(x0, x0 - sx * 8), sum(FRONT_Y) / 2, z))
         for x in VENT_FRONT_X:  # exhaust slots high in the front wall
             f = f.cut(slot_y(FRONT_Y[0] - 1, FRONT_Y[1] + 1, sx * x, sum(VENT_Z) / 2, VENT_Z[1] - VENT_Z[0]))
     return f.mirror("XZ") if sy < 0 else f
@@ -327,7 +328,7 @@ def plate_bottom() -> cq.Workplane:
     z0, z1 = Z_BOT - BOT_PLATE_T, Z_BOT
     p = PT.box(-hx, hx, -hy, hy, z0, z1).edges("|Z").fillet(CORNER_R)
     for x, y in _plate_screws():
-        p = p.cut(PT.cyl(2.7 / 2, z0 - 1, z1 + 1, x, y))
+        p = p.cut(PT.cyl(CLEAR_M2 / 2, z0 - 1, z1 + 1, x, y))
         if math.hypot(x, y) < FAN["hub_r"]:  # under the fan: pan head sunk flush
             p = p.cut(PT.cyl(4.8 / 2, z0 - 1, z0 + 2.0, x, y))
     p = p.cut(fan_grille(z0 - 1, z1 + 1))
@@ -367,14 +368,14 @@ def cover_vents(sx: int) -> cq.Workplane:
 
 
 def side_cover(sx: int) -> cq.Workplane:
-    """Spool access + the spools' tip support: one screw-on cover per side (6 x M2.5 into the front walls' ends).
+    """Spool access + the spools' tip support: one screw-on cover per side (6 x M2 x 8 self-tapping into the front walls' ends).
     A boss per spool reaches in from the cover and holds an MR128ZZ that slides over the tensioner's hat when the
     cover goes on (the hats locate the cover). Take it off to turn a tensioner with a 12 mm socket."""
     x0, x1 = sorted((sx * X_SIDE, sx * (X_SIDE + COVER_T)))
     c = PT.box(x0, x1, -FRONT_Y[1], FRONT_Y[1], Z_BOT, Z_TOP).edges("|X").fillet(0.8)
     for sy in (-1, 1):
         for z in COVER_SCREW_Z:
-            c = c.cut(xcyl(2.8 / 2, x0 - 1, x1 + 1, sy * sum(FRONT_Y) / 2, z))
+            c = c.cut(xcyl(CLEAR_M2 / 2, x0 - 1, x1 + 1, sy * sum(FRONT_Y) / 2, z))
     c = c.cut(cover_vents(sx))
     b0, b1 = P.CASE_HALF + P.BOSS_Z[0], X_SIDE + 0.01  # boss, |x|
     e0, e1 = P.CASE_HALF + P.Z["bearing"][0], P.CASE_HALF + P.Z["bearing"][1]  # bearing seat, |x|
@@ -433,7 +434,7 @@ def transition() -> cq.Workplane:
     for x, y in WP.INTERFACE_BOLTS:
         w = w.cut(PT.cyl(3.4 / 2, zi1 - 1, zt + 1, x, y))
     for x, y in _plate_screws():
-        w = w.cut(PT.cyl(2.7 / 2, zb - 1, zi0 + 1, x, y))
+        w = w.cut(PT.cyl(CLEAR_M2 / 2, zb - 1, zi0 + 1, x, y))
     # tube guides (owner 2026-12-11): 6 mm long like the shelves. The plate is 3 mm, so a 3 mm pad stands on it over
     # each group of 4 holes; the holes through the pad follow each tube's own fan path (it bends < 0.1 mm there).
     pad_h = TUBE_GUIDE - PLATE_T

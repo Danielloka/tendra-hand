@@ -71,6 +71,14 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 - **Transition side vents** (owner: more spacing, one more): 3 slots on each side of each opening at |y| 17.5 / 23 /
   28.5 (pitch 5.5, was 4.5), 45 / 35 / 13 mm long (the shell narrows in y toward the top, so the outer ones end
   1.5 before the corner round). The old 11 per wall lay mostly in the opening: 2 working slots per side, now 3.
+- **Spool without the long M2.3 screw** (owner: "use Feetech's own screw"): the horn goes on the shaft with the
+  servo's stock M2.3 x 5, as Feetech intends; the hub has a pocket for its head (Ø 4.6 x 1.9) and stays keyed on its
+  4 set-screw pins; the side cover's tip bearing keeps it from lifting (0.5 at most, the pins reach 3 into it). One
+  M2 x 8 self-tapping through the hat's roof into a Ø1.6 pilot in the post top (7.2 in the post, 1.5 wall) locks
+  the tensioner, same snug / quarter-turn behaviour as before. Screws on the horn not used: they sit under the
+  flexor groove and the flange, where a head would block the strand. Checks: 3.2 solid between the horn screw's
+  pocket and the pilot, anchor tunnel 0.8 from the pocket, no hub/tensioner clash. BOM: M2.3 x 20 gone (it was a
+  rare JIS size), M2 x 8 110 -> 126. Fusion "Forearm": hub, tensioner and screws replaced in all 17 spool sets.
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

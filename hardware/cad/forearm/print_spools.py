@@ -132,8 +132,7 @@ def main() -> None:
     info["_note"] = {
         "pawl_force_stall_N": P.summary()["pawl_force_stall_N"],
         "ratchet_step_deg": 360 / P.TEETH_N / P.PAWLS,
-        "screw": "M2 or M2.3 x 20 self-tapping (pan head) through the hat into the stand's pilot; the real build uses "
-        + P.CENTRE_SCREW,
+        "screw": P.LOCK_SCREW,
         "spool": S.spool_checks(),
     }
     (OUT / "print_info.json").write_text(json.dumps(info, indent=1))

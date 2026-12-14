@@ -86,19 +86,18 @@ Cut the 2 mm rod with a fine saw or side cutters and deburr. The dowel pins are 
 
 ## 6. Screws, set screws and inserts
 
-Only **M2** and **M3**, with two exceptions that the parts force on us (marked ⚠).
+Only **M2** and **M3**, with one exception that the parts force on us (marked ⚠).
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/w/wholesale-M2x8-self-tapping-screw-pan-head.html) (search link; pan head, self-tapping) | Forearm: servo tabs 16 × 4 = **64**, plates **14**, side covers **12** · wrist servo tabs **8** · palm cover **4** · wrist modules **8** (or the test side plugs, same holes) | **110** | 150 | ~$5 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/w/wholesale-M2x8-self-tapping-screw-pan-head.html) (search link; pan head, self-tapping) | Forearm: servo tabs 16 × 4 = **64**, plates **14**, side covers **12** · wrist servo tabs **8** · palm cover **4** · wrist modules **8** (or the test side plugs, same holes) · spool lock screws **16** (one per spool, through the hat into the hub post) | **126** | 150 | ~$5 |
 | — | [**M2 × 5 set screw**](https://www.aliexpress.com/w/wholesale-M2x5-set-screw-cup-point.html) (search link; DIN 916, cup point) | Spool drive pins 16 × 4 = **64** · wrist coupler pins **8** | **72** | 100 | ~$14 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Seea1ef983d724c4dafa0fbdaadef472av.jpg" width="70" alt="M3 socket screw kit"> | [**M3 socket head kit**](https://www.aliexpress.com/w/wholesale-M3-socket-head-cap-screw-assortment-kit.html) (search link; a kit with 8, 10, 12 and 16 mm) | **× 8:** palm → wrist 4, module back columns 4, nut flanges 4 = 12 · **× 10:** dev lugs 4 + transition → wrist 4 = 8 · **× 12:** U-joints 2 · **× 16:** fan 4 | **26** | 1 kit | ~$10 |
 | — | **Set screws** [M3 × 4](https://www.aliexpress.com/w/wholesale-M3x4-set-screw.html) + [M4 × 8](https://www.aliexpress.com/w/wholesale-M4x8-set-screw.html) (search links) | M3 × 4: wrist couplers and collars **6** · ⚠ M4 × 8: the 4 mm **axles** of the wrist cardan's MR84ZZ bearings **4** | 6 + 4 | 10 + 10 | ~$5 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sd70dc273097b40b3a445ffeccffb1901K.jpg" width="70" alt="brass heat-set inserts"> | **Heat-set inserts** [M3 × 5.7](https://www.aliexpress.com/w/wholesale-M3x5.7-heat-set-insert.html) (hole Ø 4.0) + [M4 × 4](https://www.aliexpress.com/w/wholesale-M4x4-heat-set-insert.html) (OD 5.6) (search links) | M3: wrist flange, lugs, forearm top, carriages, ball studs ~**20** · M4: under the 4 axle set screws **4** | 20 + 4 | 50 + 10 | ~$7 |
-| — | ⚠ [**M2.3 × 20 pan head machine screw**](https://www.aliexpress.com/w/wholesale-M2.3-machine-screw-pan-head.html) (search link; **machine** thread: fine, even pitch, blunt end. Not self-tapping: that wrecks the shaft's thread) | Spool centre screw into the servo shaft, cut to length | **16** | 20 | ~$3 |
 
-⚠ **Why two exceptions:** the HLS3606M shaft is threaded **M2.3** (its own horn screw), so the spool's centre screw
-must be M2.3. The **M4 × 8 set screws** are not fasteners but the steel 4 mm axles of the wrist cardan's MR84ZZ bearings.
+⚠ **Why the exception:** the **M4 × 8 set screws** are not fasteners but the steel 4 mm axles of the wrist cardan's MR84ZZ bearings.
+The servo's horn keeps **Feetech's own screw** (comes with the servo); nothing else goes into the servo shaft.
 
 ## 7. Glue
 
@@ -194,9 +193,8 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | T8 × 8 brass nut | 2 | 2 | $1 |
 | ☐ | M3 ball link | 2 | 2 | $4 |
 | ☐ | M3 threaded rod | 0.1 m | 1 | $2 |
-| ☐ | M2 × 8 self-tapping | **110** | 150 | $5 |
+| ☐ | M2 × 8 self-tapping | **126** | 150 | $5 |
 | ☐ | M2 × 5 set screw | **72** | 100 | $14 |
-| ☐ | M2.3 × 20 pan head **machine** screw | 16 | 20 | $3 |
 | ☐ | M3 socket head (8/10/12/16 mm) | **26** | 1 kit | $10 |
 | ☐ | M3 × 4 set screw | 6 | 10 | } $5 |
 | ☐ | M4 × 8 set screw (axles) | 4 | 10 | } |
@@ -221,7 +219,7 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | | + touch fingertips (section 12) | | | + $300–370 |
 
 **Bearings: 4 types, 96 bearings in the hand** (42 MR84ZZ + 34 MR63ZZ + 18 MR128ZZ + 2 6700ZZ).
-**Screws: 102 M2 tapping + 72 M2 set + 30 M3 + 16 M2.3 + 10 set screws (M3/M4)** ≈ 230 in total.
+**Screws: 126 M2 tapping + 72 M2 set + 26 M3 + 10 set screws (M3/M4)** ≈ 234 in total (plus Feetech's own horn screws).
 
 ---
 
@@ -231,6 +229,7 @@ The merges are decided (owner, 2026-12-14); the CAD does not show all of them ye
 
 Done (2026-12-14, `cad/forearm/`):
 
+- ✅ **No M2.3 × 20 centre screw** (owner): the horn keeps Feetech's own screw; an M2 × 8 self-tapping through the hat into the hub post locks the tensioner.
 - ✅ **No 18G steel thumb guides** (owner): the thumb's strands run in PTFE all the way in the Fusion design (the bent steel guides were the CadQuery palm study's).
 - ✅ **No PTFE 2 × 4 mm neck eyelet** (owner): it was a Ø4 × 1.2 ring in the CadQuery palm study's thumb base, not in the Fusion design.
 - ✅ **Forearm turning rods → MR63ZZ idlers** on 3 × 6 mm dowels (owner): ~2 % friction instead of ~27 %; the bay
@@ -253,7 +252,7 @@ Nothing left to change in the CAD for these merges.
 ## Still to check
 
 - **Finger edge rods:** the Fusion fingers have Ø 2.0 holes; count the rods per finger to firm up the rod length.
-- **Servo shaft thread** (M2.3) and the horn: measure on a delivered servo.
+- **Horn screw head height** on the horn (the hub has a 1.6 mm pocket for it) and the horn's seat: measure on a delivered servo.
 - **Power supply:** RSP-150-5 stock was unclear; RS Norway lists it.
 - Links marked "search link" had no fixed product page (AliExpress blocked the search); pick a listing with good reviews.
 

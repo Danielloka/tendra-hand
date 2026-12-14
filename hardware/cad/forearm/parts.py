@@ -5,7 +5,8 @@
 - `horn()`: the aluminium horn that comes with it (disc, hub, 8 x M2 on PCD 12).
 - Spool (ORCA-style tensioner, see README; 2026-12-10: r 5 and the hat of the newest spool,
   `../spool_ratchet_v0.py`): `hub()` on the horn (flexor groove + ratchet cup + post), `tensioner()` (3 flexure
-  pawls + extensor groove + 12 mm hex + a hat over the post top), `centre_screw()`, `pins()`.
+  pawls + extensor groove + 12 mm hex + a hat over the post top), `centre_screw()` (the stock horn screw and the
+  M2 lock screw), `pins()`.
   All in the servo frame, so they drop straight onto `hls3606m()`.
 - `idler()`: the MR63ZZ turning idler and `dowel()` its 3 mm axle, local frame: axis along +X, centred.
 """
@@ -140,13 +141,15 @@ def hub() -> cq.Workplane:
     cup = cup.cut(teeth_cavity(z["cup_floor"][1], z["cup_top"] + 1))
     post = cyl(P.POST_R, z["cup_floor"][1] - 0.01, z["post_top"]).faces(">Z").edges().chamfer(0.3)
     out = plate.union(core).union(flange).union(cup).union(post)
-    # underside: horn hub recess, pin holes (blind, 0.5 roof), centre screw bore
+    # underside: horn hub recess with room for the stock horn screw's head, pin holes (blind, 0.5 roof); post top:
+    # the lock screw's pilot
     out = out.cut(cyl(P.HORN["hub_d"] / 2 + 0.2, z["hub0"] - 1, P.HORN_HUB_TOP + 0.2))
+    out = out.cut(cyl(P.HORN_SCREW[0] / 2 + 0.3, P.HORN_HUB_TOP, horn_head_top() + 0.3))
     for x, y in _pin_xy():
         out = out.cut(
             cyl(P.PIN["d"] / 2 + 0.05, z["hub0"] - 1, z["hub0"] + P.PIN["up"] + 0.1, x, y)
         )
-    out = out.cut(cyl(P.SCREW_BORE_D / 2, z["hub0"] - 1, z["post_top"] + 1))
+    out = out.cut(cyl(P.LOCK_PILOT_D / 2, lock_tip() - 0.5, z["post_top"] + 1))
     out = out.cut(_anchor(sum(z["flex_groove"]) / 2, 180.0))
     # a printed index mark on the cup rim (lines the spool up with the servo's centre position)
     out = out.cut(box(P.CUP_R - 0.6, P.CUP_R + 1, -0.3, 0.3, z["cup_top"] - 0.6, z["cup_top"] + 1))
@@ -212,17 +215,29 @@ def tensioner(pawl_t: float | None = None) -> cq.Workplane:
     hat = cyl(P.HAT_D / 2, z["hat"][0] - 0.01, z["hat"][1]).faces(">Z").edges().chamfer(0.3)
     out = out.union(hat)
     out = out.cut(cyl(bore, zp0 - 1, z["post_top"]))  # bore up to the hat's roof
-    out = out.cut(cyl(P.SCREW_BORE_D / 2, z["post_top"] - 1, z["hat"][1] + 1))
+    out = out.cut(cyl(P.LOCK_CLEAR_D / 2, z["post_top"] - 1, z["hat"][1] + 1))
     out = out.cut(cyl(P.HEAD_RECESS_D / 2, z["roof"][1], z["hat"][1] + 1))  # the screw head sinks into the hat
     out = out.cut(_anchor(sum(z["ext_groove"]) / 2, 20.0))
     out = out.cut(_tighten_arrow(z["hat"][1]))
     return out
 
 
+def horn_head_top() -> float:
+    return P.HORN_HUB_TOP + P.HORN_SCREW[1]
+
+
+def lock_tip() -> float:
+    """Tip of the M2 lock screw (its head bottom is the hat roof's top)."""
+    return P.Z["head"][0] - P.LOCK_SCREW_L
+
+
 def centre_screw() -> cq.Workplane:
-    head = cyl(P.HEAD[0] / 2, P.Z["head"][0], P.Z["head"][1])
-    shank = cyl(2.3 / 2, P.HLS["boss_h"] + P.HLS["spline_h"] - 4.0, P.Z["head"][0] + 0.01)
-    return head.union(shank)
+    """The two screws on the spool axis (one solid each): the servo's stock M2.3 x 5 holding the horn on the shaft,
+    and the M2 x 8 lock screw through the hat into the hub post."""
+    d, h, L = P.HORN_SCREW
+    horn_s = cyl(d / 2, P.HORN_HUB_TOP, horn_head_top()).union(cyl(2.3 / 2, P.HORN_HUB_TOP - L, P.HORN_HUB_TOP + 0.01))
+    lock = cyl(P.HEAD[0] / 2, P.Z["head"][0], P.Z["head"][1]).union(cyl(1.0, lock_tip(), P.Z["head"][0] + 0.01))
+    return horn_s.union(lock)
 
 
 def tip_bearing() -> cq.Workplane:
@@ -261,22 +276,21 @@ def spool_checks() -> dict:
     z = P.Z
     t_bore = P.POST_R + P.CLEAR_TURN
     mid = anchor_mid()
-    head_bottom = z["head"][0]
-    thread_top = P.HLS["boss_h"] + P.HLS["spline_h"]
     out = {
-        "groove_wall_hub_mm": round(P.GROOVE_R - P.SCREW_BORE_D / 2, 2),
+        "groove_wall_hub_mm": round(P.GROOVE_R - (P.HORN_SCREW[0] / 2 + 0.3), 2),
         "groove_wall_tensioner_mm": round(P.GROOVE_R - t_bore, 2),
-        "post_wall_mm": round(P.POST_R - P.SCREW_BORE_D / 2, 2),
+        "post_wall_mm": round(P.POST_R - P.LOCK_PILOT_D / 2, 2),
         "hat_wall_mm": round(P.HAT_D / 2 - t_bore, 2),
         "anchor_bridge_mm": P.ANCHOR_BRIDGE,
-        "anchor_wall_to_hub_bore_mm": round(mid - P.ANCHOR_HOLE_D / 2 - P.SCREW_BORE_D / 2, 2),
+        "anchor_wall_to_hub_bore_mm": round(mid - P.ANCHOR_HOLE_D / 2 - (P.HORN_SCREW[0] / 2 + 0.3), 2),
+        "solid_between_horn_head_and_pilot_mm": round(lock_tip() - 0.5 - (horn_head_top() + 0.3), 2),
         "anchor_wall_to_tensioner_bore_mm": round(mid - P.ANCHOR_HOLE_D / 2 - t_bore, 2),
         "anchor_chord_deg": round(2 * math.degrees(math.acos(mid / P.GROOVE_R)), 1),
         "hat_wall_at_head_mm": round((P.HAT_D - P.HEAD_RECESS_D) / 2, 2),
         "hat_in_bearing_mm": round(P.Z["bearing"][1] - P.Z["bearing"][0], 2),
         "head_below_hat_top_mm": round(z["hat"][1] - z["head"][1], 2),
         "hat_inside_hex": P.HAT_D < P.HEX_AF,
-        "screw_len_to_4mm_in_shaft_mm": round(head_bottom - (thread_top - 4.0), 1),
+        "lock_screw_in_post_mm": round(z["post_top"] - lock_tip(), 1),
         "spool_top_mm": round(P.SPOOL_TOP, 2),
     }
     assert out["groove_wall_tensioner_mm"] >= 1.2, out
@@ -285,6 +299,7 @@ def spool_checks() -> dict:
     assert out["anchor_wall_to_hub_bore_mm"] >= 0.6, out
     assert out["hat_inside_hex"], out
     assert out["hat_wall_at_head_mm"] >= 1.5, out
+    assert out["solid_between_horn_head_and_pilot_mm"] >= 1.0, out
     h, t = hub(), tensioner()
     zp0, zp1 = z["pawl"]
     ht = h.intersect(t)
@@ -329,5 +344,5 @@ if __name__ == "__main__":
     (out / "spool_checks.json").write_text(json.dumps(info["_spool"], indent=1))
     print(json.dumps(info, indent=1))
     sys.exit(
-        0 if all(v["valid"] and v["solids"] == 1 for k, v in info.items() if k not in ("pins", "_spool")) else 1
+        0 if all(v["valid"] and v["solids"] == 1 for k, v in info.items() if k not in ("pins", "centre_screw", "_spool")) else 1
     )

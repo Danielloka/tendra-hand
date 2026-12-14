@@ -121,8 +121,15 @@ PAWLS = (
     3  # flexure pawls on the tensioner, staggered by 1/3 tooth -> 4 deg steps (0.35 mm of strand)
 )
 PAWL_T = 1.2  # pawl arm thickness
-POST_R = 2.3  # hub post (the tensioner turns on it; the centre screw runs through it)
-SCREW_BORE_D = 2.5  # M2.3 clearance through the hat, the post and the hub
+POST_R = 2.3  # hub post (the tensioner turns on it; the lock screw goes into its top)
+# Spool screws (owner 2026-12-14: use Feetech's own horn screw, no long M2.3): the horn goes on the shaft with the
+# servo's stock M2.3 x 5, as Feetech intends; the hub sits over it, keyed on its 4 pins and held down by the side
+# cover's tip bearing (0.5 lift at most, the pins reach 3 into the hub); one M2 x 8 self-tapping through the hat's
+# roof into the post top locks the tensioner (snug = locked by friction, a quarter turn looser = it can be ratcheted).
+LOCK_PILOT_D = 1.6  # M2 self-tapping pilot in the post top
+LOCK_CLEAR_D = 2.4  # M2 clearance through the hat's roof
+LOCK_SCREW_L = 8.0
+HORN_SCREW = (4.0, 1.6, 5.0)  # stock M2.3 x 5 pan head on the horn hub: head dia, height, length (verify on the servo)
 PIN = {
     "d": 2.0,
     "len": 5.0,
@@ -130,7 +137,7 @@ PIN = {
     "up": 3.0,
     "spec": "M2 x 5 set screw (ISO 4026, steel) in a horn hole",
 }
-CENTRE_SCREW = "M2.3 x 20 pan head (JIS) through the tensioner's hat and the hub post into the servo shaft, cut to length (verify)"
+LOCK_SCREW = "M2 x 8 self-tapping (pan head) through the tensioner's hat into the hub post; the horn keeps its stock M2.3 x 5"
 CLEAR_TURN = 0.2  # radial and axial running clearance tensioner <-> hub
 PLATE_T = 3.5  # hub plate: holds the 3 mm pins (blind holes, 0.5 roof) and the horn hub recess
 FLANGE_T = 0.8
@@ -151,14 +158,14 @@ HAT_ROOF = 0.8
 TIP_BEARING = {"d": 8.0, "D": 12.0, "B": 3.5, "spec": "MR128ZZ (8 x 12 x 3.5), 16 per hand"}
 TIP_GAP = 0.5  # hex top -> the bearing and its boss (the spool turns, the cover does not)
 HAT_LEAD = 0.3  # hat above the bearing (chamfered lead-in, so the cover slides on)
-HEAD_RECESS_D = 4.4  # the centre screw's head sinks into the hat (M2.3 pan head 4.0)
+HEAD_RECESS_D = 4.4  # the lock screw's head sinks into the hat (M2 pan head <= 4.0)
 BEAR_POCKET_D = 12.05  # bearing seat in the cover boss: light press in FDM (print the test boss first)
 BOSS_D = 16.0  # boss around the bearing (2 mm wall)
 SHOULDER_HOLE_D = 10.2  # the cover's shoulder holds the outer race only; the hat top shows through
 SERVO_BEARING_Z = -2.0  # where the HLS output shaft's own bearing takes load (estimate: inside the case, verify)
 ANCHOR_HOLE_D = 0.8  # strand tunnel
 ANCHOR_BRIDGE = 0.9  # material between the tunnel and the groove floor (newest spool: the old skin broke)
-HEAD = (4.0, 1.6)  # M2.3 pan head dia, height
+HEAD = (4.0, 1.6)  # M2 pan head dia, height (lock screw)
 
 
 def _stack() -> dict:

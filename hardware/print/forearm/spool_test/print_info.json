@@ -2,7 +2,7 @@
  "hub": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 1577.5,
+  "volume_mm3": 1595.6,
   "size_mm": [
    21.0,
    21.0,
@@ -32,7 +32,7 @@
  "tensioner_pt10": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 992.2,
+  "volume_mm3": 992.5,
   "size_mm": [
    17.4,
    17.0,
@@ -42,7 +42,7 @@
  "tensioner_pt12": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 999.5,
+  "volume_mm3": 999.8,
   "size_mm": [
    17.4,
    17.0,
@@ -52,7 +52,7 @@
  "tensioner_pt14": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 1005.9,
+  "volume_mm3": 1006.2,
   "size_mm": [
    17.4,
    17.0,
@@ -62,21 +62,22 @@
  "_note": {
   "pawl_force_stall_N": 68.4,
   "ratchet_step_deg": 4.0,
-  "screw": "M2 or M2.3 x 20 self-tapping (pan head) through the hat into the stand's pilot; the real build uses M2.3 x 20 pan head (JIS) through the tensioner's hat and the hub post into the servo shaft, cut to length (verify)",
+  "screw": "M2 x 8 self-tapping (pan head) through the tensioner's hat into the hub post; the horn keeps its stock M2.3 x 5",
   "spool": {
-   "groove_wall_hub_mm": 3.55,
+   "groove_wall_hub_mm": 2.5,
    "groove_wall_tensioner_mm": 2.3,
-   "post_wall_mm": 1.05,
+   "post_wall_mm": 1.5,
    "hat_wall_mm": 1.48,
    "anchor_bridge_mm": 0.9,
-   "anchor_wall_to_hub_bore_mm": 1.85,
+   "anchor_wall_to_hub_bore_mm": 0.8,
+   "solid_between_horn_head_and_pilot_mm": 3.2,
    "anchor_wall_to_tensioner_bore_mm": 0.6,
    "anchor_chord_deg": 86.4,
    "hat_wall_at_head_mm": 1.77,
    "hat_in_bearing_mm": 3.5,
    "head_below_hat_top_mm": 1.2,
    "hat_inside_hex": true,
-   "screw_len_to_4mm_in_shaft_mm": 19.0,
+   "lock_screw_in_post_mm": 7.2,
    "spool_top_mm": 22.2,
    "hub_tensioner_clash_mm3": 0.0,
    "pawl_preload_overlap_mm3": 1.432

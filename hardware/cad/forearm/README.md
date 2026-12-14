@@ -51,9 +51,12 @@ tensioner is in reach.
 3. the **tensioner** (printed): it turns on the hub's post, holds the second strand groove, and has 3 spiral
    **flexure pawls** that click into the cup's teeth (each pawl offset by 1/3 tooth, so there is a click every 4°).
    On top of its 12 mm hex sits a **hat** (Ø 8, 4.3 tall) that goes over the top of the post;
-4. one long M2.3 screw goes through the hat's roof and the post into the servo shaft. No washer: the hat's roof
-   rests on the post top, and the screw head sinks into the hat. Screw snug = the hub is clamped to the horn and
-   the tensioner is locked by friction;
+4. the horn is held on the servo shaft by **Feetech's own screw** (M2.3 × 5, under the hub, which has a pocket
+   for its head), and one **M2 × 8 self-tapping** goes through the hat's roof into the post top (owner 2026-12-14;
+   before, one long M2.3 × 20 went through everything into the shaft). No washer: the hat's roof rests on the post
+   top, and the screw head sinks into the hat. Screw snug = the tensioner is locked by friction; a quarter turn
+   looser = it can be ratcheted. The hub stays on its 4 pins; the side cover's tip bearing keeps it from lifting
+   (0.5 mm at most, the pins reach 3 mm into it);
 5. the **tip bearing** (owner, 2026-12-11): an MR128ZZ (8 × 12 × 3.5) pressed into a boss on the inside of the
    side cover. When the cover goes on, each bearing slides over its hat, so the spool is held at **both ends**
    (servo shaft + cover) instead of hanging off the servo shaft. Without it, the extensor's pull 14.3 mm out bends
@@ -131,7 +134,7 @@ Printed (PETG or PA-CF; screws are self-tapping into the print unless noted):
 | `transition_cover` | closes the front window used to reach those screws | fixing not modelled yet |
 | `cover_L`, `cover_R` | spool access covers with exhaust slots at the top, 8 bearing bosses each (the spools' tip support) | 6 × M2 × 8 self-tapping each, into the front walls' ends; MR128ZZ pressed in |
 
-Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2.3 × 20 (verify length: 19 mm gives 4 mm in the shaft),
+Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2 × 8 spool lock screws (the horns keep Feetech's screws),
 32 × MR63ZZ + 32 × 3 × 6 mm steel dowels, 16 × MR128ZZ, PTFE tube 1 × 2 mm, 94 × M2 × 8 self-tapping (every screw in the bay: tabs, plates, covers; the plates and
 covers were M2.5 until 2026-12-14: an M3 pilot would leave only 0.25 mm of wall there). Later: a 40 × 40 × 10 mm
 5 V fan + 4 × M3 × 16 socket head screws.
@@ -145,7 +148,7 @@ the side covers.
 
 - Measure servo temperatures in a long grip with the covers on (HLS temperature readback): passive enough, or fan?
 - From the drawing, not measured: HLS horn seat height, tab hole spacing across the width (±3.25), boss Ø8, cable
-  exit; M2.3 × 20 screw availability. Measure a servo before printing the spine and frames.
+  exit; the stock horn screw's head height (pocket 1.6). Measure a servo before printing the spine and frames.
 - Servo cables (one bus, daisy-chained): route along the outer beams (the cases' cable exit points outward).
 - `transition_cover` fixing, ribs/lightening on the frames, the industrial-design skin (the owner accepted the
   75 × 77 section on 2026-12-07; a flatter 95 × 55 layout with spools on the top/bottom faces was not pursued).

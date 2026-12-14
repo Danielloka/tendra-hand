@@ -423,9 +423,9 @@ def transition() -> cq.Workplane:
         for x in VENT_FRONT_X:
             for sy in (-1, 1):
                 w = w.cut(slot_z(zb - 1, zi0 + 1, sx * x, sy * sum(VENT_LANE) / 2, VENT_LANE[1] - VENT_LANE[0]))
-        for y in TRANSITION_VENT_Y:  # through the side wall only: inside, the fan sheaths stay at |x| < 29
+        for y, z0, z1 in transition_vents():  # through the side wall only: inside, the fan sheaths stay at |x| < 29
             x0, x1 = sorted((sx * 30.0, sx * 60.0))
-            w = w.cut(slot_x(x0, x1, y, sum(TRANSITION_VENT_Z) / 2, TRANSITION_VENT_Z[1] - TRANSITION_VENT_Z[0]))
+            w = w.cut(slot_x(x0, x1, y, (z0 + z1) / 2, z1 - z0))
     # bundle opening: the wrist's 36 x 36 at the top; wider at the flange underside, where the (62 mm, 2026-12-11)
     # fan is still spreading (tube centres to |y| 17.7 at zi1): FLANGE_FLARE more in y there, tapering to the top
     ox, oy, orr = WP.INTERFACE_OPEN
@@ -541,8 +541,42 @@ def tab_post() -> cq.Workplane:
     return post
 
 
-TRANSITION_VENT_Y = [-22.5 + 4.5 * i for i in range(11)]
-TRANSITION_VENT_Z = (Z_TOP + PLATE_T + 5.0, Z_IF - FLANGE_T - 8.0)
+# side vents of the transition: 3 slots on each side of each module opening (owner 2026-12-14: more spacing, one
+# more; the old 11 at pitch 4.5 lay mostly in the opening). Pitch 5.5; each slot ends TRANSITION_VENT_MARGIN before
+# the shell's corner round, so the outer ones are shorter (the shell narrows in y toward the top).
+TRANSITION_VENT_Y = (17.5, 23.0, 28.5)  # |y|
+TRANSITION_VENT_Z = (Z_TOP + PLATE_T + 5.0, Z_IF - FLANGE_T - 8.0)  # the longest slot's ends
+TRANSITION_VENT_MARGIN = 1.5
+
+
+def transition_vents() -> list[tuple[float, float, float]]:
+    """(y, z0, z1) of every side vent slot (bay frame; both side walls use the same list)."""
+    s = shell_sections()
+    zz = np.linspace(*TRANSITION_VENT_Z, 2001)
+    flat = np.interp(zz, s[:, 0], s[:, 2]) - CORNER_R - TRANSITION_VENT_MARGIN - VENT_W / 2
+    out = []
+    for y in TRANSITION_VENT_Y:
+        z1 = float(zz[flat >= y].max())
+        out += [(sy * y, TRANSITION_VENT_Z[0], round(z1, 2)) for sy in (-1, 1)]
+    return out
+
+
+def side_lips(z0: float, z1: float, y_in: float) -> cq.Shape:
+    """The +x side's two lips (bay frame) of a part that closes a module opening (rigid spacer's side plug, the
+    wrist's actuator module): PLUG_REBATE_D thick, flush with the shell's outer face, from |y| y_in (inside the
+    opening, to fuse with the part's wall) to the rebate's end, z0..z1; the side vents and the screw holes cut."""
+    g = 0.3
+    env = shell_envelope()
+    skin = env.cut(shell_envelope(PLUG_REBATE_D))
+    y1 = PLUG_REBATE_Y[1] - g
+    lips = PT.box(25.0, 60.0, y_in, y1, z0, z1).union(PT.box(25.0, 60.0, -y1, -y_in, z0, z1)).val().intersect(skin)
+    for y, v0, v1 in transition_vents():
+        if abs(y) < y1 + VENT_W:
+            lips = lips.cut(slot_x(25.0, 60.0, y, (v0 + v1) / 2, v1 - v0).val())
+    for sx, y, z in plug_screws():
+        if sx > 0:
+            lips = lips.cut(xcyl(CLEAR_M2 / 2, 25.0, 60.0, y, z).val())
+    return lips
 
 
 def _window(grow: float) -> cq.Workplane:
@@ -637,14 +671,14 @@ def ventilation(printed: dict) -> dict:
     z0 = Z_BOT - BOT_PLATE_T
     inlet = sum(v.Volume() for v in fan_grille(z0, Z_BOT).solids().vals()) / BOT_PLATE_T
     slot = VENT_W * (VENT_Z[1] - VENT_Z[0] - VENT_W) + math.pi * VENT_W**2 / 4
-    tslot = VENT_W * (TRANSITION_VENT_Z[1] - TRANSITION_VENT_Z[0] - VENT_W) + math.pi * VENT_W**2 / 4
+    tslots = sum(VENT_W * (z1 - z0 - VENT_W) + math.pi * VENT_W**2 / 4 for _, z0, z1 in transition_vents())
     lslot = VENT_W * (VENT_LANE[1] - VENT_LANE[0] - VENT_W) + math.pi * VENT_W**2 / 4
     out = {
         "inlet_grille_mm2": round(inlet),
         "exhaust_side_covers_mm2": round(sum(v.Volume() for sx in (-1, 1) for v in cover_vents(sx).solids().vals()) / COVER_T),
         "exhaust_front_walls_mm2": round(4 * len(VENT_FRONT_X) * slot),
         "lane_plate_mm2": round(4 * len(VENT_FRONT_X) * lslot),
-        "exhaust_transition_mm2": round(2 * len(TRANSITION_VENT_Y) * tslot),
+        "exhaust_transition_mm2": round(2 * tslots),
         "chimney_height_mm": round(TRANSITION_VENT_Z[1] - (Z_BOT - BOT_PLATE_T), 1),
         "fan": f"{FAN['size']:g} x {FAN['size']:g} x {FAN['t']:g} mm, {FAN['screw']}",
     }

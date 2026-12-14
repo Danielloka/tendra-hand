@@ -101,8 +101,8 @@
   "dev_lug_B": 3.1,
   "dev_lug_F": 3.1,
   "forearm_top": 44.3,
-  "module_R": 20.3,
-  "module_L": 20.2,
+  "module_R": 20.7,
+  "module_L": 20.6,
   "palm_flange": 8.4,
   "carriage": 2.8,
   "coupler": 0.9,
@@ -116,7 +116,7 @@
   "clamp_plate_4": 0.3,
   "clamp_lid": 0.2
  },
- "mass_g_printed_total": 116.2,
+ "mass_g_printed_total": 117.0,
  "wrist_size_q0": {
   "x": 78.8,
   "y": 49.4,
@@ -190,12 +190,12 @@
   "ok": true
  },
  "fan_gaps_mm": {
-  "module_R": 2.55,
-  "servo_R": 1.65,
-  "horn_R": 1.17,
-  "coupler_R": 2.6,
-  "bearing_mr128_R": 5.24,
-  "collar_R": 5.14,
+  "module_R": 2.51,
+  "servo_R": 1.91,
+  "horn_R": 1.28,
+  "coupler_R": 2.68,
+  "bearing_mr128_R": 5.23,
+  "collar_R": 5.12,
   "carriage_R": null,
   "nut_R": null
  },
@@ -274,5 +274,5 @@
    "orientation": "flat on its back (grooves up)"
   }
  },
- "seconds": 259
+ "seconds": 300
 }

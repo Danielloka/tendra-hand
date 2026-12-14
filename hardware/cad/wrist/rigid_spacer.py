@@ -137,21 +137,12 @@ def make_plug(s: int = 1):
     def skin(depth: float, ylo: float, yhi: float):
         return box(25.0, 60.0, ylo, yhi, z0, z1).intersect(env.cut(FA.shell_envelope(depth).translate(dz)))
 
-    ry0, ry1 = FA.PLUG_REBATE_Y[0] + g, FA.PLUG_REBATE_Y[1] - g
     p = fuse(
         skin(t, ya, yb),  # outer wall, flush with the shell
-        skin(FA.PLUG_REBATE_D, ry0 - 1.0, ry1),  # lips in the rebates (overlap the wall by 1 in y)
-        skin(FA.PLUG_REBATE_D, -ry1, -ry0 + 1.0),
+        FA.side_lips(z0 - FA.BAY_Z0, z1 - FA.BAY_Z0, abs(ya) - 1.0).translate(dz),  # lips in the shell's rebates
         box(xa, 60.0, ya, ya + t, z0, z1).intersect(env),
         box(xa, 60.0, yb - t, yb, z0, z1).intersect(env),
     )
-    for y in FA.TRANSITION_VENT_Y:  # keep the shell's side vents open where the lips cover them
-        if ry0 < abs(y) < ry1:
-            zc = sum(FA.TRANSITION_VENT_Z) / 2 + FA.BAY_Z0
-            p = p.cut(FA.slot_x(25.0, 60.0, y, zc, FA.TRANSITION_VENT_Z[1] - FA.TRANSITION_VENT_Z[0]).val())
-    for sx, y, z in FA.plug_screws():
-        if sx > 0:
-            p = p.cut(cyl_x(25.0, 60.0, y, z + FA.BAY_Z0, FA.CLEAR_M2 / 2))
     p = p.clean()
     return p if s > 0 else Wr.mirror_x(p)
 

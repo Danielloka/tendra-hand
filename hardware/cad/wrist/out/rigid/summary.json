@@ -6,12 +6,12 @@
   },
   "side_plug_R": {
     "valid": true,
-    "volume_mm3": 11476.0,
+    "volume_mm3": 11481.6,
     "mass_g_petg": 14.6
   },
   "side_plug_L": {
     "valid": true,
-    "volume_mm3": 11476.0,
+    "volume_mm3": 11481.6,
     "mass_g_petg": 14.6
   },
   "clashes": {}

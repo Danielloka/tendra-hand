@@ -96,7 +96,9 @@ air comes in through the **grille in the bottom plate**, spreads in the ~5 mm pl
 rises past the cases, horns and spools, and leaves high up through slots in **both side covers** (top 30 %),
 **both front walls**, and the **lane plate** into the transition, whose **side walls** are slotted too. There
 are no vents low on the sides on purpose: a fan pushing in at the bottom then has to drive its air through the
-whole bay instead of straight back out. Slots are 2 mm wide (fingers and screws stay out).
+whole bay instead of straight back out. Slots are 2 mm wide (fingers and screws stay out). The transition's side walls carry 3
+slots on each side of each wrist-module opening (|y| 17.5 / 23 / 28.5, pitch 5.5; 45 / 35 / 13 mm long, the
+outer ones shorter because the shell narrows toward the top; 2026-12-14).
 - **Now (passive):** the inlet (~620 mm²) limits it: ~3 W carried away at a 15 K rise by the chimney alone, plus
   what the shell itself loses. Fine for idle and normal use.
 - **Later (fan):** a **40 × 40 × 10 mm 5 V fan** (e.g. Noctua NF-A4x10 5V) screws under the bottom plate with

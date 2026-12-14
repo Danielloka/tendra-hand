@@ -61,6 +61,16 @@ Lab notebook for Tendra Hand. Newest entries at the top.
   shell's outer loft exactly (same envelope, `FA.shell_envelope`), the lips lie in the rebates, so outside it is one
   smooth surface with a seam. Screws now at y ±17.5 into Ø4.4 bosses 5.5 long. Plugs 14.6 g, valid, one body, no
   clashes, zero overlap with the transition.
+- **Wrist modules fastened like the plugs** (owner: "fix the foot screws for the real wrist modules"): the 2 M3 foot
+  screws per module had no anchor (3 mm lane plate, no insert), their heads hit the module's own outer wall at
+  x 34.3, and the servo shelf 11.5 mm above the foot left no room for a driver. Removed. The module now has the
+  plug's lips (`forearm.side_lips`, shared) in the same rebates, with the same 4 x M2 x 8 per side from outside, and
+  its outer wall is trimmed flush with the tapered shell (it stood up to 0.4 mm proud low down). Clear of the
+  forearm top, the sheaths and every bay part; wrist sweep still clear, module ↔ tube gap 2.51. BOM: M3 30 → 26.
+  module_L's 5 slivers (< 0.2 mm3, left by the flange sweep cuts; already in the old file) are now dropped.
+- **Transition side vents** (owner: more spacing, one more): 3 slots on each side of each opening at |y| 17.5 / 23 /
+  28.5 (pitch 5.5, was 4.5), 45 / 35 / 13 mm long (the shell narrows in y toward the top, so the outer ones end
+  1.5 before the corner round). The old 11 per wall lay mostly in the opening: 2 working slots per side, now 3.
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

@@ -39,6 +39,10 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 - **No DIP linkage pins** (owner): the fingers use only printed pins and bearings; dropped from the BOM.
 - Palm cover: no check needed (owner: screw counts are estimates; the 150 pack of M2 × 8 covers it). DIP linkage
   is printed, with printed pins. **All BOM merges are done.**
+- **Fusion "Forearm" tidied** (owner): groups "Forearm bay" (8 printed parts, "Servo + spool units (16)", "Turning
+  idlers (32)"), "Wrist (lead screws)" (Cardan joint, Palm side, Drive R / L, Sheaths (24)), "Forearm test (no
+  wrist)" (same, marked "(test)"), "Old parts (not used)"; every "Body1" / STEP-import name replaced by the part's
+  name. Palm v2 (fingers and thumb) removed from this design by the owner: not needed here.
 
 ## 2026-12-14: Decision: fewer different bought parts (BOM)
 

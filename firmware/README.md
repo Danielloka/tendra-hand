@@ -186,11 +186,13 @@ pio device monitor                    # then type commands
 | `on <id>` / `off [id]` | torque on (holds where it is, no jump) / off (all if no id) |
 | `move <id> <deg>` / `jog <id> <deg>` | absolute / relative move, degrees from the centre (2048), clamped to ±`limit` |
 | `test <id\|all>` | 0, +45, −45, +90, −90, 0° with feedback; `all` tests the found servos one at a time |
+| `all <deg>` | scan, then move every servo found (max 3) to an angle **together** (one broadcast SYNC WRITE, so they start at the same moment) |
+| `test sync` | the test steps with all servos moving together |
 | `watch <id>` | stream position, speed, load, current, voltage, temperature (Enter stops) |
 | `speed <deg/s>` / `torque <1..170>` / `limit <deg>` | defaults 90 deg/s, 80 (× 6.5 mA ≈ 0.5 A), ±90° |
 | `vmin <V>` | voltage abort threshold, 4.2–5.5 V (default 4.5; the servo cuts off at 4.0) |
 
-Press Enter during a test to switch every servo off. A move warns on each reading below `vmin` (4.5 V) and aborts (torque off) after 3 in a row (~30 ms), on a servo error, a stall (load > 70 % for 0.5 s) or a 4 s timeout. Only servos in mode 0 with real angle limits are moved.
+Press Enter during a test to switch every servo off. A move warns on each reading below `vmin` (4.5 V) and aborts (torque off) after 3 in a row, on a servo error, a stall (load > 70 % for 0.5 s) or a timeout (1.5 × the move time at the set speed + 2 s). `all` and `test sync` refuse when servos × torque could pass 2.5 A (3 servos: torque ≤ 128). Only servos in mode 0 with real angle limits are moved.
 
 ## Tactile bench (env `tactile_bench`)
 

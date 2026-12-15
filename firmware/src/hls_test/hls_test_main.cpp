@@ -24,6 +24,7 @@
 //   watch <id>            stream feedback 10x per second until you press Enter
 //   speed <deg/s>         move speed (default 90, max 360)
 //   torque <n>            current limit written with every move, raw 1..170 (x ~6.5 mA; default 80)
+//   vmin <V>              voltage abort threshold, 4.2..5.5 (default 4.5)
 //   limit <deg>           soft angle limit +-deg around the centre (default 90, max 170)
 //
 // Safety: nothing is driven at boot except the UART; a broadcast "torque off" goes out first, and no
@@ -63,8 +64,11 @@ constexpr uint8_t kFeedbackLen = 15;   // pos(2) speed(2) load(2) volt temp .. m
 
 constexpr float kTicksPerDeg = 4096.0f / 360.0f;
 constexpr int kCenter = 2048;
-constexpr float kMinVolts = 4.5f;
-constexpr float kCurrentMaPerUnit = 6.5f;
+float g_min_volts = 4.5f;  // abort threshold; `vmin` lowers it to >= 4.2 (servo cuts off at 4.0)
+constexpr float kCurrentMaPerUnit = 6.5f;  // bench 2026-12-15: current plateaued at ~520 mA with torque 80
+// Speed registers count in 50 ticks/s (0.732 rpm). Bench 2026-12-15: present speed 20 while turning
+// ~1150 ticks/s. Goal speed uses the same unit.
+constexpr float kTicksPerSecPerSpeedUnit = 50.0f;
 constexpr uint16_t kMaxTorque = 170;  // ~1.1 A
 constexpr int kStallLoad = 700;       // 70 % of max
 constexpr uint8_t kAccel = 50;  // x100 ticks/s^2 (~440 deg/s^2): soft starts and stops
@@ -113,8 +117,8 @@ bool readFeedback(uint8_t id, Feedback& fb) {
 }
 
 void printFeedback(uint8_t id, const Feedback& fb) {
-  Serial.printf("  ID %3u  pos %7.1f deg (%4d)  speed %5d  load %5.1f %%  current %6.0f mA  %.1f V  %d C%s",
-                id, ticksToDeg(fb.pos), fb.pos, fb.speed, fb.load / 10.0f, fb.current_ma, fb.volts,
+  Serial.printf("  ID %3u  pos %7.1f deg (%4d)  speed %5.0f deg/s  load %5.1f %%  current %6.0f mA  %.1f V  %d C%s",
+                id, ticksToDeg(fb.pos), fb.pos, fb.speed * kTicksPerSecPerSpeedUnit / kTicksPerDeg, fb.load / 10.0f, fb.current_ma, fb.volts,
                 fb.temp_c, fb.moving ? "  moving" : "");
   if (fb.error) Serial.printf("  ERROR 0x%02X", fb.error);
   Serial.println();
@@ -154,7 +158,7 @@ bool writeGoal(uint8_t id, int ticks) {
     Serial.printf("ERR goal %d ticks is outside 0..4095, not sent\n", ticks);
     return false;
   }
-  const uint16_t speed = static_cast<uint16_t>(lroundf(g_speed_deg_s * kTicksPerDeg));
+  const uint16_t speed = static_cast<uint16_t>(lroundf(g_speed_deg_s * kTicksPerDeg / kTicksPerSecPerSpeedUnit));
   uint8_t d[7] = {kAccel,
                   static_cast<uint8_t>(ticks & 0xFF), static_cast<uint8_t>(ticks >> 8),
                   static_cast<uint8_t>(g_torque & 0xFF), static_cast<uint8_t>(g_torque >> 8),
@@ -203,8 +207,8 @@ bool moveTo(uint8_t id, float deg, bool wait) {
       allOff();
       return false;
     }
-    if (fb.volts > 0 && fb.volts < kMinVolts) {
-      Serial.printf("ERR supply %.1f V is below %.1f V (supply too weak?)\n", fb.volts, kMinVolts);
+    if (fb.volts > 0 && fb.volts < g_min_volts) {
+      Serial.printf("ERR supply %.1f V is below %.1f V (supply too weak?)\n", fb.volts, g_min_volts);
       allOff();
       return false;
     }
@@ -350,9 +354,9 @@ void help() {
       "HLS3606M bench test. Commands:\n"
       "  scan | info <id> | id <old> <new> | limits <id> <min> <max> | on <id> | off [id]\n"
       "  move <id> <deg> | jog <id> <deg> | test <id|all> | watch <id>\n"
-      "  speed <deg/s> | torque <1..170> | limit <deg> | help");
-  Serial.printf("Now: speed %.0f deg/s, torque %u, limit +-%.0f deg. Bus: TX GPIO %d, RX GPIO %d, %lu baud.\n",
-                g_speed_deg_s, g_torque, g_limit_deg, kTxPin, kRxPin, kBusBaud);
+      "  speed <deg/s> | torque <1..170> | vmin <V> | limit <deg> | help");
+  Serial.printf("Now: speed %.0f deg/s, torque %u, vmin %.2f V, limit +-%.0f deg. Bus: TX GPIO %d, RX GPIO %d, %lu baud.\n",
+                g_speed_deg_s, g_torque, g_min_volts, g_limit_deg, kTxPin, kRxPin, kBusBaud);
 }
 
 bool argId(const char* s, uint8_t& id) {
@@ -414,6 +418,9 @@ void handle(char* line) {
   } else if (!strcmp(cmd, "torque") && argFloat(a, v) && v >= 1 && v <= kMaxTorque) {
     g_torque = static_cast<uint16_t>(v);
     Serial.printf("OK torque %u (used from the next move)\n", g_torque);
+  } else if (!strcmp(cmd, "vmin") && argFloat(a, v) && v >= 4.2f && v <= 5.5f) {
+    g_min_volts = v;
+    Serial.printf("OK abort below %.2f V\n", v);
   } else if (!strcmp(cmd, "limit") && argFloat(a, v) && v >= 5 && v <= 170) {
     g_limit_deg = v;
     Serial.printf("OK limit +-%.0f deg\n", v);

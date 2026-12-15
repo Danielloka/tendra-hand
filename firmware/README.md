@@ -187,9 +187,10 @@ pio device monitor                    # then type commands
 | `move <id> <deg>` / `jog <id> <deg>` | absolute / relative move, degrees from the centre (2048), clamped to ±`limit` |
 | `test <id\|all>` | 0, +45, −45, +90, −90, 0° with feedback; `all` tests the found servos one at a time |
 | `watch <id>` | stream position, speed, load, current, voltage, temperature (Enter stops) |
-| `speed <deg/s>` / `torque <1..170>` / `limit <deg>` | defaults 90 deg/s, 80 (≈ 0.5 A if the unit is 6.5 mA, to confirm), ±90° |
+| `speed <deg/s>` / `torque <1..170>` / `limit <deg>` | defaults 90 deg/s, 80 (× 6.5 mA ≈ 0.5 A), ±90° |
+| `vmin <V>` | voltage abort threshold, 4.2–5.5 V (default 4.5; the servo cuts off at 4.0) |
 
-Press Enter during a test to switch every servo off. A move aborts (torque off) below 4.5 V, on a servo error, a stall (load > 70 % for 0.5 s) or a 4 s timeout. Only servos in mode 0 with real angle limits are moved.
+Press Enter during a test to switch every servo off. A move aborts (torque off) below `vmin` (4.5 V), on a servo error, a stall (load > 70 % for 0.5 s) or a 4 s timeout. Only servos in mode 0 with real angle limits are moved.
 
 ## Tactile bench (env `tactile_bench`)
 

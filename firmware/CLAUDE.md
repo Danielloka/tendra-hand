@@ -57,7 +57,7 @@ from calibration (on some slots the extensor runs on the hub groove, see `hardwa
 
 ## HLS3606M bench test (env `hls_test`, 2026-12-15)
 
-- Owner has 3 HLS3606M on the bench (URT board, 5 V supply). Own main in `src/hls_test/`, reuses `scs_bus.cpp` with HLS/STS little-endian registers (map in the file; the spec sheet only confirms addr 44 = target torque, 53 = Km, mode 0 = position). UART1 TX 17 / RX 18, 1 Mbps. Commands: `firmware/README.md` ("HLS3606M bench test"). Unit of the torque value at 44 is not confirmed yet.
+- Owner has 3 HLS3606M on the bench (URT board, 5 V supply). Own main in `src/hls_test/`, reuses `scs_bus.cpp` with HLS/STS little-endian registers (map in the file; the spec sheet only confirms addr 44 = target torque, 53 = Km, mode 0 = position). UART1 TX 17 / RX 18, 1 Mbps. Commands: `firmware/README.md` ("HLS3606M bench test"). Bench 2026-12-15: torque value at 44 ≈ 6.5 mA per unit (current plateaued at ~520 mA with 80); speed registers count 50 ticks/s per unit. The servos ship with angle limits 0..0 (multi-turn); `limits <id> 0 4095` makes them normal position servos.
 
 ## Tactile bench firmware (env `tactile_bench`, 0.2.0)
 

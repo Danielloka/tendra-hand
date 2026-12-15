@@ -126,8 +126,8 @@ POST_R = 2.3  # hub post (the tensioner turns on it; the lock screw goes into it
 # servo's stock M2.3 x 5, as Feetech intends; the hub sits over it, keyed on its 4 pins and held down by the side
 # cover's tip bearing (0.5 lift at most, the pins reach 3 into the hub); one M2 x 8 self-tapping through the hat's
 # roof into the post top locks the tensioner (snug = locked by friction, a quarter turn looser = it can be ratcheted).
-LOCK_PILOT_D = 1.6  # M2 self-tapping pilot in the post top
-LOCK_CLEAR_D = 2.4  # M2 clearance through the hat's roof
+LOCK_PILOT_D = 1.8  # M2 self-tapping pilot in the post top (owner 2026-12-15: 1.6 printed too small; same as spool_ratchet_v0)
+LOCK_CLEAR_D = 2.6  # M2 clearance through the hat's roof (owner 2026-12-15: 2.4 printed too tight)
 LOCK_SCREW_L = 8.0
 HORN_SCREW = (4.0, 1.6, 5.0)  # stock M2.3 x 5 pan head on the horn hub: head dia, height, length (verify on the servo)
 PIN = {

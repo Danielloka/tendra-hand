@@ -171,6 +171,12 @@ bool holdHere(uint8_t id) {
   if (!checkMode(id)) return false;
   Feedback fb;
   if (!readFeedback(id, fb)) return false;
+  if (fb.pos < 0 || fb.pos > 4095) {
+    Serial.printf("ERR ID %u is at %d ticks, past the 0/4095 seam (horn turned by hand?). Type `watch %u`,\n"
+                  "    turn the horn by hand until pos is near 0 deg (2048), press Enter, then try again.\n",
+                  id, fb.pos, id);
+    return false;
+  }
   if (!writeGoal(id, fb.pos) || !torque(id, true)) return false;
   g_goal[id] = fb.pos;
   return true;

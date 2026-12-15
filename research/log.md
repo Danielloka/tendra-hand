@@ -11,6 +11,39 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: V1 hand firmware rewritten for the HLS3606M (0.5.0)
+**Goal:** owner: rewrite the hand firmware for the Feetech HLS3606M servos, starting with 3 (index finger, IDs 1–3), ready for all 16 (and 18 with the wrist later), so it can be tested alongside the hardware build. Owner decisions: archive the old SCS0009 code, keep calibration in the ESP32's flash, and if the PC goes quiet, hold first and then relax.
+**Setup:** env `hand_v1_servo`, `firmware/src/hand_v1/` + `src/hls_protocol.h` + `src/servo_ramp.h`; FE-URT on UART1 (TX 17 / RX 18) at 1 Mbps. Old firmware 0.4.0 is in `firmware/archive/scs0009_v1/` and has the git tag `fw-scs0009-v1-0.4.0`.
+**Result:**
+- How it drives the servos: the ESP32 plans a smooth (trapezoidal) ramp for every joint and sends all goals in one SYNC WRITE every 10 ms; between those writes it reads each servo's state block in turn (round robin).
+- Safety:
+  - torque off at boot
+  - switching torque on holds the measured position
+  - latched faults: servo error, ≥ 75 °C, self-reset, lost servo, supply out of range
+  - torque reduced with heat from 60 °C
+  - a current budget scales all torque limits
+  - the watchdog holds, then relaxes
+- Calibration is stored in NVS with a CRC.
+- PC side: `RealHand` and `FakeEsp32` speak protocol 2.
+- Tests: 1458 host test checks and the full pytest suite (457 passed) pass, and all 5 firmware envs build.
+- An Opus safety review found two blockers, now fixed:
+  1. **A `V` sent mid-move could overshoot the joint by about 63°.** Lowering the acceleration lengthens the braking distance, and the goal was only clamped to the servo's limits (0..4095). Now joint-space goals are clamped to the joint range + 4°, and `V` is refused while the joint moves.
+  2. **`P`/`J` were accepted on uncalibrated joints.** With a wrong direction, "close" could hyperextend the finger. Now `P`/`J` need a zero and a confirmed direction (`C i dir`), and the joint must be inside its calibrated range.
+- Other fixes from the review:
+  - The relax mode now ends only on a motion command, and each joint is re-anchored where it is, so a poll no longer snaps it back at full torque.
+  - `RealHand` turns the watchdog on when it connects (2 s, then a 3 s hold).
+  - The servo-side acceleration now follows the ramp's.
+  - The torque cap is 720 mA until an ammeter check: the 6.5 mA/unit was only confirmed against the servo's own current reading.
+  - EEPROM is always locked again.
+  - The supply budget is not stored in flash.
+- A second review confirmed the fixes and found one new problem, now fixed: `K` (scale) on a holding joint could move it, because the goal clamp depends on the scale. `K` now only works while the joint is limp, and each joint's acceleration is capped to what the servo's own backstop can follow (254 units).
+**Conclusion / next:** safe to flash for bring-up. Before tendons go on, run the three bench checks in the README (step 4):
+1. Does writing a goal turn torque on?
+2. Do the error bits stay quiet at a normal stall?
+3. Real current at `T 520`, measured with an ammeter.
+
+Later: wrist multi-turn support (servos 17/18), and the sim actuator strength (still SCS0009's).
+
 ## 2026-12-15: Forearm: top idler dowel holes closed
 **Goal:** the owner marked the top idlers' dowel holes in Fusion: they were open on one side; make them closed for strength.
 **Setup:** `forearm.py` `_ladder`. Each ladder is cut by a cylinder r 11.5 (`SPOOL_CUT_R` = cup r 10.5 + 1) around every spool axis. At the top level the idler dowel sits 12.43 mm from the spool axis, so its 2.95 hole broke into that cut by 0.54 mm (4 idlers: AL3 ext, AR3 flex, BL3 flex, BR3 ext), in all three walls.

@@ -165,13 +165,16 @@ def test_parse_info_v0_firmware():
 
 def test_parse_info_v1_firmware():
     spec, joints = parse_info(
-        "I tendra-hand fw 0.4.0 hand=v1-servo joints=16 index_pip:234.68:512:1 index_mcp_flex:273.80:498:0"
+        "I tendra-hand fw 0.5.0 hand=v1-hls joints=16 proto=2 cal=flash "
+        "index_pip:782.28:2048:1 index_mcp_flex:912.66:1998:0"
     )
     assert spec is V1
-    assert (joints[1].zero_ticks, joints[1].online) == (498, False)
+    assert (joints[1].zero_ticks, joints[1].online) == (1998, False)
 
 
-def test_parse_info_rejects_the_20_servo_firmware():
+def test_parse_info_rejects_the_old_scs0009_firmware():
+    with pytest.raises(HandError, match="SCS0009.*hand_v1_servo"):
+        parse_info("I tendra-hand fw 0.4.0 hand=v1-servo joints=16 index_pip:234.68:512:1")
     with pytest.raises(HandError, match="flash"):
         parse_info("I tendra-hand fw 0.3.0 hand=v1-servo joints=20 index_dip:195.57:512:1")
 
@@ -191,26 +194,31 @@ def ask(esp: FakeEsp32, line: str) -> str:
 
 def test_fake_v1_replies(esp):
     info = ask(esp, "I").split()
-    assert info[:6] == ["I", "tendra-hand", "fw", "0.4.0", "hand=v1-servo", "joints=16"]
-    assert info[6] == f"index_pip:{TPR_1_2:.2f}:512:1"
+    assert info[:8] == [
+        "I", "tendra-hand", "fw", "0.5.0", "hand=v1-hls", "joints=16", "proto=2", "cal=flash"
+    ]  # fmt: skip
+    assert info[8] == f"index_pip:{TPR_1_2:.2f}:2048:1"
     status = ask(esp, "S").split()
     assert len(status) == 18 and status[-1] == "0"
     feedback = ask(esp, "F").split()
-    assert len(feedback) == 17 and feedback[1] == "0.0000,0.0,30,5.0"
+    assert len(feedback) == 17 and feedback[1] == "0.0000,0.0,30,5.0,0,0"
     assert ask(esp, "B") == "B " + " ".join(str(i) for i in range(1, 17))
     assert ask(esp, "P " + " ".join(["0.1"] * 16)) == "OK"
-    assert ask(esp, "P 0.1 0.2") == "ERR P needs 16 values"
+    assert ask(esp, "P 0.1 0.2") == "ERR P needs 16 finite values"
     assert ask(esp, "J 17 0.1").startswith("ERR bad command")
+    assert ask(esp, "J 1 nan").startswith("ERR") and ask(esp, "PING").startswith("ERR")
+    assert ask(esp, "P " + " ".join(["0.1"] * 17)).startswith("ERR")  # one too many
 
 
 def test_fake_v1_offline_servos(clock):
     esp = FakeEsp32(clock=clock, hand="v1", offline={9, "little_mcp_abd"})
     assert ask(esp, "P " + " ".join(["0.1"] * 16)) == f"OK offline {(1 << 8) | (1 << 15)}"
-    assert ask(esp, "J 9 0.1") == "ERR joint offline"
-    assert ask(esp, "M 16 10") == "ERR joint offline"
-    assert ask(esp, "F").split()[9] == "nan,0,0,0"
+    assert ask(esp, "J 9 0.1") == "ERR middle_mcp_flex offline"
+    assert ask(esp, "M 16 10") == "ERR little_mcp_abd offline"
+    assert ask(esp, "R") == "OK"  # B refuses while joints hold
+    assert ask(esp, "F").split()[9] == "nan,0,0,0,0,16"  # offline
     assert "9" not in ask(esp, "B").split()
-    assert ask(esp, "I").split()[6 + 8].endswith(":0")
+    assert ask(esp, "I").split()[8 + 8].endswith(":0")
 
 
 def test_fake_v0_has_no_bus_and_no_feedback(clock):
@@ -225,7 +233,7 @@ def test_fake_v0_has_no_bus_and_no_feedback(clock):
 def test_auto_detects_v1(real):
     assert real.spec is V1
     assert real.num_joints == 16
-    assert "hand=v1-servo" in real.firmware_info
+    assert "hand=v1-hls" in real.firmware_info
 
 
 def test_auto_detects_v0(clock):
@@ -292,6 +300,7 @@ def test_v1_offline_servos(clock):
     assert real.positions()[0] == pytest.approx(0.3, abs=1e-3)
     with pytest.raises(HandError, match="offline"):
         real.command("J 5 0.1")
+    real.release()
     assert real.scan_bus() == [i for i in range(1, 17) if i != 5]
     info = real.info()
     assert info[4].online is False and info[0].online is True
@@ -301,14 +310,20 @@ def test_v1_offline_servos(clock):
 
 
 def test_v1_calibration(real, esp, clock):
-    real.raw_move("index_pip", 1000)  # clamped to 300 ticks
+    real.raw_move("index_pip", 2000)  # clamped to 1024 ticks
     clock.t += 5.0
-    assert real.positions()[0] == pytest.approx(300 / TPR_1_2, abs=1e-3)
+    assert real.positions()[0] == pytest.approx(1024 / TPR_1_2, abs=1e-3)
+    with pytest.raises(HandError, match="release first"):
+        real.zero()  # only while every joint is limp
+    real.release()
     real.zero()
     assert real.positions() == pytest.approx(np.zeros(16))
-    assert real.info()[0].zero_ticks == 512 + 300
+    assert real.info()[0].zero_ticks == 2048 + 1024
     real.raw_move("index_pip", 100)
     clock.t += 5.0
+    with pytest.raises(HandError, match="R first"):
+        real.set_scale("index_pip", 2 * TPR_1_2)  # holding: K would change its goal clamp
+    real.release()
     real.set_scale("index_pip", 2 * TPR_1_2)  # same ticks, half the angle
     assert real.positions()[0] == pytest.approx(50 / TPR_1_2, abs=1e-3)
 
@@ -318,3 +333,120 @@ def test_v0_has_no_servo_bus(clock):
     with pytest.raises(HandError):
         real.scan_bus()
     assert not real.online().any()
+
+
+# ----- v1 protocol 2: torque, calibration in flash, watchdog, faults, health -----
+
+
+def test_v1_feedback_has_current_and_state(real, esp):
+    esp.current[0] = 320
+    real.set_joint("index_pip", 0.2)
+    fb = real.feedback()
+    assert fb[0].current == 320 and fb[0].holding
+    assert not fb[0].state & 32  # calibrated
+    esp.set_online("ring_pip", False)
+    assert math.isnan(real.feedback()[10].current) and real.feedback()[10].state & 16
+
+
+def test_v1_torque_limit_and_budget(real, esp):
+    real.set_torque_limit(400, "index_pip")
+    real.set_torque_limit(300)
+    assert esp.torque_ma[0] == 300 and esp.torque_ma[15] == 300
+    with pytest.raises(HandError, match="720"):
+        real.set_torque_limit(2000)
+    real.set_supply_budget(8000)
+    assert real.calibration()["budget_ma"] == 8000
+    real.save_calibration()
+    esp.budget_ma = 2500  # a reboot: the budget is not in flash
+    real.load_calibration()
+    assert real.calibration()["budget_ma"] == 2500
+    other = RealHand(connection=FakeEsp32(clock=FakeClock(), hand="v1"), supply_budget=6000)
+    assert other.calibration()["budget_ma"] == 6000
+
+
+def test_v1_calibration_in_flash(clock):
+    esp = FakeEsp32(clock=clock, hand="v1", calibrated=False)
+    real = RealHand(connection=esp)
+    real.set_targets(np.full(16, 0.1))
+    assert real.offline_mask == (1 << 16) - 1  # nothing calibrated: no joint takes a target
+    with pytest.raises(HandError, match="not calibrated"):
+        real.command("J 2 0.1")
+    esp.move_by_hand("index_mcp_flex", 0.1)
+    real.zero_joint("index_mcp_flex")
+    real.set_direction("index_mcp_flex", -1)
+    cal = real.calibration()
+    joint = cal["joints"]["index_mcp_flex"]
+    assert cal["dirty"] and not cal["flash"]
+    assert joint["zeroed"] and joint["direction_set"] and joint["direction"] == -1
+    assert joint["zero_ticks"] == 2048 + round(0.1 * 1.4 * TPR_1_2 / 1.2)
+    real.save_calibration()
+    assert not real.calibration()["dirty"] and "cal=flash" in real.command("I")
+    real.command("C defaults")
+    assert real.calibration()["joints"]["index_mcp_flex"]["direction"] == 1
+    real.load_calibration()
+    assert real.calibration()["joints"]["index_mcp_flex"]["direction"] == -1
+    real.command("J 2 0.1")  # calibrated now
+    real.zero_joint("index_pip")
+    real.set_direction("index_pip", 1)
+    real.set_joint("index_pip", 0.1)
+    with pytest.raises(HandError, match="holds"):
+        real.zero_joint("index_pip")  # never while holding
+
+
+def test_v1_servo_setup(clock):
+    esp = FakeEsp32(clock=clock, hand="v1", calibrated=False)
+    real = RealHand(connection=esp)
+    for joint in ("index_pip", "index_mcp_flex", "index_mcp_abd"):
+        real.zero_joint(joint)
+        real.set_direction(joint, 1)
+    esp.zero_set[2] = esp.dir_set[2] = False
+    esp.set_up[2] = False  # a factory (multi-turn) servo
+    real.set_targets(np.full(16, 0.1))
+    assert real.offline_mask & 0b111 == 1 << 2  # (joints 4..16 are not calibrated either)
+    with pytest.raises(HandError, match="not set up"):
+        real.command("J 3 0.1")
+    real.release()
+    real.init_servo("index_mcp_abd")
+    real.center_servo("index_mcp_abd")  # no zero yet: spool off, centring allowed
+    real.release()
+    with pytest.raises(HandError, match="not calibrated"):
+        real.write_servo_limits("index_mcp_abd")
+    real.zero_joint("index_mcp_abd")
+    real.set_direction("index_mcp_abd", 1)
+    real.write_servo_limits("index_mcp_abd")
+    lo, hi = real.calibration()["joints"]["index_mcp_abd"]["servo_limits"]
+    assert lo < 2048 < hi and hi - lo == pytest.approx(2 * 15 * TPR_1_2 * math.pi / 180 + 92, abs=2)
+    with pytest.raises(HandError, match="has a zero"):
+        real.center_servo("index_pip")  # its tendon is on
+    real.change_servo_id(1, 20)
+    with pytest.raises(HandError, match="already"):
+        real.change_servo_id(2, 3)
+
+
+def test_v1_watchdog_faults_and_health(real, esp, clock):
+    assert esp.watchdog == (2000, 3000)  # switched on at connect
+    assert RealHand(connection=FakeEsp32(clock=clock, hand="v1"), watchdog=None).command("W") == (
+        "W 0 2000 off"
+    )
+    real.set_watchdog(0.2, hold=1.0)
+    assert esp.watchdog == (200, 1000)
+    with pytest.raises(HandError):
+        real.set_watchdog(0.01)  # 10 ms: too short
+    real.set_joint("index_pip", 0.3)
+    esp.inject_fault("index_pip")
+    system, joints = real.faults()
+    assert system == 0 and joints == {"index_pip": 2}
+    assert real.feedback()[0].state & 2
+    with pytest.raises(HandError, match="fault"):
+        real.command("J 1 0.1")
+    real.clear_faults()
+    assert real.faults() == (0, {})
+    real.set_joint("index_pip", 0.1)
+    health = real.health()
+    assert health["online"] == 16 and health["link"] == "ok" and health["supply_v"] == 5.0
+
+
+def test_v0_has_no_v1_extras(clock):
+    real = RealHand(connection=FakeEsp32(clock=clock))
+    with pytest.raises(HandError, match="no servos"):
+        real.set_torque_limit(300)

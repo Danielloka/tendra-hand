@@ -3,13 +3,17 @@
 Low-level motor control running on the **ESP32-S3-N16R8**, built with **PlatformIO** (Arduino framework, C++17).
 The PC sends joint targets in radians over **USB-C** (native USB serial). The ESP32 moves the motors there smoothly.
 
-One code base builds firmware for two hands:
+One code base builds firmware for two hands and some test benches:
 
 | Build env | Hand | Joints | Motors | Config |
 |---|---|---|---|---|
-| `tendra_s3` (default) | **v0** prototype (thumb + index) | 8 | 28BYJ-48 steppers + ULN2003 boards | `include/config.h` |
-| `hand_v1_servo` | **v1** full hand | 20 | Feetech **SCS0009** smart servos on one bus, via the **FE-URT-1** | `include/config_v1.h` |
+| `tendra_s3` (default) | **v0** prototype (thumb + index) | 8 | 28BYJ-48 steppers + ULN2003 boards | `include/config.h`, `src/main.cpp` |
+| `hand_v1_servo` | **v1** full hand (firmware **0.5.0**, variant `v1-hls`) | 20 (16 servos) | Feetech **HLS3606M** smart servos on one bus, via the FE-URT board | `include/config_v1.h`, `src/hand_v1/` |
+| `hls_test` | test bench: a few HLS servos, by hand | – | HLS3606M | `src/hls_test/` |
 | `finger_test` | test bench: one finger | 3 | 28BYJ-48 steppers + ULN2003 boards (own pin map) | `src/finger_test/` |
+| `tactile_bench` | fingertip sensors, no motors | – | – | `src/tactile/` |
+
+The old SCS0009 v1 firmware (0.4.0) is archived in `archive/scs0009_v1/` (not built) and as git tag `fw-scs0009-v1-0.4.0`.
 
 ## Build, flash, talk to it
 
@@ -23,96 +27,139 @@ pio device monitor               # type commands, see replies (Ctrl+C to quit)
 ```
 
 If the upload can't connect: hold **BOOT**, tap **RESET**, release BOOT, and try again.
+Only one program can hold the COM port (monitor, Python, the HLS board page, or the upload).
 
 ## How it's built
 
 | File | Role |
 |---|---|
 | `include/config.h` | v0: **pin map**, joint names/limits (same order as the sim), speed/acceleration defaults |
-| `include/config_v1.h` | v1: servo IDs, joint names/limits, calibration defaults, bus pins/baud, speed limits |
-| `src/motor_driver.h` | **HAL interface**: one joint actuator, in radians, with optional feedback. The rest of the code only uses this. |
-| `src/uln2003_stepper.*` | v0: 28BYJ-48 + ULN2003 driver (half-step), implements `MotorDriver` |
-| `src/scs0009_servo.*` | v1: SCS0009 servo driver, implements `MotorDriver` |
-| `src/scs_protocol.h` | v1: SCS packet building, checksum, reply parser, register map (pure C++) |
-| `src/scs_bus.*` | v1: `ScsBus` — ping, read/write registers, sync write, feedback; over an abstract byte port |
-| `src/scs_uart_port.h` | v1: the byte port on an ESP32 hardware UART |
-| `src/servo_calibration.h` | v1: joint angle ↔ servo ticks (scale, zero, direction) |
-| `src/motion_profile.h` | Smooth motion: accelerate, cruise, brake (trapezoidal profile), handles new targets mid-move. Used by both hands. |
-| `src/main.cpp` | Safe startup, main loop, serial command protocol (v0/v1 picked by `TENDRA_HAND_V1`) |
-| `test/host/` | Unit tests that run on the PC (motion profile; SCS protocol, bus, calibration and servo driver) |
+| `include/config_v1.h` | v1: servo IDs, joint names/limits, calibration **defaults**, bus pins/baud/schedule, speed, torque and supervisor limits |
+| `src/motor_driver.h` | **HAL interface**: one joint actuator, in radians, with optional feedback. Joint-level code only uses this. |
+| `src/uln2003_stepper.*`, `src/motion_profile.h` | v0: 28BYJ-48 + ULN2003 driver (half-step) and its step-by-step trapezoidal profile |
+| `src/main.cpp` | v0: safe startup, main loop, serial protocol |
+| `src/scs_protocol.h`, `src/scs_bus.*`, `src/scs_uart_port.h` | Feetech bus (all families): packets, checksum, parser, echo skip, sync write; ESP32 UART port |
+| `src/hls_protocol.h` | HLS3606M register map (little-endian) and measured units |
+| `src/servo_ramp.h` | v1: time-based trapezoidal ramp for streamed servo goals |
+| `src/servo_calibration.h` | joint angle ↔ servo ticks (scale, zero, direction) |
+| `src/hand_v1/hls_servo.*` | v1: `HlsServo`, one joint (implements `MotorDriver`): torque-on without a jump, clamping, faults, heat derating, servo setup |
+| `src/hand_v1/hand.*` | v1: `HlsHand`, the 16 joints, the bus schedule and the supervisor (watchdog, supply, current budget) |
+| `src/hand_v1/commands.*` | v1: the text protocol |
+| `src/hand_v1/cal_store.h`, `src/hand_v1/main.cpp` | v1: calibration blob in flash (CRC-checked); Arduino glue (USB serial, UART, NVS) |
+| `test/host/` | Unit tests that run on the PC (see "Host tests") |
 
 ## Serial protocol (text, one command per line)
 
-The same protocol for both hands; only the number of joints *N* changes (v0: 8, v1: 20).
-Joints are numbered **1–N = motors M1–MN** (v1: motor number = servo ID). Angles are in **radians**, and **positive = closing the hand**.
+The same base protocol for both hands; only the number of joints *N* changes (v0: 8, v1: 16).
+Joints are numbered **1–N = motors M1–MN** (v1: motor number = servo ID). Angles are in **radians**, and **positive = closing the hand**. One reply line per command.
 
 - v0 joints: `index_dip, index_pip, index_mcp_flex, index_mcp_abd, thumb_ip, thumb_mcp, thumb_cmc_flex, thumb_cmc_rot`
-- v1 joints: `index_dip, index_pip, index_mcp_flex, index_mcp_abd, thumb_ip, thumb_mcp_flex, thumb_cmc_flex, thumb_cmc_rot, middle_dip, middle_pip, middle_mcp_flex, middle_mcp_abd, ring_dip, ring_pip, ring_mcp_flex, ring_mcp_abd, little_dip, little_pip, little_mcp_flex, little_mcp_abd`
+- v1 joints (= servo IDs 1–16): `index_pip, index_mcp_flex, index_mcp_abd, thumb_ip, thumb_mcp_flex, thumb_cmc_flex, thumb_cmc_rot, middle_pip, middle_mcp_flex, middle_mcp_abd, ring_pip, ring_mcp_flex, ring_mcp_abd, little_pip, little_mcp_flex, little_mcp_abd`. The finger DIPs have no servo (a bar couples each to its PIP).
 
 | Command | Meaning | Reply |
 |---|---|---|
-| `P q1 … qN` | set all N targets | `OK` (v1: `OK offline <mask>` if some servos don't answer; those don't move) |
-| `J i q` | set target of joint *i* | `OK` (v1: `ERR joint offline`) |
-| `S` | status | `S q1 … qN moving_mask`. v0: counted steps. **v1: measured positions** (real → sim) |
-| `F` | feedback, per joint `q,load,temp,volt` | `F 0.1234,12.5,31,5.0 …`; `nan,0,0,0` if the joint has no data (always on v0). *load* is % of max torque, positive = pulling toward closing; *temp* °C; *volt* V |
-| `X` | stop all, smoothly | `OK` |
+| `P q1 … qN` | set all N targets | `OK`; v1: `OK offline <mask>` = joints that did not take it (offline, fault, not set up, not calibrated). Those don't move. |
+| `J i q` | set target of joint *i* | `OK`; v1: `ERR <joint> <reason>` |
+| `S` | status | `S q1 … qN moving_mask`. v0: counted steps. **v1: measured positions** |
+| `F` | feedback per joint | v1: `q,load,temp,volt,mA,state` e.g. `0.1234,12.5,31,5.0,320,1`; `nan,0,0,0,0,state` if offline. v0: `nan,0,0,0`. *load* % and *mA* are positive when pulling toward closing. *state* bits: 1 torque on, 2 fault, 4 not set up, 8 derated (heat), 16 offline, 32 not calibrated (zero or direction missing) |
+| `X` | stop all, smoothly (keeps holding) | `OK` |
 | `R` | release all: v0 coils off, **v1 torque off** (joints go limp) | `OK` |
-| `Z` | current pose = zero | `OK` |
-| `M i n` | raw move joint *i* by *n* native units, **ignores joint limits** (calibration). v0 steps (max ±4096), v1 servo ticks (max ±300, still kept inside 0–1023) | `OK` |
-| `K i s` | set joint *i* scale in native units per joint radian (v0 steps/rad, v1 ticks/rad) | `OK` |
-| `V i v a` | max velocity (rad/s) and acceleration (rad/s²) of joint *i* (`0` = all) | `OK` |
-| `B` | **v1 only:** scan the bus (IDs 0–253, ~0.4 s) | `B 1 2 3 …` (IDs that answered) |
-| `I` | firmware info + scales | v0: `I tendra-hand fw 0.1.0 joints=8 name:scale …`; v1: `I tendra-hand fw 0.4.0 hand=v1-servo joints=16 name:ticks_per_rad:zero_ticks:online …` |
+| `Z` | current pose = zero. v1: every online joint, **only while all are limp** (`R` first) | `OK …` |
+| `M i n` | raw move joint *i* by *n* native units, **ignores joint limits** (calibration). v0 steps (±4096), v1 servo ticks (±1024, kept inside the servo's own limits; positive = closing) | `OK` |
+| `K i s` | joint *i* scale in native units per joint radian (v1: 100–5000 ticks/rad, only while the joint is limp; also caps its acceleration to what the servo can follow) | `OK` |
+| `V i v a` | max velocity (rad/s) and acceleration (rad/s²) of joint *i* (`0` = all). v1: only while the joint stands still | `OK` |
+| `I` | firmware info | v0: `I tendra-hand fw 0.1.0 joints=8 name:scale …`; v1: `I tendra-hand fw 0.5.0 hand=v1-hls joints=16 proto=2 cal=flash\|defaults name:ticks_per_rad:zero_ticks:online …` |
 
-Targets are clamped to the joint limits. v0: coils switch off after 1 s without motion. v1: servos keep holding (torque on) until `R`.
+v1 only (protocol 2):
 
-## v1: SCS0009 servos
+| Command | Meaning | Reply |
+|---|---|---|
+| `B` | scan the bus (IDs 0–253, ~0.4 s); only while all joints are limp | `B 1 2 3 …` |
+| `T i mA` | torque (current) limit of joint *i* (`0` = all), 30–720 mA | `OK` |
+| `G mA` | supply current budget (500–30000 mA, default 2500 for the bench adapter). **Not stored**: set it after every boot (`RealHand(supply_budget=…)`) | `OK` |
+| `C` | show calibration | `C dirty=0/1 flash=0/1 budget=… name:zero:dir:ticks_per_rad:mA:calib:set_up:servo_min:servo_max …` (*calib* 1 = zero, 2 = direction, 3 = both: `P`/`J` allowed) |
+| `C save` / `C load` / `C defaults` | store in flash / reload from flash / header defaults (RAM) | `OK …` |
+| `C i zero` | joint *i*: zero = here (joint straight, limp) | `OK … zero = <ticks>` |
+| `C i dir 1` / `C i dir -1` | joint *i*: +1 = more ticks close it, −1 = more ticks open it (limp). Also *confirms* the direction | `OK` |
+| `C i init` | make a **factory servo** (multi-turn, limits 0..0) a position servo with limits 0..4095 (servo EEPROM) | `OK` |
+| `C i limits` | write the joint's range + ~4° as the **servo's own angle limits** (EEPROM backstop; needs zero + direction) | `OK … servo limits lo..hi` |
+| `C i center` | ramp the horn to the encoder centre 2048, for mounting the spool. Refused once the joint has a zero (tendon on?) | `OK` |
+| `W ms [hold_ms]` | watchdog: after `ms` with no command, hold `hold_ms` (default 2000), then relax. `W 0` off, `W` shows it. `RealHand` sets `W 2000 3000` when it connects | `OK` / `W 200 2000 ok` |
+| `E` / `E clear` | faults / clear them | `E <system> <joint1> … <jointN>` (joint = fault bits \| servo error bits << 8) |
+| `H` | health | `H online=3 holding=0 link=off supply_v=5.02 current_ma=40 … bus_timeouts=… loop_max_us=…` |
+| `N old new` | change a servo's bus ID (servo EEPROM); only while all are limp | `OK servo 1 is now ID 2 …` |
+| `?` | command list | |
 
-### Wiring (FE-URT-1 as signal converter)
+Numbers are parsed strictly: `nan`, `inf`, `1.2x`, a missing or an extra value → `ERR`. Commands are exactly one letter (`PING` is an error, not `P`).
+Targets are clamped to the joint limits. v0: coils switch off after 1 s without motion. v1: servos keep holding until `R`.
 
-| ESP32-S3 | FE-URT-1 | Notes |
+## v1: HLS3606M servos
+
+### Wiring
+
+| ESP32-S3 | FE-URT board | Notes |
 |---|---|---|
 | GPIO **17** (UART1 TX) | TX | |
 | GPIO **18** (UART1 RX) | RX | |
 | GND | GND | common ground with the servo supply |
 
 GPIO 17/18 are ordinary pins: not strapping pins (0, 3, 45, 46), not native USB (19/20), not UART0 (43/44), not flash/PSRAM (26–37), not the RGB LED (48). Change them in `config_v1.h`.
-Some FE-URT-1 boards have TX/RX **silk-screened the wrong way round**: if `B` finds nothing, swap the two wires.
-The FE-URT-1 switches the half-duplex bus direction by itself. If it echoes our own bytes back to RX, `ScsBus` skips the echo automatically.
-Bus: **1,000,000 baud**, 8N1 (the SCS0009 default). Every servo needs a unique ID = its motor number (1–20); set IDs one servo at a time with Feetech's FD software over the FE-URT-1's USB port.
-Power the servos from their own supply (SCS0009: 4–7.4 V). 16 servos under load draw several amps: size the supply and wiring for it, and keep the ESP32 on USB.
+If `B` finds nothing, swap the two wires (some boards are silk-screened the wrong way round), and check that the board is in TTL mode.
+Bus: **1,000,000 baud** (the HLS default). Servo power goes into the URT board / the SCS splitters (4.5–7.4 V), **never through the ESP32**. Every servo ships as **ID 1**: give each its joint's ID with `N 1 <id>` while it is the only servo connected.
 
 ### How it moves
 
-- Each servo has an **absolute position sensor** (0–1023 ticks over ~300°, ≈195.6 ticks/rad, centre 512). No homing is needed; the firmware always knows where each joint is.
-- The firmware ramps each goal with the same trapezoidal profile as v0 (one tick at a time, ≤ 400 ticks/s) and streams the goals of all moving servos every **20 ms** in one **SYNC WRITE** packet. So even a big target jump becomes a smooth, speed-limited move.
-- As a second limit, every goal carries the servo's **goal speed** register (`kServoGoalSpeed`, never 0, because 0 means "full speed").
-- Feedback (position, load, voltage, temperature) is read from one servo every 2 ms, round robin (all 20 in ~40 ms). A servo that misses 3 replies counts as **offline** and is only retried once per second.
+- Each servo has a **12-bit absolute magnetic encoder** (4096 ticks per turn, ≈651.9 ticks per servo radian, centre 2048). No homing: the firmware always knows where each joint is.
+- The firmware ramps every joint with a time-based trapezoid (default 1.5 rad/s, 6 rad/s²; hard cap 3000 ticks/s at the horn) and sends the goals of **all holding servos every 10 ms (100 Hz) in one SYNC WRITE**. Each goal block also carries the joint's **torque limit** (register 44, ~6.5 mA per unit) and a servo-side **speed backstop** (never 0, which would mean "unlimited").
+- In between, one servo's whole state (31 bytes: torque on, goal, position, speed, load, voltage, temperature, current) is read per loop, round robin: 16 servos in about 10 ms. A servo that misses 3 replies is **offline** and only retried every 0.5 s.
 
 ### Calibration: joint angle ↔ servo ticks
 
-`ticks = zero_ticks + (invert ? -1 : 1) · ticks_per_rad · q`, with `ticks_per_rad = servo_per_joint · 195.57`.
+`ticks = zero_ticks + dir · ticks_per_rad · q`, with `ticks_per_rad = servo_per_joint · 651.9` and `dir = +1 / −1`.
 
-- `servo_per_joint` = servo radians per joint radian = *r*<sub>joint drum</sub> / *r*<sub>spool</sub> (same tendon length both sides). Set from the design (since 0.4.0): 5 mm spools on every servo, so **1.4** for finger `mcp_flex` (7 mm drum), **1.5** for `thumb_cmc_rot` (7.5 mm) and **1.2** for the rest (6 mm); calibrate per joint once built. The finger DIPs have no servo (coupled to the PIP), so V1 has 16 servos for 20 joints.
-- `zero_ticks` = servo reading with the joint straight. Default 512 (servo centred when the tendon is tied).
-- `invert` if more ticks opens the joint.
+- `servo_per_joint` = *r*<sub>joint drum</sub> / *r*<sub>spool</sub>: 5 mm spools, so **1.4** for finger `mcp_flex` (7 mm drum, 912.7 ticks/rad), **1.5** for `thumb_cmc_rot` (7.5 mm) and **1.2** for the rest (6 mm, 782.3 ticks/rad). Measure per joint once built (`K`).
+- `zero_ticks` = servo reading with the joint straight. Mount every spool with the horn at the centre (`C i center`, before the tendon goes on), so the joint range sits around 2048, far from the 0/4095 seam.
+- Calibration lives in the **ESP32's flash** (`C save`), with a CRC: `I` says `cal=flash` or `cal=defaults`. The header values are only defaults. `C` shows `dirty=1` while there are unsaved changes. The supply budget (`G`) is not stored.
 
-### v1 safety rules
+### v1 safety
 
-- **Never moves on boot.** `setup()` broadcasts *torque off* to every servo, then switches each one off again and reads its position. Nothing moves until a `P`/`J`/`M` command.
-- On the first command, a joint's goal is first set to **where it is now**, then torque comes on, then it ramps to the target. No jump.
-- A servo that has **never answered cannot be switched on** (its position is unknown): `J`/`M` reply `ERR joint offline`.
-- `R` = torque off for all (broadcast + each servo). `X` = smooth stop, holding position.
-- The firmware only writes the SRAM registers (torque, goal position/time/speed). It never writes EPROM (ID, baud, angle limits).
+- **Never moves on boot.** `setup()` starts the servo UART only, broadcasts *torque off* 3×, switches every servo off again one by one and reads it. Nothing moves until `P`, `J`, `M` or `C i center`.
+- **Torque on without a jump:** a joint's goal is first set to where it is (feedback must be < 100 ms old), then torque comes on, then it ramps.
+- Only servos in **position mode with real angle limits** are moved; factory multi-turn servos are refused until `C i init`. A joint pushed outside the servo's own limits is refused until moved back.
+- **Faults latch** and switch that servo off: a servo error bit (voltage, sensor, heat, current, overload), ≥ 75 °C, a servo that switched itself off (reset/brownout), or one that vanished while holding (switched off when it comes back). `E` shows them, `E clear` clears them; the joint stays limp until its next target.
+- **Heat:** above 60 °C the torque limit falls to 40 % at 70 °C.
+- **Supply:** while anything holds, median servo voltage < 4.5 V for 0.3 s, or > 7.6 V → every servo off (system fault).
+- **Current budget** (`G`, default 2.5 A): above it every torque limit is scaled down together, and comes back over ~1 s.
+- **Joint targets need a calibrated joint:** `P`/`J` are refused until the joint has a zero **and** a confirmed direction (`C i zero`, `C i dir`), and when the joint is found outside its calibrated range (+ margin), e.g. a wrong zero or a horn across the 0/4095 seam. Raw moves (`M`, `C i center`) don't need it; after a raw move that left the range, `J` is refused until the joint is back.
+- The streamed goal of a joint-space move never leaves the joint range (+ ~4°), whatever the ramp does. `V` is refused while the joint moves.
+- **Torque limit** per joint, default 500 mA (~45 % of stall), max 720 mA (~65 % by the 6.5 mA/unit estimate; the tendon's cap is ~75 %, raise only after an ammeter check).
+- **Watchdog** (off until `W`; `RealHand` turns it on): after the timeout the hand keeps holding for `hold` (a hiccup drops nothing), then **relaxes**: stops and caps every torque at 150 mA. Only a motion command (`P J M X R`, `C i center`) ends it, and every holding joint first holds *where it is now*, so it never snaps back to the old goal at full torque. Polling (`S`, `F`, `H`) feeds the timer but doesn't end a relax. Unknown commands don't feed it.
+- Calibration (`Z`, `C i zero|dir`), `B` and `N` are refused while the joint (or any joint) holds. EEPROM is unlocked only for `C i init|limits` and `N`, and always locked again (also when an ack is lost). Register 40 only ever gets 0 or 1 (128 would re-centre the encoder).
 
-### v1 first power-on checklist
+### v1 bring-up: the first 3 servos (index finger, IDs 1–3)
 
-1. Flash `hand_v1_servo` with **only USB connected**. Send `I`: 20 joints, all `:0` (offline).
-2. Power the servos. Send `B`: it should list the IDs you connected. Send `I` again (online joints end in `:1`) and `F` to see positions, voltage and temperature.
-3. Straighten the joints by hand (they are limp), then send `Z`, then `I`; copy the `zero_ticks` values into `config_v1.h`.
-4. One joint at a time: `M i 30` (≈9° at the servo), then `M i -30`. Check that the right joint moves and **positive closes** it; otherwise set `invert = true` in `config_v1.h`.
-5. Calibrate scale: `M i 150`, measure the joint angle, then `K i <150 / angle_in_rad>`. Write it into `config_v1.h` as `servo_per_joint = value / 195.57`.
-6. Only then use `J i q` / `P ...`. Keep `R` ready (and a power switch).
+Before the tendons: the three servos loose, horns free.
+
+1. Flash `hand_v1_servo` with **only USB connected**. `I` → `hand=v1-hls joints=16 … cal=defaults`, every joint `:0` (offline).
+2. **IDs** (they all ship as ID 1). Power on **one** servo, `B` → `B 1`. It becomes `index_pip`: keep ID 1. Next servo alone: `N 1 2` (`index_mcp_flex`). Third alone: `N 1 3` (`index_mcp_abd`). Label them. Then connect all three: `B` → `B 1 2 3`.
+3. `F`: three online joints with voltage ~5 V and state `36` (4 = not set up, 32 = no zero) if they are still factory multi-turn. Then `C 1 init`, `C 2 init`, `C 3 init` (or nothing, if you already ran `limits 1 0 4095` in `hls_test`). `C` → `set_up` = 1.
+4. **Bench checks (5 min, horns free; they confirm assumptions the firmware makes):**
+   - *Goal write vs torque:* `R`, then in `hls_test` write a goal while torque is off and read register 40 (`info 1`): it must stay **off**. (If a goal write switched torque on, a servo that browned out would be re-engaged by the stream and the firmware's reset detection would miss it.)
+   - *Error bits:* block a horn by hand during `M 1 300` at the default torque: `E` should stay `0` for the normal stall (a fault there means routine stalls would latch).
+   - *Current unit:* an ammeter in the servo supply, horn blocked, `T 1 520`: the meter should read ~0.5 A. Note the number in `research/log.md` (it decides whether 720 mA can go up toward ~830).
+5. **Centre the horns:** `C 1 center`, `C 2 center`, `C 3 center`, then `R`. Mount each spool with its joint straight.
+6. Tie the tendons (ratchet tension). Joints limp; straighten the finger by hand, then `Z` (or `C i zero` per joint). From now on `C i center` is refused for these joints.
+7. **Direction**, one joint at a time: `M 1 100` (≈9° at the horn). The joint must **close**. If it does: `R`, `C 1 dir 1`. If it opens: `R`, `C 1 dir -1`. Repeat for 2 and 3 (`mcp_abd`: positive = toward the thumb). Until a joint has its direction confirmed, `J`/`P` refuse it.
+8. **Scale** (optional now): `M i 400`, measure the joint angle, `R`, then `K i <400 / angle_in_rad>` (`K` only works while the joint is limp).
+9. `C i limits` for each joint: the servo itself now refuses to pull past the joint's range (+4°).
+10. `C save`. Power-cycle; `I` must say `cal=flash`.
+11. Moves: `J 1 0.5`, `J 2 0.8`, `P` from Python (`RealHand(supply_budget=2500)`). Watch `F` (current, temperature) and `H`. Keep `R` ready, and a hand on the power switch.
+
+For the other 13 servos later: steps 2–3 and 5–10 per servo. The 3 test servos stay IDs 1–3.
+
+### Python (`software/tendra`)
+
+`RealHand` auto-detects `v1-hls` and switches the watchdog on (`watchdog=(2.0, 3.0)` s; `None` = off; a long idle pause in a REPL relaxes the hand too): `set_targets`, `positions`, `feedback()` (with current and state), `set_torque_limit`, `set_supply_budget`, `set_watchdog`, `faults` / `clear_faults`, `health`, `calibration` / `save_calibration` / `load_calibration`, `zero_joint`, `set_direction`, `init_servo`, `write_servo_limits`, `center_servo`, `change_servo_id`. `FakeEsp32(hand="v1")` emulates this firmware for tests.
 
 ## Safety rules (v0 steppers)
 
@@ -236,11 +283,12 @@ Run from `firmware/` (a throwaway C++ compiler from the `ziglang` Python package
 
 ```bash
 uvx --from ziglang python -m ziglang c++ -std=c++17 -O2 -w -Isrc test/host/test_motion_profile.cpp -o .pio/test_motion_profile.exe && .pio/test_motion_profile.exe
-uvx --from ziglang python -m ziglang c++ -std=c++17 -O2 -w -Isrc -Iinclude test/host/test_scs.cpp src/scs_bus.cpp src/scs0009_servo.cpp -o .pio/test_scs.exe && .pio/test_scs.exe
+uvx --from ziglang python -m ziglang c++ -std=c++17 -O2 -Wall -Wextra -Isrc -Iinclude test/host/test_hls.cpp src/scs_bus.cpp src/hand_v1/hls_servo.cpp src/hand_v1/hand.cpp src/hand_v1/commands.cpp -o .pio/test_hls.exe && .pio/test_hls.exe
+uvx --from ziglang python -m ziglang c++ -std=c++17 -O2 -w -Isrc/tactile test/host/test_tactile_frame.cpp -o .pio/test_tactile_frame.exe && .pio/test_tactile_frame.exe
 ```
 
-`test_scs.cpp` checks packet bytes and checksums against hand-computed values, the reply parser (noise, bad checksums), `ScsBus` against a fake servo bus with and without echo, angle ↔ tick conversion, and the servo driver's boot safety, ramp speed and limit clamping.
+`test_hls.cpp` runs the whole v1 firmware (except `main.cpp`) against a fake bus of HLS servos: the HLS register decoding, the ramp (speed and acceleration limits, no overshoot, no instant stop), the bus with and without echo, boot safety (the first packet is a broadcast torque-off; nothing moves for 0.5 s), torque-on without a jump, refusals (offline, multi-turn, outside the servo limits, `nan`/`inf`/extra values), faults (reset, error bits, heat, lost and back), the watchdog, the supply and current-budget supervisor, calibration in "flash" (CRC), servo setup (`init`, `limits`, `center`, ID change), the reply formats and the 100 Hz schedule.
 
 ## Sources and licenses
 
-The SCS code here is written from scratch (Apache-2.0, like the rest of the firmware). The protocol and register map were taken from Feetech's documentation and read (not copied) from the official [FTServo_Arduino](https://github.com/ftservo/FTServo_Arduino) library (`SCS.cpp`, `SCSCL.h/.cpp`). No third-party code is vendored.
+The Feetech bus and HLS code here is written from scratch (Apache-2.0, like the rest of the firmware). The protocol and register map were taken from Feetech's documentation and read (not copied) from the official [FTServo_Arduino](https://github.com/ftservo/FTServo_Arduino) library (`SCS.cpp`, `SCSCL.h/.cpp`). No third-party code is vendored.

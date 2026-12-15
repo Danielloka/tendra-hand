@@ -3,8 +3,9 @@
 There are two hands ("variants"), each described by a `HandSpec`:
 
 - `V0`: the 8-joint prototype (index + thumb) on 28BYJ-48 steppers, firmware config.h.
-- `V1`: the full hand on 16 Feetech SCS0009 servos, firmware config_v1.h. It has 20 joints: each
-  finger's DIP is coupled to its PIP by a rigid linkage bar (`couplings`), so it has no servo.
+- `V1`: the full hand on 16 Feetech HLS3606M servos (firmware 0.5.0, config_v1.h; it was SCS0009
+  up to 0.4.x). It has 20 joints: each finger's DIP is coupled to its PIP by a rigid linkage bar
+  (`couplings`), so it has no servo.
 
 Order = motor order M1..MN = firmware protocol order = MuJoCo actuator order (v1: = servo ID).
 Coupled joints (no motor) are not in that order; see `HandSpec.all_joint_names`.
@@ -129,7 +130,7 @@ V0 = HandSpec(
 )
 
 
-# ----- v1: full hand, SCS0009 servos (servo ID = motor number) -----
+# ----- v1: full hand, HLS3606M servos (servo ID = motor number) -----
 
 _FLEX = (-5, 95)
 # servo_per_joint = joint drum radius / 5 mm spool (hardware/cad/tendon_router.py)
@@ -161,7 +162,7 @@ DIP_PIP_RATIO = 0.75
 
 V1 = HandSpec(
     name="v1",
-    firmware_variant="v1-servo",
+    firmware_variant="v1-hls",
     joint_names=tuple(name for name, _, _ in _V1_JOINTS_DEG),
     joint_limits=_radians(lim for _, lim, _ in _V1_JOINTS_DEG),
     model_path=REPO_ROOT / "sim" / "models" / "tendra_hand_v1.xml",

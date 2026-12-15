@@ -32,28 +32,26 @@ The mapping and the joint directions were confirmed by the owner in the MuJoCo v
 ## Power
 
 - **V0:** separate **5 V / 2 A** supply for the motors. Each energised 28BYJ-48 draws ~200–250 mA per phase, so 8 motors is close to the limit. Firmware should **release coils of idle motors** and avoid 2-phase-on for all 8 at once.
-- **V1:** 16 servos need a 5–6 V supply of ≥ 15 A (e.g. Mean Well LRS-100-5), split into 3 branches with capacitors; the 5 V / 2 A supply is only for v0. SCS0009 backs off by itself after 2 s above 80% load, so keep loop pretension low.
+- **V1:** 16 HLS3606M (~1.1 A stall each at 5 V) need a 5–6 V supply sized for the torque limits (16 × 830 mA ≈ 13 A worst case), split into branches with 5 A fuses and capacitors; the bench uses a 5 V / 3 A adapter (firmware budget `G` 2500 mA). The HLS cuts out by itself after 2 s above 80 % load (register 53), so keep loop pretension low.
 
 ## Firmware v0.1 (V0 steppers, env `tendra_s3`, the default)
 
-- `MotorDriver` HAL (joint-level code never talks to pins directly), `Uln2003Stepper` (half-step, 4076 steps/rev), trapezoidal `MotionProfile` (defaults 800 steps/s, 1600 steps/s², hard cap 1000 steps/s), coils released after 1 s idle, text protocol (`P/J/S/X/R/Z/M/K/V/I`), joint targets clamped to limits. Scale defaults to 1:1 (648.7 steps/rad) until calibrated per joint. (v0 firmware is 0.1.0 in `config.h`; the v1 servo firmware is 0.4.0 in `config_v1.h`.)
+- `MotorDriver` HAL (joint-level code never talks to pins directly), `Uln2003Stepper` (half-step, 4076 steps/rev), trapezoidal `MotionProfile` (defaults 800 steps/s, 1600 steps/s², hard cap 1000 steps/s), coils released after 1 s idle, text protocol (`P/J/S/X/R/Z/M/K/V/I`), joint targets clamped to limits. Scale defaults to 1:1 (648.7 steps/rad) until calibrated per joint. (v0 firmware is 0.1.0 in `config.h`; the v1 HLS firmware is 0.5.0 in `config_v1.h`.)
 - Build: `pio run` in `firmware/`. Motion-profile unit tests run on the PC with `uvx --from ziglang` (command in `firmware/test/host/test_motion_profile.cpp`).
 
-## V1 servo firmware (env `hand_v1_servo`, 0.4.0)
+## V1 hand firmware (env `hand_v1_servo`, 0.5.0, variant `v1-hls`, 2026-12-15)
 
-- FE-URT-1 on UART1: ESP32 TX GPIO 17 → URT TX, RX GPIO 18 → URT RX (not crossed), 1 Mbps. Torque off at boot, nothing moves before a command. Extra commands `F` (feedback) and `B` (bus scan). PSRAM could be re-enabled for v1 (no motor pins on 35–37), but isn't yet.
-- Servo order and joint list: root `CLAUDE.md` → "Hardware at a glance"; source `include/config_v1.h`. `RealHand` refuses the old 20-servo 0.3.x.
-- Joint names and limits in `config.h` / `config_v1.h` must match `software/tendra/joints.py` (tests check it): change both together.
+- **HLS3606M** servos (the SCS0009 firmware 0.4.0 is archived in `archive/scs0009_v1/` + git tag `fw-scs0009-v1-0.4.0`; `RealHand` refuses it with a "flash hand_v1_servo" message). Own main in `src/hand_v1/`; everything but `main.cpp` is plain C++ tested on the PC (`test/host/test_hls.cpp`, ~1400 checks; run command in its header). Owner's start (2026-12-15): **3 servos = index finger IDs 1–3**, the other 13 later; the firmware always has all 16 joints, missing ones are offline.
+- Bus: FE-URT on UART1, TX GPIO 17 / RX GPIO 18 (not crossed), 1 Mbps. Schedule: one SYNC WRITE of every holding servo's goal block (acc, pos, torque limit, speed backstop) every **10 ms**; in between one servo's 31-byte state block (regs 40..70) per loop, round robin.
+- Units in `src/hls_protocol.h` (bench-measured: 6.5 mA per torque unit, 50 ticks/s per speed unit). Ramp: `src/servo_ramp.h` (time-based; the stepper `MotionProfile` is v0 only).
+- Owner decisions (2026-12-15): **calibration in the ESP32's flash** (NVS blob with CRC, `C save`; header values are defaults only), **watchdog = hold, then relax** (off until the PC sends `W`; relax = stop + cap 150 mA).
+- Protocol 2 = v0's `P J S F X R Z M K V I` + `B T G C W E H N ?`; `F` has 6 fields (`q,load,temp,V,mA,state`). Reference + bring-up checklist: `README.md` ("v1: HLS3606M servos"). PC: `RealHand` methods, `FakeEsp32(hand="v1")` emulates it. Change the protocol in firmware, `FakeEsp32`, `RealHand` and the README together.
+- Safety design: torque off at boot (broadcast ×3 + each), torque-on holds the measured position (feedback < 100 ms), only mode 0 with min < max limits is moved, goals clamped to the joint range and the servo's own limits, latched faults (servo error bits, ≥ 75 °C, self-reset, lost), heat derating from 60 °C, supply < 4.5 V / > 7.6 V while holding → all off, current budget (`G`, default 2.5 A, **not stored**) scales torque limits, torque limit 30–720 mA (default 500; 830 only after an ammeter check). `P`/`J` need zero + confirmed direction and the joint inside its calibrated range; joint-space goals clamped to the range + margin; `V` refused mid-move; relax ends only on a motion command (joints re-anchored); `RealHand` turns the watchdog on (2 s + 3 s hold). Never write 128 to register 40. Safety review 2026-12-15 (Opus): all blockers fixed; bench checks still open (goal write vs torque enable, error bits at stall, current unit by ammeter): README step 4.
+- Not yet: the wrist (servos 17/18), sync read, the sim actuator strength (still SCS0009 in `sim/convert_v1.py`).
 
-## HLS3606M servos (planned, 2026-12-07; not in the firmware yet)
+## HLS3606M hardware notes
 
-The new palm/wrist/forearm (`hardware/cad/`) uses 18 × Feetech HLS3606M (16 hand + 2 wrist). The wrist servos turn
-~4.9 turns over the wrist range (multi-turn ±7 turns, **not kept at power-off**). At boot, read each wrist crank's
-absolute sensor (MT6701/AS5600 on the gear idler, 3.2 idler turns per crank range; two I2C buses or different
-addresses): crank = (idler − stored mid) / 3.2, servo position = crank × 17.07 + calibration offset. Write that as the
-servo's multi-turn offset **without moving**, then set the wrist servos' torque limit to **50 %** (gear stress).
-Hand servos: one HLS per joint, flexor and extensor on one ratchet spool (r 6.5); the joint's direction sign comes
-from calibration (on some slots the extensor runs on the hub groove, see `hardware/cad/forearm/layout.py`).
+The new palm/wrist/forearm (`hardware/cad/`) uses 18 × HLS3606M (16 hand + 2 wrist). Hand servos: one HLS per joint, flexor and extensor on one ratchet spool (r 5); the joint's direction sign comes from calibration (`C i dir`; on some slots the extensor runs on the hub groove, see `hardware/cad/forearm/layout.py`). **Wrist (lead-screw drive since 2026-12-13):** servos 17/18 under the wrist turn ~6 screw turns over the range (multi-turn, **not kept at power-off**), homed straight at power-up, no sensors (the older MT6701/AS5600 idea belonged to the cable wrist); torque limit ~60 % (nut force). Needs multi-turn support in the firmware first.
 
 ## HLS3606M bench test (env `hls_test`, 2026-12-15)
 

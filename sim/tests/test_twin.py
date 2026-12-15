@@ -63,7 +63,8 @@ def test_mirror_reads_measured_positions_and_never_commands():
     assert np.isnan(q[10])  # offline servo (ring_pip): the sim keeps its last pose
     assert mirror.update(0.05) is None  # rate-limited
     assert mirror.update(0.1) is not None
-    assert {c.split()[0] for c in esp.log} == {"I", "F"}  # only reads
+    # only reads (W = RealHand switching the watchdog on at connect; it never moves anything)
+    assert {c.split()[0] for c in esp.log} == {"I", "W", "F"}
 
 
 def test_mirror_needs_feedback():

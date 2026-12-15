@@ -4,7 +4,6 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
-
 ## YYYY-MM-DD: Short title
 **Goal:** what I wanted to find out / do
 **Setup:** hardware, software versions, settings

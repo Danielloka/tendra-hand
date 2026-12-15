@@ -190,6 +190,7 @@ pio device monitor                    # then type commands
 | `test sync` | the test steps with all servos moving together |
 | `sweep [n]` | all servos together, `n` times (default 2, max 5) to +170° and −170° at 360°/s, then back to 0. Uses its own speed, angle and torque (the most the 2.5 A budget allows: 128 for 3 servos) for this run only |
 | `spin [n]` | all servos together turn `n` **full turns** forward, then the same back (default 2, max 5), at 360°/s. Switches them to wheel mode (constant speed) in RAM only, counts the turns from the position feedback, and puts them back in position mode with torque off at the end or on any abort. **Nothing on the horns** |
+| `turn <id\|all> <deg>` | turn by any amount, 10–1800° either way (up to 5 turns), in wheel mode at the set speed (short turns go slower so they can stop in time), then torque off and back in position mode. Always prints how far each servo turned, also after an abort. The motor board's ±720° slider uses it |
 | `pose <deg\|x> ...` | one angle per found servo (in ID order), all moved together; `x` leaves that servo alone (e.g. `pose 30 x -30`) |
 | `fb` | one compact feedback line per servo: `FB id deg deg/s load% mA V °C torque error` (used by the motor board) |
 | `watch <id>` | stream position, speed, load, current, voltage, temperature (Enter stops) |
@@ -198,7 +199,7 @@ pio device monitor                    # then type commands
 
 Press Enter during a test to switch every servo off. A move warns on each reading below `vmin` (4.5 V) and aborts (torque off) after 3 in a row, on a servo error, a stall (load > 70 % for 0.5 s while the servo is almost not turning) or a timeout (1.5 × the move time at the set speed + 2 s). `all` and `test sync` refuse when servos × torque could pass 2.5 A (3 servos: torque ≤ 128). Only servos in mode 0 with real angle limits are moved.
 
-**Motor board (browser UI):** open `firmware/tools/hls_board.html` in **Chrome or Edge** (they support Web Serial), close `pio device monitor` first, click **Connect** and pick the ESP32's port. Sliders and live gauges per motor, settings with a torque → force estimate, "all together" buttons, play modes (teach & play poses, puppet = the others copy a motor you turn by hand, wave, random dance), a serial console and short "learn" notes. It sends only the commands above, one at a time (the firmware prints `READY` after each), so every firmware check still applies. **STOP / Esc** sends a bare newline (aborts any move, torque off), then `off`.
+**Motor board (browser UI):** open `firmware/tools/hls_board.html` in **Chrome or Edge** (they support Web Serial), close `pio device monitor` first, click **Connect** and pick the ESP32's port. Sliders and live gauges per motor, settings with a torque → force estimate, "all together" buttons, a ±720° multi-turn slider (keeps a running count of turns), play modes (teach & play poses, puppet = the others copy a motor you turn by hand, wave, random dance), a serial console and short "learn" notes. It sends only the commands above, one at a time (the firmware prints `READY` after each), so every firmware check still applies. **STOP / Esc** sends a bare newline (aborts any move, torque off), then `off`.
 
 ## Tactile bench (env `tactile_bench`)
 

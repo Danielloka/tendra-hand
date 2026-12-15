@@ -127,6 +127,22 @@
   </div>
 
   <div class="card">
+    <h2>Multi-turn (±720°)</h2>
+    <p class="sub">Slide to turn up to 2 full rounds either way. The motors switch to wheel mode, the ESP32 counts the turns,
+      then they go limp again. The board adds up how far each one has turned since you pressed Reset.</p>
+    <div class="row">
+      <label>Motor <select id="turnWho"><option value="all">All together</option></select></label>
+      <button id="turnReset">Reset count to 0</button>
+    </div>
+    <label class="slider"><b>Target</b><input type="range" id="turnTarget" min="-720" max="720" step="10" value="0"><output id="turnOut">0°</output></label>
+    <div class="row" id="turnMarks" style="justify-content:space-between;font-size:12px;color:var(--muted);margin:-4px 0 0 100px;padding-right:80px">
+      <span>−2 turns</span><span>−1</span><span>0</span><span>+1</span><span>+2 turns</span></div>
+    <div class="stats" id="turnTotals" style="grid-template-columns:repeat(4,1fr)"></div>
+    <p class="hint">Uses the speed setting (short turns go slower so they can stop in time). Stops within a few degrees.
+      Nothing on the horns, wires clear.</p>
+  </div>
+
+  <div class="card">
     <h2>Play modes</h2>
     <p class="sub">Little experiments built from the same commands. STOP ends any of them.</p>
     <div class="tabs">
@@ -284,6 +300,12 @@ function onLine(line) {
   }
   const isFb = line.startsWith("FB ");
   if (waiter) waiter.lines.push(line);
+  const tm = line.match(/ID (\d+) turned (-?[\d.]+) deg \(/);
+  if (tm) {
+    turned.set(+tm[1], (turned.get(+tm[1]) || 0) + +tm[2]);
+    renderTurns();
+    if (/aborted/.test(line)) $("modeStatus").textContent = "Turn stopped early: the count includes how far it got (it may be a few degrees off while coasting).";
+  }
   if (isFb) parseFb(line);
   else parseFeedbackLine(line);
   parseSettings(line);
@@ -439,6 +461,7 @@ function ensureMotor(id) {
   [...motors.keys()].sort((a, b) => a - b).forEach((k) => grid.appendChild(motors.get(k).el));  // ID order
   applyLimit(+$("limit").value);
   refreshLeaders();
+  renderTurns();
   return m;
 }
 
@@ -532,6 +555,37 @@ $("allAngle").addEventListener("change", () => {
   for (const m of motors.values()) m.goal = +$("allAngle").value;
   run(`all ${$("allAngle").value}`, { key: "all" });
 });
+
+
+// ---------- multi-turn ----------
+const turned = new Map();  // id -> degrees turned since reset (from "ID n turned x deg" lines)
+function renderTurns() {
+  $("turnTotals").innerHTML = ids().map((id) => {
+    const d = turned.get(id) || 0;
+    return `<div><span>motor ${id}</span><b>${d.toFixed(0)}°</b> <span style="display:inline">(${(d / 360).toFixed(2)} turns)</span></div>`;
+  }).join("");
+  const sel = $("turnWho"), cur = sel.value;
+  sel.innerHTML = '<option value="all">All together</option>' + ids().map((id) => `<option value="${id}">Motor ${id}</option>`).join("");
+  sel.value = cur || "all";
+}
+function turnedNow() {
+  const who = $("turnWho").value;
+  if (who !== "all") return turned.get(+who) || 0;
+  const list = ids().map((id) => turned.get(id) || 0);
+  return list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
+}
+$("turnTarget").addEventListener("input", () => {
+  const v = +$("turnTarget").value;
+  $("turnOut").textContent = v + "°";
+});
+$("turnTarget").addEventListener("change", async () => {
+  const delta = Math.round(+$("turnTarget").value - turnedNow());
+  if (Math.abs(delta) < 10) { $("modeStatus").textContent = "Already there (less than 10° to go)."; return; }
+  const who = $("turnWho").value;
+  await run(`turn ${who} ${delta}`, { key: "turn" });
+});
+$("turnWho").addEventListener("change", () => { setSlider("turnTarget", Math.round(turnedNow())); $("turnOut").textContent = $("turnTarget").value + "°"; });
+$("turnReset").addEventListener("click", () => { turned.clear(); setSlider("turnTarget", 0); $("turnOut").textContent = "0°"; renderTurns(); });
 
 // ---------- play modes ----------
 function startMode(name, text) {

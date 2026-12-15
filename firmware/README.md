@@ -190,7 +190,7 @@ pio device monitor                    # then type commands
 | `speed <deg/s>` / `torque <1..170>` / `limit <deg>` | defaults 90 deg/s, 80 (× 6.5 mA ≈ 0.5 A), ±90° |
 | `vmin <V>` | voltage abort threshold, 4.2–5.5 V (default 4.5; the servo cuts off at 4.0) |
 
-Press Enter during a test to switch every servo off. A move aborts (torque off) below `vmin` (4.5 V), on a servo error, a stall (load > 70 % for 0.5 s) or a 4 s timeout. Only servos in mode 0 with real angle limits are moved.
+Press Enter during a test to switch every servo off. A move warns on each reading below `vmin` (4.5 V) and aborts (torque off) after 3 in a row (~30 ms), on a servo error, a stall (load > 70 % for 0.5 s) or a 4 s timeout. Only servos in mode 0 with real angle limits are moved.
 
 ## Tactile bench (env `tactile_bench`)
 

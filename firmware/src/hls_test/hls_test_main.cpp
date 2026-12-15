@@ -29,7 +29,7 @@
 //
 // Safety: nothing is driven at boot except the UART; a broadcast "torque off" goes out first, and no
 // servo moves before a move/jog/test command. Any key during a test turns every servo off. A move is
-// aborted (torque off) below 4.5 V, on a servo error, on a stall (>70 % load for 0.5 s) or a 4 s timeout.
+// aborted (torque off) after 3 readings in a row below vmin (4.5 V), on a servo error, on a stall (>70 % load for 0.5 s) or a 4 s timeout.
 // Only mode 0 with real angle limits (min < max) is moved; goals stay inside 0..4095.
 // To confirm on the bench: torque unit (Feetech example: n x 6.5 mA) and speed unit (assumed ticks/s).
 #include <Arduino.h>
@@ -202,6 +202,7 @@ bool moveTo(uint8_t id, float deg, bool wait) {
   const uint32_t start = millis();
   uint32_t last_print = 0;
   uint32_t stall_since = 0;
+  int low_count = 0;
   while (millis() - start < 4000) {
     if (Serial.available()) {
       allOff();
@@ -213,10 +214,17 @@ bool moveTo(uint8_t id, float deg, bool wait) {
       allOff();
       return false;
     }
+    // One low sample is usually a loose contact; abort after 3 in a row (~30 ms).
     if (fb.volts > 0 && fb.volts < g_min_volts) {
-      Serial.printf("ERR supply %.1f V is below %.1f V (supply too weak?)\n", fb.volts, g_min_volts);
-      allOff();
-      return false;
+      ++low_count;
+      Serial.printf("WARN supply %.1f V (below %.1f V, %d/3)\n", fb.volts, g_min_volts, low_count);
+      if (low_count >= 3) {
+        Serial.println("ERR supply stayed low: supply too weak or a loose wire/plug");
+        allOff();
+        return false;
+      }
+    } else {
+      low_count = 0;
     }
     if (fb.error) {
       printFeedback(id, fb);

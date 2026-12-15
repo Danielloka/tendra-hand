@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tendra · HLS3606M motor board</title>
+<!--
+  HLS3606M motor board: a browser UI for the `hls_test` firmware (firmware/src/hls_test/).
+  Open this file in Chrome or Edge (they support Web Serial), click Connect, pick the ESP32's port.
+  Close `pio device monitor` first: only one program can use the port.
+  The page only sends the firmware's own text commands, one at a time (it waits for READY), so every
+  safety check of the firmware still applies. STOP (or Esc) sends a newline, which aborts any running
+  move with torque off, then `off`.
+-->
+<style>
+  :root {
+    --blue: #0066CC; --blue-soft: #e8f1fb; --ink: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea;
+    --bg: #f5f5f7; --card: #fff; --red: #d70015; --green: #248a3d; --amber: #b25000;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: 12px 20px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+           border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0 12px 0 0; font-weight: 600; }
+  header h1 span { color: var(--blue); }
+  .pill { padding: 3px 10px; border-radius: 99px; font-size: 13px; background: var(--line); color: var(--muted); }
+  .pill.ok { background: #e3f4e7; color: var(--green); }
+  .pill.busy { background: #fff1e0; color: var(--amber); }
+  .spacer { flex: 1; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink);
+           padding: 6px 12px; border-radius: 9px; cursor: pointer; }
+  button:hover { border-color: var(--blue); color: var(--blue); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  button.primary:hover { background: #0057ad; color: #fff; }
+  button.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+  button:disabled { opacity: .45; cursor: default; }
+  #stop { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; padding: 8px 22px; }
+  #stop:hover { background: #b00012; color: #fff; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px 20px 40px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  label.slider { display: grid; grid-template-columns: 90px 1fr 70px; align-items: center; gap: 10px; margin: 8px 0; }
+  label.slider b { font-weight: 500; }
+  label.slider output { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--blue); }
+  .hint { color: var(--muted); font-size: 13px; }
+  .motor { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .motor .top { display: flex; justify-content: space-between; align-items: center; }
+  .motor .id { font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; font-size: 13px; margin-top: 6px; }
+  .stats div { font-variant-numeric: tabular-nums; }
+  .stats span { color: var(--muted); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .dial { display: block; margin: 4px auto; }
+  canvas.spark { width: 100%; height: 40px; display: block; margin-top: 6px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .mode { display: none; }
+  .mode.active { display: block; }
+  #poses { list-style: none; margin: 8px 0; padding: 0; max-height: 160px; overflow: auto; font-size: 13px; }
+  #poses li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 8px; }
+  #poses li.playing { background: var(--blue-soft); }
+  #log { height: 300px; overflow: auto; background: #1d1d1f; color: #e5e5ea; border-radius: 12px; padding: 10px;
+         font: 12px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  #log .tx { color: #64d2ff; } #log .err { color: #ff6961; } #log .warn { color: #ffd60a; } #log .ok { color: #30d158; }
+  .cmdline { display: flex; gap: 6px; margin-top: 8px; }
+  .cmdline input { flex: 1; font: 13px ui-monospace, Consolas, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  details:first-of-type { border-top: 0; }
+  summary { cursor: pointer; font-weight: 500; }
+  details p, details li { font-size: 14px; color: #3a3a3c; }
+  .banner { background: #fff1e0; color: var(--amber); padding: 10px 14px; border-radius: 12px; margin: 12px 20px 0; display: none; }
+  .tip { background: var(--blue-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+  select, input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; }
+  input[type=number] { width: 70px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Tendra</span> motor board · HLS3606M</h1>
+  <button id="connect" class="primary">Connect</button>
+  <span id="status" class="pill">not connected</span>
+  <label class="hint"><input type="checkbox" id="live" checked> live gauges</label>
+  <div class="spacer"></div>
+  <button id="stop" title="Stops everything, torque off (key: Esc)">STOP (Esc)</button>
+</header>
+<div class="banner" id="nosupport">This browser has no Web Serial. Open this file in <b>Chrome</b> or <b>Edge</b>.</div>
+
+<main>
+<section>
+  <div class="card">
+    <h2>Settings</h2>
+    <p class="sub">Used for every move from now on. The firmware still checks them.</p>
+    <label class="slider"><b>Speed</b><input type="range" id="speed" min="5" max="360" value="90"><output id="speedOut">90°/s</output></label>
+    <label class="slider"><b>Torque</b><input type="range" id="torque" min="1" max="170" value="80"><output id="torqueOut">80</output></label>
+    <div class="hint" id="torqueInfo"></div>
+    <label class="slider"><b>Limit</b><input type="range" id="limit" min="5" max="170" value="90"><output id="limitOut">±90°</output></label>
+    <label class="slider"><b>Min volts</b><input type="range" id="vmin" min="4.2" max="5.5" step="0.1" value="4.5"><output id="vminOut">4.5 V</output></label>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><h2>Motors</h2><p class="sub" style="margin:0">Drag a slider and let go to move. The needle is where the horn really is; the blue tick is the goal.</p></div>
+      <button id="scan">Scan</button>
+    </div>
+    <div class="grid3" id="motors"><p class="hint">Connect, then press Scan.</p></div>
+  </div>
+
+  <div class="card">
+    <h2>All together</h2>
+    <p class="sub">One command moves every motor at the same moment (sync write).</p>
+    <label class="slider"><b>Angle</b><input type="range" id="allAngle" min="-90" max="90" value="0"><output id="allOut">0°</output></label>
+    <div class="row">
+      <button data-cmd="all 0">All to 0°</button>
+      <button data-cmd="off">All limp (torque off)</button>
+      <button data-cmd="test sync">Test sync</button>
+      <button data-cmd="test all">Test one by one</button>
+      <button data-cmd="sweep 2">Sweep ±170° fast</button>
+      <button data-cmd="spin 2">Spin 2 turns</button>
+    </div>
+    <p class="hint">Spin turns the horns all the way round: nothing on the horns, wires clear.</p>
+  </div>
+
+  <div class="card">
+    <h2>Play modes</h2>
+    <p class="sub">Little experiments built from the same commands. STOP ends any of them.</p>
+    <div class="tabs">
+      <button class="on" data-mode="teach">Teach &amp; play</button>
+      <button data-mode="puppet">Puppet</button>
+      <button data-mode="wave">Wave</button>
+      <button data-mode="dance">Random dance</button>
+    </div>
+
+    <div class="mode active" id="mode-teach">
+      <p>Show the robot what to do: make the motors limp, turn the horns by hand, save a pose, repeat, then play it back.
+         This is <b>learning from demonstration</b>, the same idea as recording a hand for AI training, just tiny.</p>
+      <div class="row">
+        <button data-cmd="off">1 · Go limp</button>
+        <button id="savePose">2 · Save pose</button>
+        <button id="playPoses" class="primary">3 · Play</button>
+        <label class="hint"><input type="checkbox" id="loopPoses"> loop</label>
+        <label class="hint">pause <input type="number" id="posePause" value="200" min="0" max="5000" step="100"> ms</label>
+        <button id="clearPoses">Clear</button>
+      </div>
+      <ul id="poses"></ul>
+    </div>
+
+    <div class="mode" id="mode-puppet">
+      <p>One motor is the <b>leader</b>: it goes limp and you turn it by hand. The others copy it.
+         This is <b>teleoperation</b> (a person drives the robot), how most robot-hand training data is collected.</p>
+      <div class="row">
+        <label>Leader <select id="leader"></select></label>
+        <label class="hint"><input type="checkbox" id="mirror"> mirror (opposite way)</label>
+        <button id="puppetGo" class="primary">Start</button>
+      </div>
+      <p class="hint">Tip: set speed to 360 for a quick follower. It updates about 3 to 5 times a second.</p>
+    </div>
+
+    <div class="mode" id="mode-wave">
+      <p>Each motor follows a sine wave, a little later than the one before: a travelling wave, like fingers drumming.</p>
+      <label class="slider"><b>Size</b><input type="range" id="waveAmp" min="10" max="90" value="45"><output id="waveAmpOut">±45°</output></label>
+      <label class="slider"><b>Delay</b><input type="range" id="wavePhase" min="0" max="180" value="60"><output id="wavePhaseOut">60°</output></label>
+      <div class="row"><label class="hint">cycles <input type="number" id="waveCycles" value="3" min="1" max="20"></label>
+        <button id="waveGo" class="primary">Start</button></div>
+    </div>
+
+    <div class="mode" id="mode-dance">
+      <p>Random poses, one after another. Watch the current jump at every start: speeding up needs the most force.</p>
+      <label class="slider"><b>Range</b><input type="range" id="danceAmp" min="10" max="90" value="60"><output id="danceAmpOut">±60°</output></label>
+      <div class="row"><label class="hint">moves <input type="number" id="danceN" value="10" min="1" max="100"></label>
+        <button id="danceGo" class="primary">Start</button></div>
+    </div>
+    <div class="tip" id="modeStatus">No mode running.</div>
+  </div>
+</section>
+
+<aside>
+  <div class="card">
+    <h2>Serial console</h2>
+    <p class="sub">Everything the ESP32 says. Type any command from <code>help</code>.</p>
+    <div id="log" aria-live="polite"></div>
+    <div class="cmdline"><input id="cmd" placeholder="e.g. info 1, watch 2, help" autocomplete="off"><button id="send">Send</button></div>
+    <label class="hint"><input type="checkbox" id="showFb"> show live-gauge lines (FB) in the console</label>
+  </div>
+
+  <div class="card">
+    <h2>Learn</h2>
+    <details open><summary>Speed (°/s)</summary>
+      <p>How fast the horn turns. The servo speeds up and slows down gently (about 440°/s²), so short moves never reach the top speed you set.</p></details>
+    <details><summary>Torque (the limit)</summary>
+      <p>Turning force. The setting is a <b>current limit</b>: about 6.5 mA per step, and the motor makes about 4.4 kg·cm per amp.
+         It only uses what it needs. Try it: set torque 20, press <i>All to 0°</i>, then twist a horn by hand. Weak. Now 170. Strong.</p></details>
+    <details><summary>Load (%)</summary>
+      <p>How hard the motor drive is working (0 to 100 %). Hold a horn while it moves and watch it climb. Above 70 % for half a second while stuck, the firmware calls it a stall and lets go.</p></details>
+    <details><summary>Current (mA)</summary>
+      <p>The electricity the motor draws. It peaks when a move starts (accelerating) and when something pushes back. Three motors share your 3 A adapter, which is why "all together" moves keep torque at 128 or less.</p></details>
+    <details><summary>Voltage (V)</summary>
+      <p>Should stay near 5 V. If it sags under load, the supply or a loose plug can't keep up; the firmware stops after 3 low readings in a row.</p></details>
+    <details><summary>Position and the 12-bit encoder</summary>
+      <p>A magnet on the output and a sensor read the angle: 4096 steps per turn (0.088° each). 0° here is step 2048, the middle.</p></details>
+    <details><summary>Experiments to try</summary>
+      <ol>
+        <li>Speed 30, then 360: compare the current peaks in the little graphs.</li>
+        <li>Torque 20 vs 170: twist a holding horn by hand.</li>
+        <li>Puppet mode with mirror on.</li>
+        <li>Teach a 4-pose "wave hello", loop it.</li>
+        <li>Spin 2 turns: watch the temperature over a few runs.</li>
+      </ol></details>
+  </div>
+</aside>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- serial link: one command at a time, each finished by a READY line ----------
+let port = null, writer = null, reader = null;
+let ready = false;            // firmware idle and waiting for a command
+let waiter = null;            // {resolve, lines} for the command in flight
+let modeRunning = null;       // name of a running play mode
+let stopFlag = false;
+const queue = [];             // {cmd, key, quiet, resolve}
+
+function setStatus() {
+  const s = $("status");
+  if (!port) { s.textContent = "not connected"; s.className = "pill"; return; }
+  s.textContent = ready && !waiter ? "ready" : "busy";
+  s.className = "pill " + (ready && !waiter ? "ok" : "busy");
+}
+
+function log(text, cls) {
+  const el = $("log");
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = text;
+  el.appendChild(line);
+  while (el.childNodes.length > 600) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function writeRaw(text) {
+  if (!writer) return;
+  await writer.write(new TextEncoder().encode(text));
+}
+
+// Queue a command; resolves with the lines it printed. `key` lets a newer command replace a waiting one
+// (slider drags), `quiet` keeps it out of the console (live gauges).
+function run(cmd, opts = {}) {
+  return new Promise((resolve) => {
+    if (!port) { resolve(null); return; }
+    if (opts.key) {
+      const old = queue.findIndex((q) => q.key === opts.key);
+      if (old >= 0) { queue[old].resolve(null); queue.splice(old, 1); }
+    }
+    queue.push({ cmd, key: opts.key, quiet: opts.quiet, resolve });
+    pump();
+  });
+}
+
+function pump() {
+  if (!ready || waiter || !queue.length) return;
+  const q = queue.shift();
+  ready = false;
+  waiter = { resolve: q.resolve, lines: [], quiet: q.quiet };
+  if (!q.quiet) log("> " + q.cmd, "tx");
+  writeRaw(q.cmd + "\n");
+  setStatus();
+}
+
+function onLine(line) {
+  if (line === "READY") {
+    if (waiter) { const w = waiter; waiter = null; w.resolve(w.lines); }
+    ready = true;
+    setStatus();
+    pump();
+    return;
+  }
+  const isFb = line.startsWith("FB ");
+  if (waiter) waiter.lines.push(line);
+  if (isFb) parseFb(line);
+  else parseFeedbackLine(line);
+  parseSettings(line);
+  if (isFb && !$("showFb").checked) return;
+  if (waiter && waiter.quiet && !/ERR|WARN/.test(line)) return;
+  const cls = /ERR/.test(line) ? "err" : /WARN/.test(line) ? "warn" : /^OK|done/.test(line) ? "ok" : "";
+  log(line, cls);
+}
+
+async function readLoop() {
+  const decoder = new TextDecoder();
+  let buf = "";
+  try {
+    while (port && reader) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).replace(/\r$/, "");
+        buf = buf.slice(i + 1);
+        onLine(line);
+      }
+    }
+  } catch (e) { log("Serial read stopped: " + e.message, "err"); }
+  disconnect();
+}
+
+async function connect() {
+  if (port) { disconnect(); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 921600 });
+  } catch (e) {
+    port = null;
+    log("Could not open the port: " + e.message + " (is pio device monitor still open?)", "err");
+    return;
+  }
+  writer = port.writable.getWriter();
+  reader = port.readable.getReader();
+  $("connect").textContent = "Disconnect";
+  $("connect").classList.remove("primary");
+  readLoop();
+  // The firmware may already be idle (no READY coming): a newline makes it answer READY.
+  ready = false;
+  await writeRaw("\n");
+  setStatus();
+  await run("help");
+  await run("fb");
+}
+
+async function disconnect() {
+  stopModes();
+  const p = port;
+  port = null;
+  try { reader && await reader.cancel(); } catch (e) {}
+  try { reader && reader.releaseLock(); } catch (e) {}
+  try { writer && writer.releaseLock(); } catch (e) {}
+  try { p && await p.close(); } catch (e) {}
+  reader = writer = null;
+  ready = false; waiter = null;
+  queue.splice(0).forEach((q) => q.resolve(null));
+  $("connect").textContent = "Connect";
+  $("connect").classList.add("primary");
+  setStatus();
+}
+
+// STOP: a bare newline aborts whatever the firmware is doing (torque off), then `off` for good measure.
+async function stopAll() {
+  stopModes();
+  queue.splice(0).forEach((q) => q.resolve(null));
+  if (!port) return;
+  log("STOP", "err");
+  await writeRaw("\n");
+  await sleep(150);
+  run("off");
+}
+
+function stopModes() {
+  stopFlag = true;
+  modeRunning = null;
+  $("modeStatus").textContent = "No mode running.";
+  document.querySelectorAll("#poses li").forEach((li) => li.classList.remove("playing"));
+}
+
+// ---------- motors ----------
+const motors = new Map();  // id -> {el, deg, goal, hist: []}
+
+function parseSettings(line) {
+  const m = line.match(/Now: speed (\d+) deg\/s, torque (\d+), vmin ([\d.]+) V, limit \+-(\d+) deg/);
+  if (!m) return;
+  setSlider("speed", +m[1]); setSlider("torque", +m[2]); setSlider("vmin", +m[3]); setSlider("limit", +m[4]);
+  applyLimit(+m[4]);
+}
+
+function parseFb(line) {
+  const p = line.trim().split(/\s+/);
+  const id = +p[1];
+  if (p[2] === "none") return;
+  const m = ensureMotor(id);
+  update(m, { deg: +p[2], speed: +p[3], load: +p[4], ma: +p[5], v: +p[6], temp: +p[7], on: p[8] === "1", err: +p[9] });
+}
+
+const fbRe = /ID\s+(\d+)\s+pos\s+(-?[\d.]+) deg \(\s*-?\d+\)\s+speed\s+(-?[\d.]+) deg\/s\s+load\s+(-?[\d.]+) %\s+current\s+(-?[\d.]+) mA\s+([\d.]+) V\s+(\d+) C/;
+function parseFeedbackLine(line) {
+  const m = line.match(fbRe);
+  if (!m) return;
+  const id = +m[1];
+  if (!motors.has(id)) return;
+  update(motors.get(id), { deg: +m[2], speed: +m[3], load: +m[4], ma: +m[5], v: +m[6], temp: +m[7] });
+}
+
+function ensureMotor(id) {
+  if (motors.has(id)) return motors.get(id);
+  const grid = $("motors");
+  if (!motors.size) grid.innerHTML = "";
+  const el = document.createElement("div");
+  el.className = "motor";
+  el.innerHTML = `
+    <div class="top"><span class="id">Motor ${id}</span><span class="pill" data-f="state">?</span></div>
+    <svg class="dial" width="150" height="150" viewBox="-75 -75 150 150" aria-label="Angle of motor ${id}">
+      <circle r="62" fill="#f5f5f7" stroke="#e5e5ea"/>
+      <path data-f="range" fill="none" stroke="#cfe2f6" stroke-width="8"/>
+      <line data-f="goal" x1="0" y1="-50" x2="0" y2="-66" stroke="#0066CC" stroke-width="4" stroke-linecap="round"/>
+      <line data-f="needle" x1="0" y1="0" x2="0" y2="-56" stroke="#1d1d1f" stroke-width="3" stroke-linecap="round"/>
+      <circle r="5" fill="#1d1d1f"/>
+      <text data-f="deg" y="30" text-anchor="middle" font-size="16" font-weight="600">–</text>
+    </svg>
+    <label class="slider"><b>Goal</b><input type="range" min="-90" max="90" value="0" data-f="slider"><output data-f="sliderOut">0°</output></label>
+    <div class="row">
+      <button data-j="-10">−10</button><button data-j="-1">−1</button><button data-j="1">+1</button><button data-j="10">+10</button>
+      <button data-f="hold">Hold</button><button data-f="limp">Limp</button>
+    </div>
+    <div class="stats">
+      <div><span>speed</span><b data-f="speed">–</b></div>
+      <div><span>load</span><b data-f="load">–</b></div>
+      <div><span>current</span><b data-f="ma">–</b></div>
+      <div><span>voltage</span><b data-f="v">–</b></div>
+      <div><span>temp</span><b data-f="temp">–</b></div>
+      <div><span>torque</span><b data-f="on">–</b></div>
+    </div>
+    <canvas class="spark" width="300" height="40" data-f="spark" title="current, last ~30 s"></canvas>`;
+  grid.appendChild(el);
+  const f = (k) => el.querySelector(`[data-f="${k}"]`);
+  const m = { id, el, f, deg: 0, goal: null, hist: [] };
+  const slider = f("slider");
+  slider.addEventListener("input", () => { f("sliderOut").textContent = slider.value + "°"; });
+  slider.addEventListener("change", () => { m.goal = +slider.value; drawDial(m); run(`move ${id} ${slider.value}`, { key: "move" + id }); });
+  el.querySelectorAll("[data-j]").forEach((b) => b.addEventListener("click", () => run(`jog ${id} ${b.dataset.j}`)));
+  f("hold").addEventListener("click", () => run(`on ${id}`));
+  f("limp").addEventListener("click", () => run(`off ${id}`));
+  motors.set(id, m);
+  [...motors.keys()].sort((a, b) => a - b).forEach((k) => grid.appendChild(motors.get(k).el));  // ID order
+  applyLimit(+$("limit").value);
+  refreshLeaders();
+  return m;
+}
+
+function polar(deg, r) { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; }
+
+function drawDial(m) {
+  const rot = (sel, deg) => m.f(sel).setAttribute("transform", `rotate(${deg})`);
+  rot("needle", m.deg);
+  m.f("goal").style.display = m.goal == null ? "none" : "";
+  if (m.goal != null) rot("goal", m.goal);
+  m.f("deg").textContent = m.deg.toFixed(1) + "°";
+  const lim = +$("limit").value;
+  const [x1, y1] = polar(-lim, 62), [x2, y2] = polar(lim, 62);
+  m.f("range").setAttribute("d", `M ${x1} ${y1} A 62 62 0 ${lim > 90 ? 1 : 0} 1 ${x2} ${y2}`);
+}
+
+function update(m, d) {
+  m.deg = d.deg;
+  m.f("speed").textContent = d.speed.toFixed(0) + "°/s";
+  m.f("load").textContent = d.load.toFixed(0) + " %";
+  m.f("ma").textContent = d.ma.toFixed(0) + " mA";
+  const v = m.f("v");
+  v.textContent = d.v.toFixed(1) + " V";
+  v.style.color = d.v < 4.6 ? "var(--red)" : "";
+  const t = m.f("temp");
+  t.textContent = d.temp + " °C";
+  t.style.color = d.temp >= 60 ? "var(--red)" : "";
+  if (d.on !== undefined) {
+    m.f("on").textContent = d.on ? "on" : "off";
+    const st = m.f("state");
+    st.textContent = d.err ? "error " + d.err : d.on ? "holding" : "limp";
+    st.className = "pill " + (d.err ? "busy" : d.on ? "ok" : "");
+    if (!d.on) m.goal = null;
+  }
+  m.hist.push(Math.abs(d.ma));
+  if (m.hist.length > 120) m.hist.shift();
+  drawDial(m);
+  drawSpark(m);
+}
+
+function drawSpark(m) {
+  const c = m.f("spark"), g = c.getContext("2d");
+  const w = c.width, h = c.height, max = Math.max(600, ...m.hist);
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = "#e5e5ea"; g.beginPath(); g.moveTo(0, h - 0.5); g.lineTo(w, h - 0.5); g.stroke();
+  g.strokeStyle = "#0066CC"; g.lineWidth = 1.5; g.beginPath();
+  m.hist.forEach((v, i) => { const x = (i / 119) * w, y = h - 2 - (v / max) * (h - 6); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+  g.fillStyle = "#6e6e73"; g.font = "10px sans-serif"; g.fillText("current, peak " + Math.max(0, ...m.hist).toFixed(0) + " mA", 4, 10);
+}
+
+function applyLimit(lim) {
+  for (const m of motors.values()) {
+    const s = m.f("slider"); s.min = -lim; s.max = lim; drawDial(m);
+  }
+  const a = $("allAngle"); a.min = -lim; a.max = lim;
+}
+
+function refreshLeaders() {
+  const sel = $("leader"), cur = sel.value;
+  sel.innerHTML = [...motors.keys()].sort((a, b) => a - b).map((id) => `<option value="${id}">Motor ${id}</option>`).join("");
+  if (cur) sel.value = cur;
+}
+
+const ids = () => [...motors.keys()].sort((a, b) => a - b);
+
+// ---------- settings ----------
+function setSlider(id, v) { $(id).value = v; showSetting(id); }
+function showSetting(id) {
+  const v = +$(id).value;
+  if (id === "speed") $("speedOut").textContent = v + "°/s";
+  if (id === "limit") $("limitOut").textContent = "±" + v + "°";
+  if (id === "vmin") $("vminOut").textContent = v.toFixed(1) + " V";
+  if (id === "torque") {
+    $("torqueOut").textContent = v;
+    const amps = v * 0.0065, kgcm = amps * 4.4, newton = kgcm * 0.0981 / 0.0065;
+    $("torqueInfo").textContent = `≈ ${(amps * 1000).toFixed(0)} mA max · ${kgcm.toFixed(1)} kg·cm · ≈ ${newton.toFixed(0)} N tendon pull on a 6.5 mm spool (estimate)` +
+      (v * 3 * 6.5 > 2500 ? " · above 128: three motors can't move together" : "");
+  }
+}
+for (const id of ["speed", "torque", "limit", "vmin"]) {
+  $(id).addEventListener("input", () => showSetting(id));
+  $(id).addEventListener("change", () => {
+    run(`${id} ${$(id).value}`, { key: "set" + id });
+    if (id === "limit") applyLimit(+$(id).value);
+  });
+  showSetting(id);
+}
+$("allAngle").addEventListener("input", () => { $("allOut").textContent = $("allAngle").value + "°"; });
+$("allAngle").addEventListener("change", () => {
+  for (const m of motors.values()) m.goal = +$("allAngle").value;
+  run(`all ${$("allAngle").value}`, { key: "all" });
+});
+
+// ---------- play modes ----------
+function startMode(name, text) {
+  if (modeRunning) return false;
+  stopFlag = false;
+  modeRunning = name;
+  $("modeStatus").textContent = text;
+  return true;
+}
+function endMode(text) {
+  modeRunning = null;
+  $("modeStatus").textContent = text || "No mode running.";
+}
+const failed = (lines) => !lines || lines.some((l) => /ERR|aborted/.test(l));
+
+// Teach & play
+const poses = [];
+function renderPoses() {
+  $("poses").innerHTML = poses.map((p, i) => `<li data-i="${i}"><span>Pose ${i + 1}</span><span>${p.map((d) => d == null ? "x" : d.toFixed(0) + "°").join("  ")}</span></li>`).join("")
+    || '<li class="hint">No poses yet.</li>';
+}
+renderPoses();
+$("savePose").addEventListener("click", async () => {
+  const lines = await run("fb");
+  if (!lines) return;
+  poses.push(ids().map((id) => motors.get(id).deg));
+  renderPoses();
+});
+$("clearPoses").addEventListener("click", () => { poses.length = 0; renderPoses(); });
+$("playPoses").addEventListener("click", async () => {
+  if (!poses.length || !startMode("teach", "Playing poses…")) return;
+  do {
+    for (let i = 0; i < poses.length && !stopFlag; i++) {
+      document.querySelectorAll("#poses li").forEach((li) => li.classList.toggle("playing", +li.dataset.i === i));
+      const p = poses[i];
+      ids().forEach((id, k) => { motors.get(id).goal = p[k]; });
+      if (failed(await run("pose " + p.map((d) => d.toFixed(1)).join(" ")))) { stopFlag = true; break; }
+      await sleep(+$("posePause").value);
+    }
+  } while ($("loopPoses").checked && !stopFlag);
+  document.querySelectorAll("#poses li").forEach((li) => li.classList.remove("playing"));
+  endMode(stopFlag ? "Stopped." : "Done.");
+});
+
+// Puppet
+$("puppetGo").addEventListener("click", async () => {
+  const leader = +$("leader").value;
+  if (motors.size < 2 || !startMode("puppet", `Puppet: turn motor ${leader} by hand. STOP to end.`)) return;
+  await run(`off ${leader}`);
+  let last = null;
+  while (!stopFlag) {
+    const lines = await run("fb", { quiet: true });
+    if (!lines) break;
+    const d = motors.get(leader).deg * ($("mirror").checked ? -1 : 1);
+    if (last != null && Math.abs(d - last) < 1.5) { await sleep(60); continue; }
+    last = d;
+    const args = ids().map((id) => (id === leader ? "x" : d.toFixed(1)));
+    ids().forEach((id) => { if (id !== leader) motors.get(id).goal = d; });
+    if (failed(await run("pose " + args.join(" "), { quiet: true }))) break;
+  }
+  endMode(stopFlag ? "Stopped." : "Puppet ended (see console).");
+});
+
+// Wave
+for (const id of ["waveAmp", "wavePhase", "danceAmp"]) {
+  const pre = id === "wavePhase" ? "" : "±";
+  $(id).addEventListener("input", () => { $(id + "Out").textContent = pre + $(id).value + "°"; });
+}
+$("waveGo").addEventListener("click", async () => {
+  if (!motors.size || !startMode("wave", "Wave…")) return;
+  const amp = +$("waveAmp").value, phase = +$("wavePhase").value * Math.PI / 180, steps = 12;
+  const total = steps * +$("waveCycles").value;
+  for (let k = 0; k <= total && !stopFlag; k++) {
+    const t = (k / steps) * 2 * Math.PI;
+    const p = ids().map((id, i) => (k === total ? 0 : amp * Math.sin(t - i * phase)));
+    ids().forEach((id, i) => { motors.get(id).goal = p[i]; });
+    if (failed(await run("pose " + p.map((d) => d.toFixed(1)).join(" ")))) break;
+  }
+  endMode(stopFlag ? "Stopped." : "Wave done.");
+});
+
+// Random dance
+$("danceGo").addEventListener("click", async () => {
+  if (!motors.size || !startMode("dance", "Dancing…")) return;
+  const amp = +$("danceAmp").value, n = +$("danceN").value;
+  for (let k = 0; k < n && !stopFlag; k++) {
+    const p = ids().map(() => (k === n - 1 ? 0 : Math.round((Math.random() * 2 - 1) * amp)));
+    ids().forEach((id, i) => { motors.get(id).goal = p[i]; });
+    if (failed(await run("pose " + p.join(" ")))) break;
+  }
+  endMode(stopFlag ? "Stopped." : "Dance done.");
+});
+
+document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".mode").forEach((x) => x.classList.toggle("active", x.id === "mode-" + b.dataset.mode));
+}));
+
+// ---------- buttons, console, live gauges ----------
+document.querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("click", () => {
+  if (b.dataset.cmd === "all 0") { for (const m of motors.values()) m.goal = 0; setSlider("allAngle", 0); $("allOut").textContent = "0°"; }
+  run(b.dataset.cmd);
+}));
+$("scan").addEventListener("click", async () => { await run("scan"); await run("fb"); });
+$("connect").addEventListener("click", connect);
+$("stop").addEventListener("click", stopAll);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); stopAll(); } });
+const sendCmd = () => { const v = $("cmd").value.trim(); if (v) { run(v); $("cmd").value = ""; } };
+$("send").addEventListener("click", sendCmd);
+$("cmd").addEventListener("keydown", (e) => { if (e.key === "Enter") sendCmd(); });
+
+setInterval(() => {
+  if (port && $("live").checked && ready && !waiter && !queue.length && !modeRunning && motors.size) run("fb", { quiet: true });
+}, 400);
+
+if (!("serial" in navigator)) { $("nosupport").style.display = "block"; $("connect").disabled = true; }
+setStatus();
+</script>
+</body>
+</html>

@@ -25,6 +25,8 @@
 //   all <deg>             scan, then move every servo found (max 3) to <deg> together
 //   sweep [n]             all servos together, n times (default 2, max 5) +170 / -170 deg at 360 deg/s,
 //                         torque = most the 2.5 A budget allows (128 for 3); settings restored after
+//   pose <deg|x> ..       one angle per found servo (ID order), moved together; x = leave that one alone
+//   fb                    one compact feedback line per servo (FB id deg deg/s load% mA V C torque err)
 //   spin [n]              all servos together n full turns forward, then back (default 2, max 5), 360 deg/s,
 //                         in wheel mode (RAM only, EEPROM locked); position mode is restored after
 //   watch <id>            stream feedback 10x per second until you press Enter
@@ -324,14 +326,29 @@ bool moveTo(uint8_t id, float deg, bool wait) {
   return waitArrive(&id, &ticks, &from, 1);
 }
 
-// Moves every found servo (max 3) to `deg` together: one SYNC WRITE, so they start at the same time.
-bool moveAll(float deg, bool rescan) {
-  if (rescan || g_found_n == 0) scan();
+// Moves the found servos (max 3) together, each to its own angle: one SYNC WRITE, so they start at
+// the same time. `degs[i]` belongs to g_found[i]; a NaN entry leaves that servo alone (not moved,
+// torque untouched).
+bool movePose(const float* degs) {
+  if (g_found_n == 0) scan();
   if (g_found_n == 0) return false;
   if (g_found_n > kMaxSync) {
-    Serial.printf("ERR `all` handles at most %d servos\n", kMaxSync);
+    Serial.printf("ERR moving together handles at most %d servos\n", kMaxSync);
     return false;
   }
+  uint8_t ids[kMaxSync];
+  float goal_deg[kMaxSync];
+  int n = 0;
+  for (int i = 0; i < g_found_n; ++i) {
+    if (isnan(degs[i])) continue;
+    ids[n] = g_found[i];
+    goal_deg[n++] = clampDeg(degs[i]);
+  }
+  if (n == 0) {
+    Serial.println("ERR nothing to move (all x)");
+    return false;
+  }
+  // Budget over every found servo: a skipped (x) one may still be holding and drawing current.
   const float budget_ma = g_found_n * g_torque * kCurrentMaPerUnit;
   if (budget_ma > kSyncCurrentBudgetMa) {
     Serial.printf("ERR %d servos x torque %u could draw %.0f mA, over the %.0f mA supply budget. "
@@ -340,17 +357,16 @@ bool moveAll(float deg, bool rescan) {
                   static_cast<unsigned>(kSyncCurrentBudgetMa / (g_found_n * kCurrentMaPerUnit)), g_found_n);
     return false;
   }
-  deg = clampDeg(deg);
-  const int ticks = degToTicks(deg);
   const uint16_t speed = speedUnits();
   uint8_t data[kMaxSync * 7];
   int t[kMaxSync], from[kMaxSync];
-  for (int i = 0; i < g_found_n; ++i) {
-    if (!ensureHolding(g_found[i])) {
+  for (int i = 0; i < n; ++i) {
+    if (!ensureHolding(ids[i])) {
       allOff();
       return false;
     }
-    from[i] = g_goal[g_found[i]];
+    from[i] = g_goal[ids[i]];
+    const int ticks = degToTicks(goal_deg[i]);
     t[i] = ticks;
     uint8_t* d = data + 7 * i;
     d[0] = kAccel;
@@ -362,13 +378,43 @@ bool moveAll(float deg, bool rescan) {
     d[6] = static_cast<uint8_t>(speed >> 8);
   }
   uint8_t pkt[scs::kMaxPacket];
-  const size_t n = scs::buildSyncWrite(pkt, hreg::kAcc, 7, g_found, data, g_found_n);
-  if (n == 0) return false;
+  const size_t len = scs::buildSyncWrite(pkt, hreg::kAcc, 7, ids, data, n);
+  if (len == 0) return false;
   g_port.clearInput();
-  g_port.write(pkt, n);  // broadcast: no reply
-  for (int i = 0; i < g_found_n; ++i) g_goal[g_found[i]] = ticks;
-  Serial.printf("OK all %d servos -> %.1f deg\n", g_found_n, deg);
-  return waitArrive(g_found, t, from, g_found_n);
+  g_port.write(pkt, len);  // broadcast: no reply
+  Serial.print("OK");
+  for (int i = 0; i < n; ++i) {
+    g_goal[ids[i]] = t[i];
+    Serial.printf("  ID %u -> %.1f deg", ids[i], goal_deg[i]);
+  }
+  Serial.println();
+  return waitArrive(ids, t, from, n);
+}
+
+// Moves every found servo (max 3) to `deg` together.
+bool moveAll(float deg, bool rescan) {
+  if (rescan) scan();
+  float degs[kMaxSync];
+  for (int i = 0; i < kMaxSync; ++i) degs[i] = deg;
+  return movePose(degs);
+}
+
+// fb: one compact line per found servo, for the UI board:
+// FB <id> <deg> <deg/s> <load %> <mA> <V> <C> <torque on 0/1> <error>
+void compactFeedback() {
+  if (g_found_n == 0) scan();
+  for (int i = 0; i < g_found_n; ++i) {
+    const uint8_t id = g_found[i];
+    Feedback fb;
+    uint8_t en = 0;
+    if (!readFeedback(id, fb) || !g_bus.read(id, hreg::kTorqueEnable, &en, 1)) {
+      Serial.printf("FB %u none\n", id);
+      continue;
+    }
+    Serial.printf("FB %u %.1f %.0f %.1f %.0f %.1f %d %u %u\n", id, ticksToDeg(fb.pos),
+                  fb.speed * kTicksPerSecPerSpeedUnit / kTicksPerDeg, fb.load / 10.0f, fb.current_ma, fb.volts,
+                  fb.temp_c, en, fb.error);
+  }
 }
 
 bool testSync() {
@@ -737,7 +783,7 @@ void help() {
   Serial.println(
       "HLS3606M bench test. Commands:\n"
       "  scan | info <id> | id <old> <new> | limits <id> <min> <max> | on <id> | off [id]\n"
-      "  move <id> <deg> | jog <id> <deg> | all <deg> | sweep [1..5] | spin [1..5] | test <id|all|sync> | watch <id>\n"
+      "  move <id> <deg> | jog <id> <deg> | all <deg> | pose <deg|x>.. | fb | sweep [1..5] | spin [1..5] | test <id|all|sync> | watch <id>\n"
       "  speed <deg/s> | torque <1..170> | vmin <V> | limit <deg> | help");
   Serial.printf("Now: speed %.0f deg/s, torque %u, vmin %.2f V, limit +-%.0f deg. Bus: TX GPIO %d, RX GPIO %d, %lu baud.\n",
                 g_speed_deg_s, g_torque, g_min_volts, g_limit_deg, kTxPin, kRxPin, kBusBaud);
@@ -796,6 +842,26 @@ void handle(char* line) {
     }
   } else if (!strcmp(cmd, "test") && a && !strcmp(a, "sync")) testSync();
   else if (!strcmp(cmd, "all") && argFloat(a, v)) moveAll(v, true);
+  else if (!strcmp(cmd, "fb") && !a) compactFeedback();
+  else if (!strcmp(cmd, "pose") && a) {
+    // pose <deg|x> [deg|x] [deg|x]: one angle per found servo, in ID order; x = leave it alone.
+    const char* args[kMaxSync] = {a, b, strtok(nullptr, " \t")};
+    if (g_found_n == 0) scan();
+    float degs[kMaxSync];
+    bool good = g_found_n > 0 && g_found_n <= kMaxSync;
+    for (int i = 0; good && i < kMaxSync; ++i) {
+      if (i >= g_found_n) {
+        good = args[i] == nullptr;  // no more angles than servos
+      } else if (args[i] && !strcmp(args[i], "x")) {
+        degs[i] = NAN;
+      } else {
+        good = argFloat(args[i], degs[i]);
+      }
+    }
+    if (g_found_n > kMaxSync) Serial.printf("ERR pose handles at most %d servos\n", kMaxSync);
+    else if (good && !strtok(nullptr, " \t")) movePose(degs);
+    else Serial.printf("ERR usage: pose <deg|x> ... one per servo (%d found: scan first)\n", g_found_n);
+  }
   else if (!strcmp(cmd, "spin") && !a) spin(2);
   else if (!strcmp(cmd, "spin") && argFloat(a, v) && v >= 1 && v <= 5) spin(static_cast<int>(v));
   else if (!strcmp(cmd, "sweep") && !a) sweep(2);
@@ -834,6 +900,7 @@ void setup() {
   while (!Serial && millis() - t0 < 3000) delay(10);
   Serial.println("\n=== Tendra HLS3606M bench test ===");
   help();
+  Serial.println("READY");
 }
 
 void loop() {
@@ -844,6 +911,7 @@ void loop() {
       g_line[g_len] = '\0';
       for (size_t i = 0; i < g_len; ++i) g_line[i] = static_cast<char>(tolower(g_line[i]));
       if (g_len) handle(g_line);
+      Serial.println("READY");  // the UI board waits for this before sending the next command
       g_len = 0;
       while (Serial.available() && (Serial.peek() == '\n' || Serial.peek() == '\r')) Serial.read();
     } else if (g_len < kLineMax - 1) {

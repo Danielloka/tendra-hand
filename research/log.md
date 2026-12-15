@@ -11,6 +11,15 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: Spool lock-screw holes widened for M2
+
+**Goal:** the M2 lock screw that joins the hub and the tensioner did not fit its holes on the printed spool (owner).
+**Result:** in `hardware/cad/forearm/params.py` the pilot in the hub post went from **1.6 to 1.8 mm** (the same as
+`spool_ratchet_v0.py`, where the owner had already found 1.6 too small) and the clearance through the tensioner's hat
+from **2.4 to 2.6 mm** (FDM holes print ~0.1-0.2 mm undersize). Post wall 1.5 -> 1.4 mm (limit 1.0); all spool checks
+pass. Regenerated `out/parts`, `out/spool_unit` and the `print/forearm/spool_test` plate.
+**Conclusion / next:** reprint the hub and tensioner and check that the screw goes in snug but without force.
+
 ## 2026-12-14: Forearm back to MR63ZZ idlers; one M2 screw for the whole bay
 
 **Goal:** apply the BOM merges in the CAD (owner).

@@ -2,7 +2,7 @@
  "hub": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 1595.6,
+  "volume_mm3": 1591.5,
   "size_mm": [
    21.0,
    21.0,
@@ -32,7 +32,7 @@
  "tensioner_pt10": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 992.5,
+  "volume_mm3": 991.9,
   "size_mm": [
    17.4,
    17.0,
@@ -42,7 +42,7 @@
  "tensioner_pt12": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 999.8,
+  "volume_mm3": 999.2,
   "size_mm": [
    17.4,
    17.0,
@@ -52,7 +52,7 @@
  "tensioner_pt14": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 1006.2,
+  "volume_mm3": 1005.6,
   "size_mm": [
    17.4,
    17.0,
@@ -66,7 +66,7 @@
   "spool": {
    "groove_wall_hub_mm": 2.5,
    "groove_wall_tensioner_mm": 2.3,
-   "post_wall_mm": 1.5,
+   "post_wall_mm": 1.4,
    "hat_wall_mm": 1.48,
    "anchor_bridge_mm": 0.9,
    "anchor_wall_to_hub_bore_mm": 0.8,

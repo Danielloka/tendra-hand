@@ -55,13 +55,14 @@ def hls3606m() -> cq.Workplane:
             body = body.cut(cyl(h["tab_hole_d"] / 2, tz0 - 1, tz1 + 1, x, y))
     body = body.union(cyl(h["boss_d"] / 2, -0.1, h["boss_h"]))
     body = body.union(cyl(h["spline_d"] / 2, h["boss_h"] - 0.1, h["boss_h"] + h["spline_h"]))
-    return body
+    return body.union(grommet())
 
 
-def hls_keepout() -> cq.Workplane:
-    """Cable exit at the long end (not dimensioned in the drawing): keep this free."""
-    x0, x1, y0, y1, z0, z1 = P.HLS["cable_exit"]
-    return box(x1, x1 + 5.0, y0, y1, -P.HLS["H"] + z0, -P.HLS["H"] + z1)
+def grommet() -> cq.Workplane:
+    """The cable grommet on the shaft end, near the case bottom (owner, measured 2026-12-15)."""
+    c = P.CABLE
+    z0 = -P.HLS["H"] + c["grommet_z0"]
+    return box(P.HLS_X0 - c["grommet_out"], P.HLS_X0 + 0.01, -c["grommet_w"] / 2, c["grommet_w"] / 2, z0, z0 + c["grommet_h"])
 
 
 def horn() -> cq.Workplane:

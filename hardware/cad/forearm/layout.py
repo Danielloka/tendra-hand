@@ -364,7 +364,7 @@ def fan_profile(h: np.ndarray) -> np.ndarray:
     return np.interp(np.asarray(h) * FAN_H, ref[:, 1], ref[:, 0]) / DMAX_REF
 
 
-DMAX_REF = 41.8  # largest lateral move (lane -> cell or wrist exit) of the ASSIGNMENT (41.73 since the rows moved out 0.5 for the idlers, 2026-12-14; 38.6 with the 6 x 6 comb); the profile's reference
+DMAX_REF = 44.8  # 2026-12-15: 44.78 with the columns 4 mm further apart (cable slab). Largest lateral move (lane -> cell or wrist exit) of the ASSIGNMENT (41.73 since the rows moved out 0.5 for the idlers, 2026-12-14; 38.6 with the 6 x 6 comb); the profile's reference
 
 
 def fan_routes(sl, z0: float, assign: dict = ASSIGNMENT, n: int = 41) -> dict:

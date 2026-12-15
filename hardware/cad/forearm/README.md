@@ -27,7 +27,7 @@ display meshes of bought parts, strands and sheaths are rebuilt and git-ignored)
 | Servos | 16 × HLS3606M | owner, 2026-12-07; stall 0.588 N·m, rated 0.147 N·m. The wrist's 2 (17/18) left the bay on 2026-12-13 (lead-screw wrist) |
 | Spool radius | **5 mm** (strand centre; 6.5 until 2026-12-10) | owner: the newest spool design, more pull; same ratio as V1's 5 mm spool in the router/sim. Strand force **118 N at stall, 29 N rated** |
 | Torque cap | **~75 % of stall** with 0.4 mm line | keeps the knotted line at safety factor 2 (`uv run python -m tendra.tendon`) |
-| Bay section | 77.9 × 78.2 mm (owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings; +1.0 on 2026-12-14: sheath rows 0.5 further out so the idler dowels clear the ratchet cups) | one case length + two spools wide; two columns deep |
+| Bay section | **77.9 × 86.2 mm** (+8 on 2026-12-15: the two columns 4 mm further apart each, for the servo cables; before: 77.9 × 78.2; owner accepted 74.7 × 77.2, 2026-12-07; +0.8 for the hat, +2.4 for the tip bearings; +1.0 on 2026-12-14: sheath rows 0.5 further out so the idler dowels clear the ratchet cups) | one case length + two spools wide; two columns deep |
 | Bay height | 121 mm (incl. both plates; 117 with the 2 mm rods, 130 while the wrist servos were in it) | 4 levels per side, left and right interleaved every 12.5 mm |
 | Forearm length | wrist centre → bottom plate **251 mm** (280 → 260 → 247 on 2026-12-13: wrist 20 mm shorter, then the wrist servos out of the bay; +4 on 2026-12-14 for the idlers) | human ~260; fan 62 + transition + bay 121 + forearm top (to z −68) |
 | Sheath fan | 62 mm tall (was 80): R 20 arc low, straight, R ≈ 40 arc high; ≤ 51.5° tilt; 32 sheaths | same total wrap (friction) as the old 80 mm S; the gentle top stays inside the wrist's funnel |
@@ -149,12 +149,31 @@ the 32 idlers and their dowels (from outside, a drop of retaining compound if a 
 plate (and the fan); the transition (its screws from inside, through the front window), the transition cover and
 the side covers.
 
+## Servo cables (2026-12-15)
+
+Measured by the owner: the cable leaves a **rubber grommet on the shaft end** of the case (the short end, which points
+to the middle of the bay), 6 wide, 4 tall, sticking out 4, its lower edge 5 mm above the case bottom (now part of the
+servo model, `parts.grommet()`). Then a flat 3-wire cable **5 × 2 mm, 150 mm long**, and a plug into an
+**SCS-Y4-2012** bus splitter (3 ports: in, servo, out; ~25 × 25 × 10). Two lines of 8 servos = 14 splitters.
+
+- The two columns sit **4 mm further apart each** (`SHAFT_Y` 11.5 → 15.5): between them is a **cable slab**,
+  |y| < 5 (the spools' cups start at |y| 5.0). The sheath fan above keeps its height and angle (largest move
+  41.7 → 44.8 mm, smallest gap still 1.50, bends ≥ R 18.8).
+- The **spine** is now a core (|x| ≤ 4.25) the whole height plus one pad under each inner tab; beside the core,
+  between the pads, the grommets have room.
+- Each cable turns from its grommet into one of **two layers** (|y| 1.4 / 3.7 centres: levels 0 and 2 inner, 1 and
+  3 outer), runs out and down, and leaves through a **slot in the bottom plate** on each side, outside the fan
+  (|x| 20.5–33.5, |y| ≤ 4.9). `forearm.cable_routes()` / `cables()`; `check_bay.py` checks them.
+- Cable left **below the bottom plate**: 39 mm for the top servos (AR3, BR3) up to 117 mm (AL0, BL0)
+  (`summary.json` → `cables`). So the splitters go in a box right under the bottom plate (next step).
+- Power (see `research/log.md` 2026-12-15): the URT-2 carries only signal + GND (V pin of its plug removed); 5 V goes
+  into the **middle** splitter of each line, each line with its own 5 A fuse.
+
 ## Open points (verify / next)
 
 - Measure servo temperatures in a long grip with the covers on (HLS temperature readback): passive enough, or fan?
 - From the drawing, not measured: HLS horn seat height, tab hole spacing across the width (±3.25), boss Ø8, cable
   exit; the stock horn screw's head height (pocket 1.6). Measure a servo before printing the spine and frames.
-- Servo cables (one bus, daisy-chained): route along the outer beams (the cases' cable exit points outward).
 - `transition_cover` fixing, ribs/lightening on the frames, the industrial-design skin (the owner accepted the
   75 × 77 section on 2026-12-07; a flatter 95 × 55 layout with spools on the top/bottom faces was not pursued).
 - The elbow end (the bottom plate) is where the arm (OpenArm) attaches later.

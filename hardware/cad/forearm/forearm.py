@@ -53,7 +53,17 @@ SLOT_Y_END = P.ROW_MAX + P.TUBE_OD / 2 + 0.3  # slots end here (outer rows + she
 FRONT_T = 3.0
 FRONT_Y = (SLOT_Y_END, SLOT_Y_END + FRONT_T)
 LADDER_Y0 = P.ROW0 - 2 * P.WRAP_R - 1.0  # inner end of the ladders
-SPINE_HALF_Y = P.SHAFT_Y + P.HLS_X0 - CLR  # the cases' inner ends at +-5.79
+SPINE_HALF_Y = P.SHAFT_Y + P.HLS_X0 - CLR  # the cases' inner ends at +-9.79
+# Servo cables (owner 2026-12-15; P.CABLE). Each grommet sits on a case's inner end at |x| GROM_X, the side away
+# from the servo's spool. The cable turns from the grommet tip into a "cable slab" between the two columns (|y| <
+# the spools' inner edge), runs out and down in one of two layers and leaves through a slot in the bottom plate,
+# outside the fan, to the bus splitters under it.
+GROM_X = (P.CASE_HALF - P.CABLE["grommet_z0"] - P.CABLE["grommet_h"], P.CASE_HALF - P.CABLE["grommet_z0"])  # 4.75..8.75
+GROM_TIP_Y = P.SHAFT_Y + P.HLS_X0 - P.CABLE["grommet_out"]  # 5.79
+SPINE_CORE = GROM_X[0] - CLR  # the spine's core |x| (pads reach out to the tab faces only where a tab is)
+CABLE_LAYERS = (1.4, 3.7)  # |y| of the two cable layers' centres (2 mm thick; the spools' cups start at |y| 5.0)
+CABLE_DOWN_X = (23.5, 30.5)  # |x| where the cables go down through the bottom plate: levels 0-1, levels 2-3
+CABLE_SLOT = (20.5, 33.5, 4.9)  # bottom plate slot per side: |x| from, to; |y| <= (the fan frame ends at |x| 20)
 TAB_FACE = P.CASE_HALF + P.HLS_TAB_Z[0]  # 6.75: |x| of the tab face (toward the middle) on the beams
 BEAM_Y = (P.SHAFT_Y + P.HLS_X1 + CLR, SLOT_Y_END)  # outer tab beam (y range, + side)
 PILOT_M2 = 1.6  # M2 self-tapping pilot
@@ -221,7 +231,18 @@ def _tab_holes(
 
 
 def spine() -> cq.Workplane:
-    b = PT.box(-TAB_FACE, TAB_FACE, -SPINE_HALF_Y, SPINE_HALF_Y, Z_BOT, Z_TOP)
+    """The middle beam: a core (|x| <= SPINE_CORE) the whole height, and a pad out to the tab face under each
+    servo's inner tab. Between the pads, beside the core, the cable grommets and the cables have room (2026-12-15;
+    the spine was one 13.5 wide block before)."""
+    b = PT.box(-SPINE_CORE, SPINE_CORE, -SPINE_HALF_Y, SPINE_HALF_Y, Z_BOT, Z_TOP)
+    hw = P.HLS_HALF_W
+    for s in SL:
+        sx = -1 if s["side"] == "L" else 1
+        sy, z = s["sign"], s["origin"][2]
+        y0, y1 = P.SHAFT_Y + P.HLS_TAB_X[0] - 0.3, SPINE_HALF_Y
+        xa, xb = sorted((sx * SPINE_CORE * 0.99, sx * TAB_FACE))
+        ya, yb = sorted((sy * y0, sy * y1))
+        b = b.union(PT.box(xa, xb, ya, yb, max(z - hw, Z_BOT), min(z + hw, Z_TOP)))
     for y, z, sx in _tab_holes(None, None, 0):
         x0 = sx * TAB_FACE
         b = b.cut(xcyl(PILOT_M2 / 2, min(x0, x0 - sx * 7), max(x0, x0 - sx * 7), y, z))
@@ -339,7 +360,48 @@ def plate_bottom() -> cq.Workplane:
             p = p.cut(PT.cyl(FAN["pilot"] / 2, z0 - 1, z1 + 1, x, y))
     cx, cy = FAN_CABLE
     p = p.cut(PT.box(cx - 2.0, cx + 2.0, cy - 1.5, cy + 1.5, z0 - 1, z1 + 1).edges("|Z").fillet(1.0))
+    x0, x1, hy_s = CABLE_SLOT  # the servo cables, down to the splitters (2026-12-15)
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * x0, sx * x1))
+        p = p.cut(PT.box(xa, xb, -hy_s, hy_s, z0 - 1, z1 + 1).edges("|Z").fillet(0.5))
     return p
+
+
+def cable_routes() -> list[dict]:
+    """One route per servo cable (bay frame): the grommet tip, a turn into its layer, then a strip in the plane
+    y = layer: out to the side, down to the bottom plate slot and 10 mm through it. Levels 0/2 in the inner layer,
+    1/3 in the outer; levels 0-1 go down at CABLE_DOWN_X[0], 2-3 at [1], so no two strips in a layer cross."""
+    w, t = P.CABLE["flat"]
+    z_under = Z_BOT - BOT_PLATE_T
+    out = []
+    for s in SL:
+        g = 1 if s["side"] == "L" else -1  # grommet side in x: away from the spool
+        sy, z, k = s["sign"], s["origin"][2], s["level"]
+        ly = CABLE_LAYERS[k % 2]
+        xd = CABLE_DOWN_X[k // 2]
+        x0 = GROM_X[0] + w / 2
+        pts = [(x0, z), (x0 + 4.0, z), (xd, Z_BOT + 8.0), (xd, z_under - 10.0)]
+        pts = [(g * x, zz) for x, zz in pts]
+        length = (GROM_TIP_Y - ly) + sum(math.dist(pts[i], pts[i + 1]) for i in range(2)) + (Z_BOT + 8.0 - z_under)
+        out.append({"name": s["name"], "g": g, "sy": sy, "z": z, "layer": ly, "pts": pts,
+                    "len_to_plate_underside": length, "spare_below_plate": P.CABLE["len"] - length})  # fmt: skip
+    return out
+
+
+def cables() -> cq.Shape:
+    """The 16 flat cables as solids (2 mm thick strips in their layer + the turn from the grommet tip)."""
+    w, t = P.CABLE["flat"]
+    sol = []
+    for r in cable_routes():
+        ly, sy, g = r["layer"], r["sy"], r["g"]
+        wire = cq.Wire.makePolygon([cq.Vector(x, 0, zz) for x, zz in r["pts"]])
+        strip = cq.Workplane("XZ").add(wire).toPending().offset2D(w / 2, "arc").extrude(-t)  # XZ normal is -y
+        strip = strip.translate((0, sy * ly - t / 2, 0))
+        ya, yb = sorted((sy * (ly - t / 2), sy * GROM_TIP_Y))
+        xa, xb = sorted((g * GROM_X[0], g * GROM_X[1]))
+        turn = PT.box(xa, xb, ya, yb, r["z"] - P.CABLE["grommet_w"] / 2 + 0.5, r["z"] + P.CABLE["grommet_w"] / 2 - 0.5)
+        sol.append(strip.union(turn).val())
+    return cq.Compound.makeCompound(sol)
 
 
 def fan() -> cq.Shape:
@@ -704,6 +766,7 @@ def build() -> dict:
         "cover_R": side_cover(+1),
     }
     g["fan_sheaths"] = fan_sheaths()
+    g["cables"] = cables()
     return g, printed
 
 
@@ -745,6 +808,7 @@ if __name__ == "__main__":
         },
         "section_mm": [round(2 * (X_SIDE + 2.0), 1), round(2 * FRONT_Y[1], 1)],
         "layout": {k: round(v, 2) for k, v in LY.check(SL).items()},
+        "cables": {r["name"]: round(r["spare_below_plate"], 1) for r in cable_routes()},
         "ventilation": ventilation(printed),
         "assignment": LY.ASSIGNMENT,
         "params": P.summary(),

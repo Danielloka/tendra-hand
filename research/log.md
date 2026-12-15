@@ -11,6 +11,29 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: Servo cables in the forearm; columns 4 mm apart
+
+**Goal:** make room for the HLS3606M cables (owner measured a servo) and plan the bus wiring.
+**Setup:** grommet on the shaft end, 6 wide × 4 tall, sticks out 4, lower edge 5 above the case bottom; flat cable
+5 × 2, 150 mm, then a plug into an SCS-Y4-2012 splitter (3 ports, ~25 × 25 × 10). The model had assumed the exit at
+the long end.
+**Result:**
+- With the grommet in the servo model, **all 16 collided with the spine** (~42 mm³ each): the shaft ends point to
+  the middle, 0.5 mm from the spine. Beside the spine there were only ~53 mm² per side for 8 cables (~80 mm²).
+- Fix (owner chose stock splitters over a spine PCB): the two columns **4 mm further apart each** (`SHAFT_Y`
+  11.5 → 15.5, bay 77.9 × 78.2 → **77.9 × 86.2**), a cable slab between them, the spine = core + tab pads, the cables
+  in two layers to slots in the bottom plate beside the fan. Sheath fan: largest move 41.7 → 44.8 mm with the same
+  62 mm height and 51.5° tilt (same friction); smallest gap 1.50, bends ≥ R 18.8. Tests pass (451).
+- Cable left below the bottom plate: **39 mm** (top servos) to 117 mm. The splitters go in a box right under it.
+- `check_bay`: cables clear everything (bottom plate slot corners reduced to r 0.5). Sheath fan: light sheath-on-sheath
+  contact grows from 27 to **33 pairs** (100 → 119 mm³ of mesh overlap; it was known and accepted). Re-searching the
+  assignment gave a bigger plan gap (1.62) but twice the 3D contact and a 46.5 mm move, so the old assignment stays.
+- **Power:** all servos on one 3-wire bus draw up to ~17 A at stall (1.1 A each; ~13 A at the 75 % cap). The URT-2,
+  its plug and the splitters' 3-pin plugs take ~3 A. So: URT-2 carries **signal + GND only** (V pin out of its
+  plug), and 5 V goes into the **middle splitter** of each 8-servo line (≤ ~4 servos per link: ~3.3 A at the cap),
+  each line fused at **5 A**. Bench supply 5 V / 3 A only for a few servos; the hand needs 5–6 V ≥ 15 A.
+**Conclusion / next:** the bottom box: 14 splitters, URT-2, ESP32, 2 fuses, power input, air in for the fan.
+
 ## 2026-12-15: Spool lock-screw holes widened for M2
 
 **Goal:** the M2 lock screw that joins the hub and the tensioner did not fit its holes on the printed spool (owner).

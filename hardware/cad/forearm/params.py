@@ -69,15 +69,20 @@ HLS = {
     "spline_d": 4.95,  # 25T / OD 4.95 (drawing)
     "spline_h": 3.4,  # (drawing 3.4)
     "screw": "M2.3 x 5",  # stock horn screw (spec 6-13)
-    "cable_exit": (
-        17.29 - 4.0,
-        17.29,
-        -6.0,
-        6.0,
-        0.0,
-        4.0,
-    ),  # keep-out at the long end, bottom (verify)
     "mass_g": 20.6,
+}
+# Servo cable (owner, measured 2026-12-15): it leaves a rubber grommet on the SHAFT end of the case (the short end,
+# which points to the middle of the bay), near the case bottom. Grommet 6 wide (across the case), 4 tall (along the
+# shaft), sticks out 4; its lower edge 5 above the case bottom. Then a flat 3-wire cable 5 x 2, 150 long, and a plug
+# into an SCS-Y4-2012 bus splitter (3 ports: in, servo, out; ~25 x 25 x 10).
+CABLE = {
+    "grommet_w": 6.0,
+    "grommet_h": 4.0,
+    "grommet_out": 4.0,
+    "grommet_z0": 5.0,  # case bottom -> grommet lower edge
+    "flat": (5.0, 2.0),
+    "len": 150.0,  # grommet -> plug
+    "splitter": "SCS-Y4-2012 (3 ports, ~25 x 25 x 10)",
 }
 HLS_HALF_W = HLS["W"] / 2
 HLS_X0 = -HLS["shaft_to_short_end"]  # case x range in the servo frame
@@ -209,7 +214,8 @@ EXT_GROOVE_Z = sum(Z["ext_groove"]) / 2  # 14.3 (tensioner: extensor strand)
 CASE_HALF = HLS["H"] / 2  # cases centred on x = 0: case bottom at +-13.75, case top at -+13.75
 PITCH_SAME_SIDE = 25.0  # spool pitch on one side (spool dia 21 + 4); servos alternate every 12.5
 LEVELS = 4  # servos per side per column
-SHAFT_Y = 11.5  # |y| of the shafts: the two columns' spools 2 mm apart, the cases 0.5 clear of the spine
+SHAFT_Y = 15.5  # |y| of the shafts. 11.5 until 2026-12-15 (spools 2 mm apart); owner 2026-12-15: columns 4 mm
+# further apart each, for a cable slab between them (the servo cables leave the cases' inner ends, see CABLE)
 COLUMNS = {"A": +1, "B": -1}  # column -> its side in y (= its channel direction)
 # Turning idlers (owner 2026-12-14: MR63ZZ ball bearings again, the same bearing as the thumb's cmc_rot idlers; from
 # 2026-12-10 to 12-14 they were fixed 2 mm aluminium rods the strand slid over, ~1.27x friction). One idler per strand

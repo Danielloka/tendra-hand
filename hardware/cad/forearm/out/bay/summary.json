@@ -3,7 +3,7 @@
   "spine": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 15.8
+   "vol_cm3": 19.6
   },
   "frame_A": {
    "valid": true,
@@ -18,12 +18,12 @@
   "plate_bottom": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 21.5
+   "vol_cm3": 23.0
   },
   "transition": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 50.1
+   "vol_cm3": 53.1
   },
   "transition_cover": {
    "valid": true,
@@ -33,12 +33,12 @@
   "cover_L": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 18.9
+   "vol_cm3": 20.7
   },
   "cover_R": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 19.1
+   "vol_cm3": 20.9
   }
  },
  "bay_frame": {
@@ -54,20 +54,38 @@
  },
  "section_mm": [
   77.9,
-  78.2
+  86.2
  ],
  "layout": {
   "z_free": 102.8,
   "fan_gap": 1.5,
-  "max_lateral": 41.73,
-  "fan_bend_r_min": 18.63
+  "max_lateral": 44.78,
+  "fan_bend_r_min": 18.67
+ },
+ "cables": {
+  "AL0": 116.9,
+  "AR0": 109.5,
+  "AL1": 100.9,
+  "AR1": 89.1,
+  "AL2": 72.8,
+  "AR2": 60.9,
+  "AL3": 51.1,
+  "AR3": 38.9,
+  "BL0": 116.9,
+  "BR0": 109.5,
+  "BL1": 100.9,
+  "BR1": 89.1,
+  "BL2": 72.8,
+  "BR2": 60.9,
+  "BL3": 51.1,
+  "BR3": 38.9
  },
  "ventilation": {
   "inlet_grille_mm2": 623,
   "exhaust_side_covers_mm2": 1172,
   "exhaust_front_walls_mm2": 806,
   "lane_plate_mm2": 446,
-  "exhaust_transition_mm2": 734,
+  "exhaust_transition_mm2": 854,
   "chimney_height_mm": 171.3,
   "fan": "40 x 40 x 10 mm, M3 x 16 socket head (M3 kit; was M3 x 14 self-tapping) through the fan into the bottom plate"
  },
@@ -139,16 +157,16 @@
  },
  "params": {
   "bay_half_x": 36.95,
-  "bay_half_y": 36.8,
+  "bay_half_y": 40.8,
   "columns_x": [
    21.35,
    28.05
   ],
   "rows_y": [
-   34.8,
-   32.2,
-   29.6,
-   27.0
+   38.8,
+   36.2,
+   33.6,
+   31.0
   ],
   "strand_stall_N": 117.7,
   "strand_rated_N": 29.4,

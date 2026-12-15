@@ -90,7 +90,11 @@ highest shelves meet the lane plate and hold 2 mm). On top, every tube is guided
 plus a 3 mm pad over each group of 4 holes (snug Ø2.1, each hole along its own tube's path). Every strand has its own lane: an x column (one slot per groove)
 and a y row (lower levels further out, so lower sheaths pass outside the upper idlers). The dowel holes go through
 all three walls of a ladder, so every dowel is pushed in from outside (side cover off) through its idler with a
-3 mm pin punch (hold the idler in its slot with tweezers).
+3 mm pin punch (hold the idler in its slot with tweezers). Every dowel hole in the inner and outer walls is a closed
+ring (2026-12-15: those walls keep r 9.5 from the spool axis, `SPOOL_CUT_R_SIDE`, since they only face the r 8.5
+flanges; before, the cup's r 11.5 cut opened the 4 top-level holes by 0.54 mm). Only the middle wall, where the
+ratchet cup (r 10.5) turns, keeps an 11.5 cut, so the 4 top idlers' middle holes stay a C (2.3 mm open, still holds
+the 3 mm dowel).
 
 *Idler vs. rod (trade-off, owner 2026-12-14):* from 2026-12-10 to 12-14 the strands slid over fixed 2 mm aluminium
 rods: simpler and 4 mm shorter, but ~27 % of the pull was lost to friction (μ ≈ 0.15), with hysteresis and wear.

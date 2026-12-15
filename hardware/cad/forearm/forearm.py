@@ -49,7 +49,11 @@ WALL_MID = (P.COL_FLEX + SLOT_W / 2, P.COL_EXT - SLOT_W / 2)
 WALL_OUT = (P.COL_EXT + SLOT_W / 2, P.COL_EXT + SLOT_W / 2 + 2.2)
 DOWEL_HOLE_D = P.IDLER["d"] - 0.05  # press fit (ream to 3.0 if the dowel won't go in); through every wall of the
 # ladder, so each dowel is pushed in from the outside (side cover off) through its idler
-SPOOL_CUT_R = P.CUP_R + 1.0  # ladders keep this far from every spool axis
+SPOOL_CUT_R = P.CUP_R + 1.0  # ladders keep this far from every spool axis (the ratchet cup turns in the middle wall)
+# The inner and outer walls only face the hub plate and the tensioner flange (r FLANGE_R), so they keep closer:
+# this closes the top idlers' dowel holes there (owner 2026-12-15: with SPOOL_CUT_R everywhere, 4 of them were
+# open by 0.54 mm on the spool side; now 1.46 mm of wall is left; the middle wall's hole stays a C that holds it)
+SPOOL_CUT_R_SIDE = P.FLANGE_R + 1.0
 SLOT_Y_END = P.ROW_MAX + P.TUBE_OD / 2 + 0.3  # slots end here (outer rows + sheath)
 FRONT_T = 3.0
 FRONT_Y = (SLOT_Y_END, SLOT_Y_END + FRONT_T)
@@ -266,7 +270,7 @@ def _ladder(sx: int, sy: int) -> cq.Workplane:
         b = PT.box(w[0], w[1], y0, y1, Z_BOT, Z_TOP)
         walls = b if walls is None else walls.union(b)
     shelves = None
-    holes = []
+    holes, dowel_holes = [], []
     for s in SL:
         if (1 if s["side"] == "R" else -1) != sx or s["sign"] != sy:
             continue
@@ -287,7 +291,7 @@ def _ladder(sx: int, sy: int) -> cq.Workplane:
             holes.append(PT.cyl(P.SHEATH_BORE / 2 + 0.05, z0 + 1.5, z1 + 0.1, cx, row))
             holes.append(PT.cyl(1.1 / 2, z0 - 0.1, z0 + 1.6, cx, row))
             c = ln["idler"]
-            holes.append(xcyl(DOWEL_HOLE_D / 2, WALL_IN[0] - 1, WALL_OUT[1] + 1, abs(c[1]), c[2]))
+            dowel_holes.append(xcyl(DOWEL_HOLE_D / 2, WALL_IN[0] - 1, WALL_OUT[1] + 1, abs(c[1]), c[2]))
     lad = walls.union(shelves)
     for h in holes:
         lad = lad.cut(h)
@@ -295,9 +299,13 @@ def _ladder(sx: int, sy: int) -> cq.Workplane:
     for s in SL:
         if (1 if s["side"] == "R" else -1) != sx or s["sign"] != sy:
             continue
-        lad = lad.cut(
-            xcyl(SPOOL_CUT_R, P.CASE_HALF, X_SIDE + 5, abs(s["origin"][1]), s["origin"][2])
-        )
+        oy, oz = abs(s["origin"][1]), s["origin"][2]
+        lad = lad.cut(xcyl(SPOOL_CUT_R, P.CASE_HALF, X_SIDE + 5, oy, oz))
+        for w in (WALL_IN, WALL_OUT):  # give the side walls back down to SPOOL_CUT_R_SIDE (holes are re-cut below)
+            ring = xcyl(SPOOL_CUT_R, w[0], w[1], oy, oz).cut(xcyl(SPOOL_CUT_R_SIDE, w[0] - 1, w[1] + 1, oy, oz))
+            lad = lad.union(ring.intersect(walls))
+    for h in dowel_holes:
+        lad = lad.cut(h)
     return lad
 
 

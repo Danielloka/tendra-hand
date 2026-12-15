@@ -4,6 +4,12 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 
 **Entry template**
 ```
+
+## 2026-12-15: Forearm: top idler dowel holes closed
+**Goal:** the owner marked the top idlers' dowel holes in Fusion: they were open on one side; make them closed for strength.
+**Setup:** `forearm.py` `_ladder`. Each ladder is cut by a cylinder r 11.5 (`SPOOL_CUT_R` = cup r 10.5 + 1) around every spool axis. At the top level the idler dowel sits 12.43 mm from the spool axis, so its 2.95 hole broke into that cut by 0.54 mm (4 idlers: AL3 ext, AR3 flex, BL3 flex, BR3 ext), in all three walls.
+**Result:** measured the spool's radius at each wall: inner wall r 8.5 (hub plate), middle r 10.5 (ratchet cup), outer r 8.5 (tensioner flange). The inner and outer walls now keep only `SPOOL_CUT_R_SIDE` = 9.5 (1 mm clear), so their holes are full rings with 1.46 mm of wall on the spool side. The middle wall can't close (the cup leaves 0.16 mm), so it stays a C, 2.3 mm open, still holding the 3 mm dowel. Probe: 92 of 96 wall holes are full rings. `check_bay frame_A frame_B` UNEXPECTED {} (only the dowel press fits), slide-on and tab-screw bench check clean, Fusion frames vs spools/idlers in the test bay: only the dowels. Frames 53.8 → 54.8 cm³. Both bays updated in Fusion (not saved).
+**Conclusion / next:** reprint `frame_A` and `frame_B`.
 ## YYYY-MM-DD: Short title
 **Goal:** what I wanted to find out / do
 **Setup:** hardware, software versions, settings

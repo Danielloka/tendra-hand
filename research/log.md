@@ -19,7 +19,7 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 from **2.4 to 2.6 mm** (FDM holes print ~0.1-0.2 mm undersize). Post wall 1.5 -> 1.4 mm (limit 1.0); all spool checks
 pass. Regenerated `out/parts`, `out/spool_unit` and the `print/forearm/spool_test` plate.
 **Conclusion / next:** reprint the hub and tensioner and check that the screw goes in snug but without force.
-**Fusion "Forearm" updated** (not saved): the body of all 17 hub and 17 tensioner components swapped for the new
+**Fusion "Forearm" updated and saved**: the body of all 17 hub and 17 tensioner components swapped for the new
 STEPs (holes measured in Fusion: 1.8 / 2.6 mm).
 
 ## 2026-12-14: Forearm back to MR63ZZ idlers; one M2 screw for the whole bay

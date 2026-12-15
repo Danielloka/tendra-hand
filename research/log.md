@@ -11,6 +11,15 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: Guide channel for the tab beams
+
+**Goal:** owner: "a shaft for the beam so it fits easily".
+**Result:** two rails on each front wall's inner face, one each side of the beam (2 wide, 2.4 deep, 0.2 clearance per
+side, 0.8 chamfer lead-in), from the bottom to just under the front exhaust slots (z 61.3). The beam drops into the
+channel as the frame slides on, so its 3 screw holes line up with the front wall's. The rails start 0.4 past the
+servo tab tips. Checks: the frame still slides on without touching anything, all 64 tab screws reachable,
+`check_bay` frames clean, Fusion frames vs beams 0 overlaps (both bays). Fusion not saved yet.
+
 ## 2026-12-15: Tab beams separate; the servo block is built on the table
 
 **Goal:** owner: how do I screw the servos to the frame? The gap is small and deep.

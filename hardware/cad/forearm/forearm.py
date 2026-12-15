@@ -306,6 +306,14 @@ def _ladder(sx: int, sy: int) -> cq.Workplane:
 # 16 servos, every tab screw in the open), slide each frame on from the front, and screw the beam to the front wall
 # from outside (BEAM_SCREW_Z, at x = 0, between the tab holes and > 10 mm from the plate screws in the beam's ends).
 BEAM_SCREW_Z = (6.25, 43.75, 81.25)
+# Guide channel for the beam (owner 2026-12-15, "a shaft so it fits easily"): two rails on the front wall's inner
+# face, one each side of the beam, so the beam drops into the channel when the frame slides on and the screw holes
+# line up by themselves. They start past the servo tab tips (y 37.29) and end below the front exhaust slots.
+GUIDE_CLR = 0.2  # beam side -> rail, per side
+GUIDE_W = 2.0  # rail width (x)
+GUIDE_Y0 = 37.7  # rail free edge (y), 0.4 past the tab tips
+GUIDE_Z1 = 61.3  # rail top (the exhaust slots start at VENT_Z[0] 62.8)
+GUIDE_LEAD = 0.8  # chamfer on the free edges: lead-in
 
 
 def tab_beam(sy: int) -> cq.Workplane:
@@ -329,6 +337,10 @@ def channel_frame(sy: int) -> cq.Workplane:
     shelves sit at the other spool side, see layout.slots)."""
     front = PT.box(-X_SIDE, X_SIDE, FRONT_Y[0], FRONT_Y[1], Z_BOT, Z_TOP)
     f = front.union(_ladder(+1, sy)).union(_ladder(-1, sy).mirror("YZ"))
+    for sx in (-1, 1):  # the beam's guide channel
+        xa, xb = sorted((sx * (TAB_FACE + GUIDE_CLR), sx * (TAB_FACE + GUIDE_CLR + GUIDE_W)))
+        rail = PT.box(xa, xb, GUIDE_Y0, FRONT_Y[0] + 0.01, Z_BOT, GUIDE_Z1)
+        f = f.union(rail.edges("|Z and <Y").chamfer(GUIDE_LEAD))
     for z in BEAM_SCREW_Z:  # the beam's screws, from outside
         f = f.cut(ycyl(CLEAR_M2 / 2, FRONT_Y[0] - 1, FRONT_Y[1] + 1, 0.0, z))
     for x, y in _plate_screws():

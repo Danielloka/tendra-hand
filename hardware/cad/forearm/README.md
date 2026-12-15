@@ -169,6 +169,34 @@ servo model, `parts.grommet()`). Then a flat 3-wire cable **5 × 2 mm, 150 mm lo
 - Power (see `research/log.md` 2026-12-15): the URT-2 carries only signal + GND (V pin of its plug removed); 5 V goes
   into the **middle** splitter of each line, each line with its own 5 A fuse.
 
+## Control box under the forearm (2026-12-15, `ebox.py`)
+
+A box that hangs under the bottom plate (same 77.9 × 86.2 outline, **73.5 mm deep**; forearm with the box ~325 mm
+from the wrist centre). It holds the servo bus: **14 SCS-Y4-2012 splitters** (2 lines of 8 servos, 7 per line), the
+**URT-2** and the **ESP32-S3**. Without it the bay works as before.
+
+```
+uv run --no-project --python 3.12 --with cadquery --with numpy python hardware/cad/forearm/ebox.py   # box + trays, overlap check
+```
+
+| Level (from the plate down) | What |
+|---|---|
+| cable deck, 7 mm | the servo cables come down the plate's two slots, turn and run to their splitters |
+| level 1 | 6 splitters (2 columns × 3 rows; servo socket toward −y) |
+| level 2 | 6 splitters |
+| level 3 | 2 splitters + the URT-2 (4 M3 bosses) |
+| floor | the ESP32 on a bed (slots for its pin rows, USB-C through the −x wall) and the **40 mm fan**, moved here from the plate: it blows in through a grille in the floor, up through the trays and the plate's grille into the bay; 4 × M3 × 16 from below, nuts on top. 5 V cable in through a Ø7 hole in the +x wall; the two 5 A inline fuses lie beside the fan |
+
+- Prints: `box` (upside down, floor on the bed), `tray_1`, `tray_2`, `tray_3` (`out/ebox/`). The trays are open
+  frames: each splitter sits on 4 corner pads (solder joints underneath; a dab of hot glue holds it), with a slot
+  behind its servo plug and channels along both x walls for the cables. Each tray stands on the one below on 4
+  corner legs; the plate's 4 corner lugs press the top one down.
+- Fastening: 4 × M2 × 8 self-tapping through the x walls into the plate's lugs.
+- Wiring: URT-2 → first splitter of each line (S + G only, V pin out of the plug); 5 V → C+/C− of each line's
+  middle splitter through its fuse.
+- (verify) Splitter 17 × 20 × 8 from a photo, URT-2 55.8 × 36.6 × 11.5 and hole pattern 48.8 × 28.8 from seller
+  pages, the ESP32's pin rows at ±11 mm. The owner measured the ESP32 (65 × 28 × 14) and a plug (~10 × 10 × 5).
+
 ## Open points (verify / next)
 
 - Measure servo temperatures in a long grip with the covers on (HLS temperature readback): passive enough, or fan?

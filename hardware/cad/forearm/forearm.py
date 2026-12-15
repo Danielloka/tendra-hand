@@ -364,7 +364,9 @@ def plate_bottom() -> cq.Workplane:
     for sx in (-1, 1):
         xa, xb = sorted((sx * x0, sx * x1))
         p = p.cut(PT.box(xa, xb, -hy_s, hy_s, z0 - 1, z1 + 1).edges("|Z").fillet(0.5))
-    return p
+    import ebox  # the control box hangs on 4 corner lugs (2026-12-15)
+
+    return p.union(ebox.plate_lugs())
 
 
 def cable_routes() -> list[dict]:

@@ -1,0 +1,28 @@
+{
+ "printed": {
+  "box": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 68.3
+  },
+  "tray_1": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 6.6
+  },
+  "tray_2": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 6.9
+  },
+  "tray_3": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 7.5
+  }
+ },
+ "depth_mm": 73.5,
+ "forearm_length_with_box_mm": 324.8,
+ "splitters": 14,
+ "overlaps_mm3": {}
+}

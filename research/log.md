@@ -11,6 +11,22 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: Control box under the forearm (splitters, URT-2, ESP32)
+
+**Goal:** a clean place for the servo bus and the controllers, as an add-on under the forearm (owner; option A:
+stock SCS-Y4-2012 splitters).
+**Setup:** splitter from the owner's photo: a ~17 × 20 mm board, 3 sockets in its plane (in/out facing ±x, servo
+facing −y) and C+/C− pads for power; with plugs ~26 × 24 × 10. ESP32 65 × 28 × 14 (owner), URT-2 55.8 × 36.6 × 11.5
+with M3 holes 48.8 × 28.8 (seller pages).
+**Result:** `hardware/cad/forearm/ebox.py`: a box with the bottom plate's outline, 73.5 mm deep: a 7 mm cable deck
+(first version had the level-1 splitters 3 mm under the plate's cable slots: no room for the cables to turn), then
+open trays standing on corner legs: 6 + 6 + 2 splitters + URT-2, and the floor with the ESP32 bed and the fan
+(moved from the plate: it blows through the electronics into the bay). Hangs on 4 new corner lugs under the bottom
+plate. No overlaps between the printed parts and the bought-part blocks; bay check clean. Forearm with the box
+~325 mm from the wrist centre (251 without). BOM: 14 splitters, 14 bus cables, 5 A fuses for the hand lines.
+**Conclusion / next:** measure a splitter and print a tray to test the fit; Fusion; later maybe a custom bus board
+(about 40 mm shorter box).
+
 ## 2026-12-15: Servo cables in the forearm; columns 4 mm apart
 
 **Goal:** make room for the HLS3606M cables (owner measured a servo) and plan the bus wiring.

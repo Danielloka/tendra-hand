@@ -39,9 +39,10 @@ see [Design changes](#design-changes-these-merges-need).
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Scf20ae8a2fd84b428f8948b50ead6a301.jpg" width="70" alt="Feetech HLS3606M servo"> | [**Feetech HLS3606M** servo](https://www.feetechrc.com/720955) (Feetech, single shaft HL-3606-C001; also on [AliExpress](https://www.aliexpress.com/item/1005007103453444.html)). Sponsored by Feetech, our servo partner | 16 hand joints (IDs 1–16) + 2 wrist (17, 18) | **18** | 20 (2 spare) | ~$340 (≈$17 each) |
-| — | [Feetech 3-pin bus cable](https://www.aliexpress.com/w/wholesale-feetech-servo-bus-cable.html) (search: "Feetech 3P 5264 bus cable") | Daisy-chain extensions | 5–10 | 10 | ~$10 |
+| — | [Feetech 3-pin bus cable](https://www.aliexpress.com/w/wholesale-feetech-servo-bus-cable.html) (search: "Feetech 3P 5264 bus cable") | Links between the splitters (2 lines × 6) + URT-2 → first splitter of each line (2) | 14 | 15 | ~$15 |
+| — | **SCS-Y4-2012** bus splitter (3 ports: in, servo, out; C+/C− pads for power) | Control box under the forearm: 2 lines of 8 servos, 7 per line (`hardware/cad/forearm/ebox.py`) | 14 | 15 | ~$15 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Sac26b6bc56a94b368db67531b4bd610eT.png" width="70" alt="ESP32-S3 dev board"> | [ESP32-S3-N16R8 dev board](https://www.aliexpress.com/item/1005013033169318.html) (pick the N16R8 option) | Controller | 1 | **owned** | ($6) |
-| — | [Feetech FE-URT-1](https://www.seeedstudio.com/Feetech-FE-URT-1-p-6705.html) (Seeed; being replaced by FE-URT-2) | PC/ESP32 ↔ servo bus | 1 | **owned** | ($10) |
+| — | Feetech FE-URT-2 (FE-URT2-C001; [FE-URT-1](https://www.seeedstudio.com/Feetech-FE-URT-1-p-6705.html) before) | ESP32 ↔ servo bus, signal + GND only (control box level 3, 4 × M3 × 6) | 1 | **owned** | ($10) |
 
 Measure one servo before printing the spine and frames: horn seat height, tab hole spacing and the shaft thread
 come from the drawing, not from a real part.
@@ -114,7 +115,7 @@ The servo's horn keeps **Feetech's own screw** (comes with the servo); nothing e
 |---|---|---|---|---|---|
 | — | [**Mean Well RSP-150-5**](https://www.mouser.com/ProductDetail/MEAN-WELL/RSP-150-5?qs=hJ2CX3hEdVE7RaMUbpovPg%3D%3D) (5 V / 30 A, trim up to ~5.5 V; also at [RS Norway](https://no.rs-online.com/web/p/switching-power-supplies/7911061)) | Servo power | 1 | 1 | ~$50 |
 | — | [Emergency stop, 22 mm, latching 1NC](https://www.aliexpress.com/w/wholesale-red-mushroom-emergency-stop-push-button.html) (search: "XB2-ES542") | Cuts servo power at once | 1 | 1 | ~$2 |
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S9c550a79ec21473480ae3311ca995c12P.jpg" width="70" alt="blade fuse holder"> | [Blade fuse holders + fuses](https://www.aliexpress.com/item/1005012706853763.html) (pick **10 A**) | One per branch of 6 servos | 3 | 5 | ~$4 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S9c550a79ec21473480ae3311ca995c12P.jpg" width="70" alt="blade fuse holder"> | [Blade fuse holders + fuses](https://www.aliexpress.com/item/1005012706853763.html) (pick **5 A** for the hand lines, 10 A for the wrist) | One per branch: the 2 hand bus lines (8 servos each, fed at their middle splitter, in the control box) + the wrist servos | 3 | 5 | ~$4 |
 | — | [1000 µF 16 V capacitors](https://www.aliexpress.com/item/1005006048291139.html) (10 pcs) | One per branch | 3 | 10 | ~$2 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Saae68ed3b6a040de9635baa08ef84af6a.jpg" width="70" alt="bus bar"> | [4-stud bus bar](https://www.aliexpress.com/item/1005012609315770.html) (+ ring terminals) | Splits + and − into 3 branches (not through the FE-URT-1) | 2 | 2 | ~$5 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/S9efe7d97344e459ebd9bcc01436f7225V.jpg" width="70" alt="silicone wire"> | [Silicone wire kit incl. 16 AWG](https://www.aliexpress.com/item/1005005450546335.html) | Supply → branches → servos | ~2 m | 1 kit | ~$8 |
@@ -180,7 +181,8 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ✓ | Part | Need | Buy | ~Price |
 |---|---|---|---|---|
 | ☐ | Feetech HLS3606M | 18 | 20 | $340 |
-| ☐ | Feetech bus cables | 5–10 | 10 | $10 |
+| ☐ | Feetech bus cables | 14 | 15 | $15 |
+| ☐ | SCS-Y4-2012 bus splitters | 14 | 15 | $15 |
 | ☐ | **MR84ZZ** 4 × 8 × 3 | **42** | 50 | $14 |
 | ☐ | **MR63ZZ** 3 × 6 × 2.5 | **34** | 50 | $12 |
 | ☐ | **MR128ZZ** 8 × 12 × 3.5 | **18** | 20 | $8 |
@@ -193,9 +195,9 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | T8 × 8 brass nut | 2 | 2 | $1 |
 | ☐ | M3 ball link | 2 | 2 | $4 |
 | ☐ | M3 threaded rod | 0.1 m | 1 | $2 |
-| ☐ | M2 × 8 self-tapping | **126** | 150 | $5 |
+| ☐ | M2 × 8 self-tapping | **130** | 150 | $5 |
 | ☐ | M2 × 5 set screw | **72** | 100 | $14 |
-| ☐ | M3 socket head (8/10/12/16 mm) | **26** | 1 kit | $10 |
+| ☐ | M3 socket head (6/8/10/12/16 mm) + nuts | **30** + 4 nuts | 1 kit | $10 |
 | ☐ | M3 × 4 set screw | 6 | 10 | } $5 |
 | ☐ | M4 × 8 set screw (axles) | 4 | 10 | } |
 | ☐ | M3 heat-set insert | ~20 | 50 | } $7 |
@@ -204,7 +206,7 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | Loctite 638 | 1 | 1 | $20 |
 | ☐ | Mean Well RSP-150-5 | 1 | 1 | $50 |
 | ☐ | Emergency stop | 1 | 1 | $2 |
-| ☐ | 10 A fuse holders | 3 | 5 | $4 |
+| ☐ | Fuse holders (5 A × 2, 10 A × 1) | 3 | 5 | $4 |
 | ☐ | 1000 µF 16 V capacitors | 3 | 10 | $2 |
 | ☐ | Bus bars | 2 | 2 | $5 |
 | ☐ | 16 AWG silicone wire | 2 m | 1 kit | $8 |

@@ -170,7 +170,7 @@ First run: flash with motor power off; straighten the finger, power the motors, 
 
 A test firmware for a few loose **Feetech HLS3606M** servos (own `main` in `src/hls_test/`, reuses the SCS bus code: same packets, but HLS registers are little-endian). Nothing moves until a command; at boot it only sends "torque off" to all servos.
 
-**Wiring:** ESP32-S3 GPIO 17 (TX) → URT `TX`, GPIO 18 (RX) → URT `RX`, ESP32 GND → URT GND. 5 V supply → URT power input (servos take 4.5–7.4 V; about 1.1 A each when stalled at 5 V). Servos plug into the URT's TTL ports (3-pin: GND, V, signal). The ESP32 is powered by USB only; never feed the servo supply into the ESP32.
+**Wiring:** ESP32-S3 GPIO 17 (TX) → URT `TX`, GPIO 18 (RX) → URT `RX`, ESP32 GND → URT GND. 5 V supply → URT power input (servos take 4.5–7.4 V; about 1.1 A each when stalled at 5 V). Servos plug into the URT's TTL ports (3-pin: GND, V, signal). **URT-2: set the signal-level switch to 3V3** (the other side, VCC 5V, would put 5 V on the ESP32's pins); leave the other two header pins unconnected. The ESP32 is powered by USB only; never feed the servo supply into the ESP32.
 
 ```bash
 pio run -e hls_test -t upload        # flash (servo power can stay off)

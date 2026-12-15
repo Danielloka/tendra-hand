@@ -11,6 +11,16 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: Control box in Fusion; Forearm saved (version 15)
+
+**Goal:** the control box in the Fusion "Forearm" too, and save it (owner).
+**Result:** version 14 (already saved, with the cable slab) was the base. `plate_bottom` in both bay copies replaced by
+the one with the 4 corner lugs. New component "Control box (under forearm)" in "Forearm bay": `ebox_box`,
+`ebox_tray_1..3` and blocks for the bought parts (14 splitters, URT-2, ESP32-S3, fan 4010). The same component is
+also in "Forearm bay (test)", moved +20 cm with the test forearm (it first landed at the bay's origin). Clash check
+in Fusion: 21 box bodies against 88 bay bodies and each other, 2058 pairs, 0 overlaps. Saved as version 15.
+**Next:** measure a splitter, print `tray_1` to test the fit.
+
 ## 2026-12-15: Control box under the forearm (splitters, URT-2, ESP32)
 
 **Goal:** a clean place for the servo bus and the controllers, as an add-on under the forearm (owner; option A:

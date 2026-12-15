@@ -182,6 +182,7 @@ pio device monitor                    # then type commands
 | `scan` | list the servos on the bus (ID, model, mode) |
 | `id <old> <new>` | change an ID (saved in the servo). **All ship as ID 1: connect one servo at a time** |
 | `info <id>` | settings + live feedback |
+| `limits <id> <min> <max>` | angle limits in ticks (saved in the servo). **They ship with 0..0 = multi-turn mode, which this test refuses to move:** run `limits <id> 0 4095` once per servo |
 | `on <id>` / `off [id]` | torque on (holds where it is, no jump) / off (all if no id) |
 | `move <id> <deg>` / `jog <id> <deg>` | absolute / relative move, degrees from the centre (2048), clamped to ±`limit` |
 | `test <id\|all>` | 0, +45, −45, +90, −90, 0° with feedback; `all` tests the found servos one at a time |

@@ -14,6 +14,8 @@
 //   scan                  ping IDs 0..253, list the servos found
 //   info <id>             all settings + live feedback of one servo
 //   id <old> <new>        change a servo's ID (EEPROM). Connect ONLY that servo. All ship as ID 1.
+//   limits <id> <min> <max>  angle limits in ticks (EEPROM), 0 <= min < max <= 4095. The servos ship
+//                         with 0..0 = multi-turn mode, which this test refuses to move: `limits 1 0 4095`.
 //   on <id>               torque on, holding where it is now (no jump)
 //   off [id]              torque off (limp); without id: every servo
 //   move <id> <deg>       go to an absolute angle (torque on first), clamped to +-limit
@@ -297,6 +299,26 @@ void changeId(uint8_t from, uint8_t to) {
   }
 }
 
+void setLimits(uint8_t id, long lo, long hi) {
+  if (lo < 0 || hi > 4095 || lo >= hi) return (void)Serial.println("ERR need 0 <= min < max <= 4095");
+  if (!g_bus.ping(id)) return (void)Serial.printf("ERR ID %u does not answer\n", id);
+  torque(id, false);
+  g_goal[id] = -1;
+  const uint8_t d[4] = {static_cast<uint8_t>(lo & 0xFF), static_cast<uint8_t>(lo >> 8),
+                        static_cast<uint8_t>(hi & 0xFF), static_cast<uint8_t>(hi >> 8)};
+  if (!g_bus.writeByte(id, hreg::kLock, 0)) return (void)Serial.println("ERR unlock failed");
+  const bool ok = g_bus.write(id, hreg::kMinAngle, d, sizeof(d));
+  delay(20);
+  g_bus.writeByte(id, hreg::kLock, 1);  // always lock again
+  uint8_t rl[2] = {0, 0}, rh[2] = {0, 0};
+  if (ok && g_bus.read(id, hreg::kMinAngle, rl, 2) && g_bus.read(id, hreg::kMaxAngle, rh, 2) &&
+      le16(rl) == lo && le16(rh) == hi) {
+    Serial.printf("OK ID %u angle limits %ld..%ld (saved)\n", id, lo, hi);
+  } else {
+    Serial.printf("ERR limits not confirmed (read back %u..%u)\n", le16(rl), le16(rh));
+  }
+}
+
 bool test(uint8_t id) {
   static const float kSteps[] = {0, 45, -45, 90, -90, 0};
   Serial.printf("TEST ID %u (press Enter to stop: torque off)\n", id);
@@ -326,7 +348,7 @@ void watch(uint8_t id) {
 void help() {
   Serial.println(
       "HLS3606M bench test. Commands:\n"
-      "  scan | info <id> | id <old> <new> | on <id> | off [id]\n"
+      "  scan | info <id> | id <old> <new> | limits <id> <min> <max> | on <id> | off [id]\n"
       "  move <id> <deg> | jog <id> <deg> | test <id|all> | watch <id>\n"
       "  speed <deg/s> | torque <1..170> | limit <deg> | help");
   Serial.printf("Now: speed %.0f deg/s, torque %u, limit +-%.0f deg. Bus: TX GPIO %d, RX GPIO %d, %lu baud.\n",
@@ -361,7 +383,14 @@ void handle(char* line) {
   else if (!strcmp(cmd, "scan")) scan();
   else if (!strcmp(cmd, "info") && argId(a, id)) info(id);
   else if (!strcmp(cmd, "id") && argId(a, id) && argId(b, id2)) changeId(id, id2);
-  else if (!strcmp(cmd, "on") && argId(a, id)) Serial.println(holdHere(id) ? "OK torque on" : "ERR");
+  else if (!strcmp(cmd, "limits") && argId(a, id) && b) {
+    const char* c = strtok(nullptr, " \t");
+    char *e1, *e2;
+    const long lo = strtol(b, &e1, 10);
+    const long hi = c ? strtol(c, &e2, 10) : -1;
+    if (!c || *e1 || *e2) return (void)Serial.println("ERR usage: limits <id> <min> <max>");
+    setLimits(id, lo, hi);
+  } else if (!strcmp(cmd, "on") && argId(a, id)) Serial.println(holdHere(id) ? "OK torque on" : "ERR");
   else if (!strcmp(cmd, "off") && !a) allOff();
   else if (!strcmp(cmd, "off") && argId(a, id)) {
     Serial.println(torque(id, false) ? "OK torque off" : "ERR no answer");  // jog re-reads the horn

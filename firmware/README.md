@@ -166,6 +166,30 @@ First run: flash with motor power off; straighten the finger, power the motors, 
 
 ⚠️ This pin map is **not** the 8-motor v0 hand's (GPIO 15-18 is `index_pip` there): only flash `finger_test` onto the finger rig, and `tendra_s3` onto the hand. `I` says which one is running. Keep the FE-URT-1 unplugged (GPIO 17/18 are its UART on v1).
 
+## HLS3606M bench test (env `hls_test`)
+
+A test firmware for a few loose **Feetech HLS3606M** servos (own `main` in `src/hls_test/`, reuses the SCS bus code: same packets, but HLS registers are little-endian). Nothing moves until a command; at boot it only sends "torque off" to all servos.
+
+**Wiring:** ESP32-S3 GPIO 17 (TX) → URT `TX`, GPIO 18 (RX) → URT `RX`, ESP32 GND → URT GND. 5 V supply → URT power input (servos take 4.5–7.4 V; about 1.1 A each when stalled at 5 V). Servos plug into the URT's TTL ports (3-pin: GND, V, signal). The ESP32 is powered by USB only; never feed the servo supply into the ESP32.
+
+```bash
+pio run -e hls_test -t upload        # flash (servo power can stay off)
+pio device monitor                    # then type commands
+```
+
+| Command | Meaning |
+|---|---|
+| `scan` | list the servos on the bus (ID, model, mode) |
+| `id <old> <new>` | change an ID (saved in the servo). **All ship as ID 1: connect one servo at a time** |
+| `info <id>` | settings + live feedback |
+| `on <id>` / `off [id]` | torque on (holds where it is, no jump) / off (all if no id) |
+| `move <id> <deg>` / `jog <id> <deg>` | absolute / relative move, degrees from the centre (2048), clamped to ±`limit` |
+| `test <id\|all>` | 0, +45, −45, +90, −90, 0° with feedback; `all` tests the found servos one at a time |
+| `watch <id>` | stream position, speed, load, current, voltage, temperature (Enter stops) |
+| `speed <deg/s>` / `torque <1..170>` / `limit <deg>` | defaults 90 deg/s, 80 (≈ 0.5 A if the unit is 6.5 mA, to confirm), ±90° |
+
+Press Enter during a test to switch every servo off. A move aborts (torque off) below 4.5 V, on a servo error, a stall (load > 70 % for 0.5 s) or a 4 s timeout. Only servos in mode 0 with real angle limits are moved.
+
 ## Tactile bench (env `tactile_bench`)
 
 Reads **MLX90393** magnetometer chips (the sensing fingertip: 4 pad chips 0x0C-0x0F + tip 0x10, or 1-2 breakouts; Adafruit 4022 ships at **0x18**) over I2C and streams them to the PC. It has its own `main` (`src/tactile/`), **drives no motor or other output**, and nothing streams until you send `start`. Build: `pio run -e tactile_bench` (flash only with the motor boards unplugged, see pins).

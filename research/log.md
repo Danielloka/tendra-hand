@@ -1354,3 +1354,9 @@ scale or hanging weights; with servos, add gravity feed-forward and a current-li
 **Slicing:** OrcaSlicer is not installed. Bambu Studio's own CLI (`bambu-studio.exe --slice 0 --load-settings ... --load-filaments ...`) runs, but with system presets it **does not fill in the inherited parents**: the G-code said layer 0.2 (asked 0.08), bed 200 × 200 × 100 (defaults), and it stopped with -102 (G-code in the unprintable area of a multi-extruder printer). Don't use headless slices from bare system presets; slice in the Bambu Studio app, or from a project 3MF the owner saved.
 
 **Next:** owner decides on the thin walls (move the insert holes in, shrink the window or thicken the side) in Fusion, then re-run the check.
+
+## 2026-12-15: HLS3606M bench test firmware (3 servos from Feetech)
+
+The owner has 3 × HLS3606M to test (URT board, 5 V supply, ESP32-S3). Spec sheet HLS3606M-C001 A/0: 4.5–7.4 V; at 5 V about 0.11 s/60°, 4.8 kg·cm stall at 1.1 A, idle 20 mA; 1 Mbps and ID 1 by default; 12-bit magnetic encoder (4096 ticks per turn, centre 2048); modes 0 = position, 1 = constant speed, 2 = constant current; address 44 = target torque ("constant force"); overload protection after 2 s above 80 % of stall (address 53 Km); over-voltage cut-off above 11 V or below 4 V; over-heat cut-off above 80 °C.
+
+New env `hls_test` (`firmware/src/hls_test/`) reuses the SCS bus code with the little-endian STS/HLS register map. The firmware safety reviewer found and we fixed: a NaN angle could reach the servo, a negative (multi-turn) position could turn into a huge goal, and the torque default was too high. It now has stall/timeout aborts and only moves mode-0 servos with real angle limits. **To confirm on the bench:** the unit of the torque value (Feetech example: n × 6.5 mA; default 80 ≈ 0.5 A) and of the goal speed (assumed ticks/s). Check by comparing `watch` current and speed against the values you set.

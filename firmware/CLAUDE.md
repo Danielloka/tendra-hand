@@ -55,6 +55,10 @@ servo's multi-turn offset **without moving**, then set the wrist servos' torque 
 Hand servos: one HLS per joint, flexor and extensor on one ratchet spool (r 6.5); the joint's direction sign comes
 from calibration (on some slots the extensor runs on the hub groove, see `hardware/cad/forearm/layout.py`).
 
+## HLS3606M bench test (env `hls_test`, 2026-12-15)
+
+- Owner has 3 HLS3606M on the bench (URT board, 5 V supply). Own main in `src/hls_test/`, reuses `scs_bus.cpp` with HLS/STS little-endian registers (map in the file; the spec sheet only confirms addr 44 = target torque, 53 = Km, mode 0 = position). UART1 TX 17 / RX 18, 1 Mbps. Commands: `firmware/README.md` ("HLS3606M bench test"). Unit of the torque value at 44 is not confirmed yet.
+
 ## Tactile bench firmware (env `tactile_bench`, 0.2.0)
 
 - MLX90393 fingertip chips over I2C (Wire GPIO 8/9, Wire1 10/11, 400 kHz), own `main` in `src/tactile/`, no motor pins (the two other envs exclude that folder). **Clashes with V0's pins (8-11): unplug the ULN2003 boards** (boot parks all V0 pins LOW, except GPIO 17/18 = pulled-down inputs because they are the V1 servo UART, and refuses to start I2C if SDA/SCL read LOW or below 2.9 V). Wire1 (10/11) is reserved, not used. Power the servo bus off before flashing it. Text commands + binary CRC frames; protocol and bench run: `firmware/README.md` ("Tactile bench"), PC side `tendra.tactile`.

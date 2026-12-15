@@ -23,6 +23,10 @@
 //   test <id|all>         0, +45, -45, +90, -90, 0 deg with live feedback; servos one at a time
 //   test sync             the same steps with every servo moving together (max 3, one SYNC WRITE)
 //   all <deg>             scan, then move every servo found (max 3) to <deg> together
+//   sweep [n]             all servos together, n times (default 2, max 5) +170 / -170 deg at 360 deg/s,
+//                         torque = most the 2.5 A budget allows (128 for 3); settings restored after
+//   spin [n]              all servos together n full turns forward, then back (default 2, max 5), 360 deg/s,
+//                         in wheel mode (RAM only, EEPROM locked); position mode is restored after
 //   watch <id>            stream feedback 10x per second until you press Enter
 //   speed <deg/s>         move speed (default 90, max 360)
 //   torque <n>            current limit written with every move, raw 1..170 (x ~6.5 mA; default 80)
@@ -32,7 +36,8 @@
 // Safety: nothing is driven at boot except the UART; a broadcast "torque off" goes out first, and no
 // servo moves before a move/jog/test command. Any key during a test turns every servo off. A move is
 // aborted (torque off) after 3 readings in a row below vmin (4.5 V), on a servo error, on a stall (>70 % load for 0.5 s) or a
-// timeout (1.5 x the move time at the set speed + 2 s). `all` / `test sync` refuse when servos x torque could pass 2.5 A.
+// timeout (1.5 x the move time at the set speed + 2 s). `all` / `test sync` refuse when servos x torque could pass 2.5 A;
+// `sweep` / `spin` set their own torque from that budget (128 for 3 servos).
 // Only mode 0 with real angle limits (min < max) is moved; goals stay inside 0..4095.
 // To confirm on the bench: torque unit (Feetech example: n x 6.5 mA) and speed unit (assumed ticks/s).
 #include <Arduino.h>
@@ -74,9 +79,9 @@ constexpr float kCurrentMaPerUnit = 6.5f;  // bench 2026-12-15: current plateaue
 constexpr float kTicksPerSecPerSpeedUnit = 50.0f;
 constexpr uint16_t kMaxTorque = 170;  // ~1.1 A
 constexpr int kStallLoad = 700;       // 70 % of max
-constexpr uint8_t kAccel = 50;
+constexpr uint8_t kAccel = 50;  // x100 ticks/s^2 (~440 deg/s^2): soft starts and stops
 constexpr int kMaxSync = 3;                  // `all` / `test sync` handle at most this many servos
-constexpr float kSyncCurrentBudgetMa = 2500; // 5 V / 3 A adapter, with margin  // x100 ticks/s^2 (~440 deg/s^2): soft starts and stops
+constexpr float kSyncCurrentBudgetMa = 2500; // 5 V / 3 A adapter, with margin
 
 HardwareSerial& g_uart = Serial1;
 ScsUartPort g_port(g_uart);
@@ -131,8 +136,16 @@ void printFeedback(uint8_t id, const Feedback& fb) {
 
 bool torque(uint8_t id, bool on) { return g_bus.writeByte(id, hreg::kTorqueEnable, on ? 1 : 0); }
 
+// Broadcast has no reply, so send it 3 times: one corrupted packet must not leave a servo on.
+void broadcastTorqueOff() {
+  for (int k = 0; k < 3; ++k) {
+    torque(scs::kBroadcastId, false);
+    delay(3);
+  }
+}
+
 void allOff() {
-  torque(scs::kBroadcastId, false);
+  broadcastTorqueOff();
   memset(g_goal, 0xFF, sizeof(g_goal));  // all -1: the next move starts from where the horn is
   Serial.println("ALL TORQUE OFF");
 }
@@ -195,6 +208,40 @@ bool holdHere(uint8_t id) {
 
 void scan();
 
+// Safety checks on one feedback sample: low voltage (3 in a row), servo error bits, stall (load
+// > 70 % for 0.5 s). Prints the reason and returns false when the move must stop.
+bool sampleOk(uint8_t id, const Feedback& fb, int& low_count, uint32_t& stall_since) {
+  // One low sample is usually a loose contact; abort after 3 in a row.
+  if (fb.volts > 0 && fb.volts < g_min_volts) {
+    ++low_count;
+    Serial.printf("WARN ID %u supply %.1f V (below %.1f V, %d/3)\n", id, fb.volts, g_min_volts, low_count);
+    if (low_count >= 3) {
+      Serial.println("ERR supply stayed low: supply too weak or a loose wire/plug");
+      return false;
+    }
+  } else {
+    low_count = 0;
+  }
+  if (fb.error) {
+    printFeedback(id, fb);
+    Serial.println("ERR servo reports an error (bit 0x01 voltage, 0x04 heat, 0x20 overload)");
+    return false;
+  }
+  // "Load" is really the motor's drive (PWM) level: near top speed it is high on a free servo too,
+  // so it only counts as a stall when the servo is also (almost) not turning.
+  if (abs(fb.load) > kStallLoad && abs(fb.speed) <= 2) {
+    if (!stall_since) stall_since = millis();
+    if (millis() - stall_since > 500) {
+      printFeedback(id, fb);
+      Serial.printf("ERR ID %u stall (load > 70 %% for 0.5 s): blocked or too heavy\n", id);
+      return false;
+    }
+  } else {
+    stall_since = 0;
+  }
+  return true;
+}
+
 // Watches servos `ids` until each reaches `ticks` (prints feedback every 100 ms). Aborts with every
 // servo off on a key press, no answer, low voltage (3 readings in a row), a servo error, a stall
 // (load > 70 % for 0.5 s) or a timeout (time the move needs at the set speed x 1.5 + 2 s).
@@ -225,35 +272,9 @@ bool waitArrive(const uint8_t* ids, const int* ticks, const int* from, int n) {
         allOff();
         return false;
       }
-      // One low sample is usually a loose contact; abort after 3 in a row.
-      if (fb.volts > 0 && fb.volts < g_min_volts) {
-        ++low_count[i];
-        Serial.printf("WARN ID %u supply %.1f V (below %.1f V, %d/3)\n", id, fb.volts, g_min_volts,
-                      low_count[i]);
-        if (low_count[i] >= 3) {
-          Serial.println("ERR supply stayed low: supply too weak or a loose wire/plug");
-          allOff();
-          return false;
-        }
-      } else {
-        low_count[i] = 0;
-      }
-      if (fb.error) {
-        printFeedback(id, fb);
-        Serial.println("ERR servo reports an error (bit 0x01 voltage, 0x04 heat, 0x20 overload)");
+      if (!sampleOk(id, fb, low_count[i], stall_since[i])) {
         allOff();
         return false;
-      }
-      if (abs(fb.load) > kStallLoad) {
-        if (!stall_since[i]) stall_since[i] = millis();
-        if (millis() - stall_since[i] > 500) {
-          printFeedback(id, fb);
-          Serial.printf("ERR ID %u stall (load > 70 %% for 0.5 s): blocked or too heavy\n", id);
-          allOff();
-          return false;
-        }
-      } else {
-        stall_since[i] = 0;
       }
       if (print) printFeedback(id, fb);
       if (millis() - start > 150 && !fb.moving && abs(fb.pos - ticks[i]) <= 12) {
@@ -366,6 +387,247 @@ bool testSync() {
   return true;
 }
 
+// sweep [n]: every servo together, n times 0 -> +170 -> -170 deg, then back to 0, at 360 deg/s.
+// Uses its own speed, angle and torque for this run only (torque = the most the 2.5 A budget
+// allows for the servos found, max 170), then puts the settings back and turns torque off.
+bool sweep(int times) {
+  static constexpr float kSweepSpeed = 360.0f;
+  static constexpr float kSweepDeg = 170.0f;
+  scan();
+  if (g_found_n == 0) return false;
+  if (g_found_n > kMaxSync) {
+    Serial.printf("ERR sweep handles at most %d servos\n", kMaxSync);
+    return false;
+  }
+  const float saved_speed = g_speed_deg_s, saved_limit = g_limit_deg;
+  const uint16_t saved_torque = g_torque;
+  const float budget_units = kSyncCurrentBudgetMa / (g_found_n * kCurrentMaPerUnit);
+  g_speed_deg_s = kSweepSpeed;
+  g_limit_deg = kSweepDeg;
+  g_torque = budget_units >= kMaxTorque ? kMaxTorque : static_cast<uint16_t>(budget_units);
+  Serial.printf("SWEEP %d x, %d servos, +-%.0f deg at %.0f deg/s, torque %u (press Enter to stop)\n",
+                times, g_found_n, kSweepDeg, kSweepSpeed, g_torque);
+  if (saved_limit < kSweepDeg) Serial.printf("  (sweep ignores your limit +-%.0f deg)\n", saved_limit);
+  bool ok = moveAll(0, false);
+  for (int i = 0; ok && i < times; ++i) {
+    Serial.printf("-- round %d of %d\n", i + 1, times);
+    ok = moveAll(kSweepDeg, false) && moveAll(-kSweepDeg, false);
+  }
+  if (ok) ok = moveAll(0, false);
+  g_speed_deg_s = saved_speed;
+  g_limit_deg = saved_limit;
+  g_torque = saved_torque;
+  allOff();
+  Serial.println(ok ? "SWEEP done, torque off" : "SWEEP aborted, torque off");
+  return ok;
+}
+
+// ---- spin: whole turns in wheel mode (mode 1 = constant speed) ----
+// Mode (33) sits in the EEPROM area. spin makes sure EEPROM is locked first (55 = 1), so mode 1 is
+// only held in RAM and a power cycle brings mode 0 back. spin also writes mode 0 back itself, with
+// torque off, at the end and on every abort. The ESP32 counts the turns from the position feedback.
+constexpr float kSpinSpeedDegS = 360.0f;
+constexpr int kTicksPerTurn = 4096;
+
+// Turns every found servo off and puts it back in position mode (0).
+// Mode 0 is written only once torque is confirmed off (read back), so a servo never becomes a
+// position servo with torque on and stale goal registers.
+void spinRestore() {
+  allOff();
+  for (int i = 0; i < g_found_n; ++i) {
+    const uint8_t id = g_found[i];
+    bool off = false;
+    for (int k = 0; k < 3 && !off; ++k) {
+      uint8_t en = 1;
+      off = torque(id, false) && g_bus.read(id, hreg::kTorqueEnable, &en, 1) && en == 0;
+    }
+    if (!off) {
+      Serial.printf("ERR ID %u: torque off NOT confirmed. Unplug the servo power now!\n", id);
+      continue;
+    }
+    if (!g_bus.writeByte(id, hreg::kMode, 0))
+      Serial.printf("WARN ID %u: could not set mode 0 again. Power-cycle the servos to reset it.\n", id);
+  }
+}
+
+void fillSpinBlock(uint8_t* d, int pos, int speed_signed) {
+  const uint16_t mag = static_cast<uint16_t>(abs(speed_signed));
+  const uint16_t s = speed_signed < 0 ? static_cast<uint16_t>(mag | 0x8000) : mag;  // bit 15 = reverse
+  if (pos < 0) pos = 0;
+  if (pos > 4095) pos = 4095;  // ignored in mode 1, kept valid anyway
+  d[0] = kAccel;
+  d[1] = static_cast<uint8_t>(pos & 0xFF);
+  d[2] = static_cast<uint8_t>(pos >> 8);
+  d[3] = static_cast<uint8_t>(g_torque & 0xFF);
+  d[4] = static_cast<uint8_t>(g_torque >> 8);
+  d[5] = static_cast<uint8_t>(s & 0xFF);
+  d[6] = static_cast<uint8_t>(s >> 8);
+}
+
+// Turns all found servos `dir` (+1 / -1) by `target` ticks at `units` speed, together.
+bool spinLeg(int dir, int target, uint16_t units) {
+  const int n = g_found_n;
+  int last[kMaxSync], travel[kMaxSync] = {}, low_count[kMaxSync] = {}, still[kMaxSync] = {};
+  int check_travel[kMaxSync] = {};  // travel at the last progress check
+  uint32_t stall_since[kMaxSync] = {}, last_sample[kMaxSync];
+  bool braking[kMaxSync] = {};
+  uint8_t data[kMaxSync * 7];
+  for (int i = 0; i < n; ++i) {
+    Feedback fb;
+    if (!readFeedback(g_found[i], fb)) {
+      Serial.printf("ERR ID %u does not answer\n", g_found[i]);
+      return false;
+    }
+    last[i] = fb.pos;
+    last_sample[i] = millis();
+    fillSpinBlock(data + 7 * i, fb.pos, dir * static_cast<int>(units));
+  }
+  uint8_t pkt[scs::kMaxPacket];
+  const size_t len = scs::buildSyncWrite(pkt, hreg::kAcc, 7, g_found, data, n);
+  if (len == 0) return false;
+  g_port.clearInput();
+  g_port.write(pkt, len);  // all start together
+  // Stop early by the braking distance v^2 / 2a (acc unit = 100 ticks/s^2).
+  const float v = units * kTicksPerSecPerSpeedUnit;
+  const int brake = static_cast<int>(v * v / (2.0f * kAccel * 100.0f));
+  const uint32_t timeout_ms = 3000 + static_cast<uint32_t>(2000.0f * target / v);
+  const uint32_t start = millis();
+  uint32_t last_print = 0, last_check = start;
+  while (millis() - start < timeout_ms) {
+    if (Serial.available()) return false;
+    const bool print = millis() - last_print >= 100;
+    if (print) last_print = millis();
+    // Progress check every 0.5 s, the first one after 1 s (the servo needs ~0.8 s to reach speed).
+    const bool check = millis() - start >= 1000 && millis() - last_check >= 500;
+    if (check) last_check = millis();
+    int done = 0;
+    for (int i = 0; i < n; ++i) {
+      const uint8_t id = g_found[i];
+      Feedback fb;
+      if (!readFeedback(id, fb)) {
+        Serial.printf("ERR ID %u stopped answering\n", id);
+        return false;
+      }
+      // Turn counting needs a sample at least every half turn: refuse gaps over 250 ms.
+      const uint32_t now = millis();
+      if (now - last_sample[i] > 250) {
+        Serial.printf("ERR ID %u: %lu ms between readings, turn count unreliable\n", id,
+                      static_cast<unsigned long>(now - last_sample[i]));
+        return false;
+      }
+      last_sample[i] = now;
+      if (!sampleOk(id, fb, low_count[i], stall_since[i])) return false;
+      int delta = fb.pos - last[i];  // unwrap the 0/4095 seam
+      if (delta > kTicksPerTurn / 2) delta -= kTicksPerTurn;
+      if (delta < -kTicksPerTurn / 2) delta += kTicksPerTurn;
+      last[i] = fb.pos;
+      travel[i] += delta * dir;
+      if (travel[i] < -512) {
+        Serial.printf("ERR ID %u turns the wrong way (count goes down)\n", id);
+        return false;
+      }
+      if (check && !braking[i]) {  // must gain >= 200 ticks (~18 deg) per 0.5 s while driving
+        if (travel[i] - check_travel[i] < 200) {
+          printFeedback(id, fb);
+          Serial.printf("ERR ID %u: turn count not going up (blocked, or position not updating)\n", id);
+          return false;
+        }
+        check_travel[i] = travel[i];
+      }
+      if (!braking[i] && travel[i] >= target - brake) {
+        fillSpinBlock(data, fb.pos, 0);
+        if (!g_bus.write(id, hreg::kAcc, data, 7)) {
+          Serial.printf("ERR ID %u: stop not acknowledged\n", id);
+          return false;
+        }
+        braking[i] = true;
+      }
+      if (print) {
+        Serial.printf("  turned %6.0f deg", travel[i] / kTicksPerDeg);
+        printFeedback(id, fb);
+      }
+      still[i] = (braking[i] && abs(fb.speed) <= 1) ? still[i] + 1 : 0;
+      if (still[i] >= 3) ++done;
+    }
+    if (done == n) {
+      for (int i = 0; i < n; ++i)
+        Serial.printf("  ID %u turned %.0f deg (%.2f turns)\n", g_found[i], travel[i] / kTicksPerDeg,
+                      static_cast<float>(travel[i]) / kTicksPerTurn);
+      return true;
+    }
+    delay(10);
+  }
+  Serial.println("ERR spin not finished in time (blocked? too little torque?)");
+  return false;
+}
+
+// spin [turns]: all servos together turn `turns` full turns forward, then the same back, at 360 deg/s.
+bool spin(int turns) {
+  scan();
+  if (g_found_n == 0) return false;
+  if (g_found_n > kMaxSync) {
+    Serial.printf("ERR spin handles at most %d servos\n", kMaxSync);
+    return false;
+  }
+  for (int i = 0; i < g_found_n; ++i) {
+    const uint8_t id = g_found[i];
+    uint8_t mode = 0xFF, lock = 0xFF;
+    if (!g_bus.read(id, hreg::kMode, &mode, 1) || !g_bus.read(id, hreg::kLock, &lock, 1)) {
+      Serial.printf("ERR ID %u does not answer\n", id);
+      return false;
+    }
+    if (mode != 0) {
+      Serial.printf("ERR ID %u is in mode %u, not 0. Not touching it.%s\n", id, mode,
+                    mode == 1 ? " (Left in wheel mode by a reset during spin? Power-cycle the servos.)" : "");
+      return false;
+    }
+    if (lock != 1 && !g_bus.writeByte(id, hreg::kLock, 1)) {  // keep mode 1 out of EEPROM
+      Serial.printf("ERR ID %u: could not lock EEPROM\n", id);
+      return false;
+    }
+  }
+  const uint16_t saved_torque = g_torque;
+  const float budget_units = kSyncCurrentBudgetMa / (g_found_n * kCurrentMaPerUnit);
+  g_torque = budget_units >= kMaxTorque ? kMaxTorque : static_cast<uint16_t>(budget_units);
+  const uint16_t units = static_cast<uint16_t>(lroundf(kSpinSpeedDegS * kTicksPerDeg / kTicksPerSecPerSpeedUnit));
+  Serial.printf("SPIN %d turns forward, then back, %d servos at %.0f deg/s, torque %u (press Enter to stop)\n",
+                turns, g_found_n, kSpinSpeedDegS, g_torque);
+  Serial.println("  Horns turn all the way round: nothing attached, wires clear!");
+  allOff();
+  bool ok = true;
+  for (int i = 0; ok && i < g_found_n; ++i) {
+    const uint8_t id = g_found[i];
+    Feedback fb;
+    uint8_t mode = 0xFF;
+    // Read the mode back: if the servo ignored the write (still mode 0), a goal block with speed 0
+    // would mean "go there at full speed", so never turn torque on then.
+    ok = readFeedback(id, fb) && g_bus.writeByte(id, hreg::kMode, 1) && g_bus.read(id, hreg::kMode, &mode, 1);
+    if (ok && mode != 1) {
+      Serial.printf("ERR ID %u did not switch to wheel mode (reads mode %u). Not spinning.\n", id, mode);
+      ok = false;
+      break;
+    }
+    uint8_t d[7];
+    fillSpinBlock(d, fb.pos, 0);  // goal = where it is, speed 0, before torque on
+    ok = ok && g_bus.write(id, hreg::kAcc, d, 7) && torque(id, true);
+    if (!ok) Serial.printf("ERR ID %u: could not enter wheel mode\n", id);
+  }
+  const int target = turns * kTicksPerTurn;
+  if (ok) {
+    Serial.println("-- forward");
+    ok = spinLeg(+1, target, units);
+  }
+  if (ok) {
+    delay(300);
+    Serial.println("-- back");
+    ok = spinLeg(-1, target, units);
+  }
+  g_torque = saved_torque;
+  spinRestore();
+  Serial.println(ok ? "SPIN done, torque off, back in position mode" : "SPIN aborted, torque off, back in position mode");
+  return ok;
+}
+
 void scan() {
   Serial.println("Scanning IDs 0..253 ...");
   g_found_n = 0;
@@ -475,7 +737,7 @@ void help() {
   Serial.println(
       "HLS3606M bench test. Commands:\n"
       "  scan | info <id> | id <old> <new> | limits <id> <min> <max> | on <id> | off [id]\n"
-      "  move <id> <deg> | jog <id> <deg> | all <deg> | test <id|all|sync> | watch <id>\n"
+      "  move <id> <deg> | jog <id> <deg> | all <deg> | sweep [1..5] | spin [1..5] | test <id|all|sync> | watch <id>\n"
       "  speed <deg/s> | torque <1..170> | vmin <V> | limit <deg> | help");
   Serial.printf("Now: speed %.0f deg/s, torque %u, vmin %.2f V, limit +-%.0f deg. Bus: TX GPIO %d, RX GPIO %d, %lu baud.\n",
                 g_speed_deg_s, g_torque, g_min_volts, g_limit_deg, kTxPin, kRxPin, kBusBaud);
@@ -534,6 +796,10 @@ void handle(char* line) {
     }
   } else if (!strcmp(cmd, "test") && a && !strcmp(a, "sync")) testSync();
   else if (!strcmp(cmd, "all") && argFloat(a, v)) moveAll(v, true);
+  else if (!strcmp(cmd, "spin") && !a) spin(2);
+  else if (!strcmp(cmd, "spin") && argFloat(a, v) && v >= 1 && v <= 5) spin(static_cast<int>(v));
+  else if (!strcmp(cmd, "sweep") && !a) sweep(2);
+  else if (!strcmp(cmd, "sweep") && argFloat(a, v) && v >= 1 && v <= 5) sweep(static_cast<int>(v));
   else if (!strcmp(cmd, "test") && argId(a, id)) test(id);
   else if (!strcmp(cmd, "watch") && argId(a, id)) watch(id);
   else if (!strcmp(cmd, "speed") && argFloat(a, v) && v >= 5 && v <= 360) {
@@ -563,7 +829,7 @@ void setup() {
   g_port.begin(kBusBaud, kRxPin, kTxPin);
   memset(g_goal, 0xFF, sizeof(g_goal));  // all -1
   delay(200);
-  torque(scs::kBroadcastId, false);  // in case a servo kept torque from an earlier session
+  broadcastTorqueOff();  // in case a servo kept torque (or wheel speed) from an earlier session
   const uint32_t t0 = millis();
   while (!Serial && millis() - t0 < 3000) delay(10);
   Serial.println("\n=== Tendra HLS3606M bench test ===");

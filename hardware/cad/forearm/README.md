@@ -44,6 +44,11 @@ only one case length wide plus the two spool stacks. The spools of the two colum
 middle; the cases point outward. All spools face out under the side covers: take a cover off and every
 tensioner is in reach.
 
+**One spool unit, every part as its own file:** `out/spool_unit/` (run `spool_unit.py`): servo, horn, horn screw,
+4 pins, hub, tensioner, lock screw, tip bearing, each as STEP + STL in the servo frame (they drop onto the servo
+where they go), numbered in assembly order, plus `spool_unit.step` with all of them. Print `5_hub` and
+`6_tensioner`; the rest is bought.
+
 **The spool (after the ORCA hand's tensioner; newest version 2026-12-10).** Each servo carries:
 1. its stock horn, with 4 steel M2 set screws in 4 of its 8 holes standing up as **drive pins**;
 2. the **hub** (printed), keyed on those pins: it holds the first strand groove (r 5) and a **ratchet cup** with

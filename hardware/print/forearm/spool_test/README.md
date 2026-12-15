@@ -15,7 +15,7 @@ into it): it is the journal of the spool's tip bearing (MR128ZZ in the side cove
 | `tensioner_pt12.stl` | 1 | hat down | pawl arms 1.2 mm (**design value**) |
 | `tensioner_pt14.stl` | 1 | hat down | pawl arms 1.4 mm (stiffer clicks, holds more) |
 | `tip_boss_test.stl` | 1 | plate down | a 24 × 24 piece of side cover with one bearing boss (pocket Ø 12.05 for an MR128ZZ) |
-| `lock_screw_print.stl` | 3 | head down | the M2 × 8 lock screw as a smooth printed pin (shank Ø1.6, head Ø3.8): pushes into the post's Ø1.8 pilot by friction (2026-12-15) |
+| `pin_print.stl` | 6 | thin end down | the 4 drive pins (M2 × 5 set screws) printed, 2 spares: Ø1.5 × 2 into the horn's M2 holes, Ø1.85 × 3 into the hub (2026-12-15) |
 | `test_stand.stl` | 1 | flat | fake horn (boss Ø6.9, 4 printed pins Ø1.9) + Ø1.7 screw pilot + tie block with holes H (hub) and T (tensioner) |
 
 ## Print (PLA, 0.4 nozzle)
@@ -26,15 +26,14 @@ into it): it is the journal of the spool's tip bearing (MR128ZZ in the side cove
 
 ## Test
 
-Lock screw: a printed `lock_screw_print` pin, or 1 × **M2 × 8** pan head self-tapping screw (the real part). Bought parts: **0.4 mm** braided line,
+Lock screw: 1 × **M2 × 8** pan head self-tapping screw. On a real servo horn: 4 drive pins, printed (`pin_print`) or M2 × 5 set screws. Bought parts: **0.4 mm** braided line,
 1 × **MR128ZZ** bearing (8 × 12 × 3.5).
 
 1. Push a hub onto the stand: its recess goes over the boss, and its 4 holes over the pins.
 2. Tie a strand through the hub's groove anchor (thread it through the small tunnel and knot it in the pocket).
    Then tie a strand through the tensioner's anchor the same way.
-3. Slide the tensioner over the post, pawls down into the cup: its hat goes over the post top. Push the lock
-   screw (printed pin or M2 × 8) through the hat into the post. With the real screw: snug locks the tensioner, a
-   quarter turn looser and it can be ratcheted. The printed pin only holds it in place: pull it out to ratchet.
+3. Slide the tensioner over the post, pawls down into the cup: its hat goes over the post top. Screw the M2 × 8
+   through the hat into the post. Snug locks the tensioner; a quarter turn looser and it can be ratcheted.
 4. Turn the tensioner the way of the **arrow on the hat** (anticlockwise seen from above). It should click every
    4° (0.35 mm of strand). The other way it must not turn.
 5. Wind each strand a turn onto its groove, then lead both to the tie block: hub strand → the **H** hole, tensioner

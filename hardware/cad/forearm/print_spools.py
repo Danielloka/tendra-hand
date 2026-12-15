@@ -8,8 +8,8 @@ Writes oriented STLs and one Bambu-ready 3MF plate to `hardware/print/forearm/sp
   Pawl arm 1.0 / 1.2 (design) / 1.4 mm: pick the one with the best clicks.
 - `tip_boss_test.stl` (2026-12-11): a piece of side cover with one bearing boss. Press an MR128ZZ in, then slide
   it over the tensioner's hat on the stand: the hat must slide in without play, the spool must turn freely.
-- `lock_screw_print.stl` (2026-12-15): the M2 x 8 lock screw as a printed pin (shank 1.6, head 3.8), x3. It goes
-  through the hat and pushes into the post's pilot by friction, so the spool can be tested without buying screws.
+- `pin_print.stl` (2026-12-15): the 4 drive pins (M2 x 5 set screws) as printed stepped pins, x6 (2 spares):
+  Ø1.5 x 2 into the horn's M2 holes, Ø1.85 x 3 into the hub's holes.
 - `test_stand.stl`: stands in for the servo + horn (no servo yet): the horn's hub boss, 4 printed drive pins
   where the M2 set screws go, a pilot for the centre screw (M2 or M2.3 x 20 self-tapping, through the
   tensioner's hat), and a tie block 40 mm away with one hole per strand. Hub on the pins, tensioner on the post,
@@ -41,11 +41,11 @@ BOSS_PRINT_D = P.HORN["hub_d"] - 0.1  # the hub recess is 7.4
 PILOT = 1.7  # M2 / M2.3 self-tapping into PLA (stands in for the servo shaft's thread)
 TIE_X = 40.0  # tie block (strand ends) 40 mm from the shaft
 TIE_HOLE_D = 1.2
-# Printed stand-in for the M2 x 8 lock screw (owner 2026-12-15: print it for the test instead of buying). No thread:
-# a smooth pin that slides through the hat (2.6) and pushes into the post's 1.8 pilot (prints ~1.65) by friction.
-LOCK_PRINT_D = 1.6  # shank (the real screw is 2.0)
-LOCK_PRINT_HEAD = (3.8, P.HEAD[1])  # head dia, height: sits in the hat's 4.4 recess (real pan head 4.0)
-LOCK_PRINT_COPIES = 3  # thin pins: print spares
+# Printed stand-ins for the 4 drive pins (M2 x 5 set screws; owner 2026-12-15: print them for the test). Stepped:
+# the bottom goes into the horn's M2 thread (minor dia ~1.57), the top into the hub's 2.1 hole (prints ~1.95).
+PIN_PRINT_HORN_D = 1.5  # bottom, PIN["in_horn"] long
+PIN_PRINT_HUB_D = 1.85  # top, PIN["up"] long
+PIN_PRINT_COPIES = 6  # 4 + 2 spares
 
 
 def test_stand() -> cq.Workplane:
@@ -78,12 +78,11 @@ def test_stand() -> cq.Workplane:
     return out
 
 
-def lock_screw_print() -> cq.Workplane:
-    """The lock screw as a printable pin: head on the bed, shank up, chamfered tip so it starts in the pilot."""
-    head = S.cyl(LOCK_PRINT_HEAD[0] / 2, 0, LOCK_PRINT_HEAD[1]).edges(">Z").chamfer(0.3)
-    shank = S.cyl(LOCK_PRINT_D / 2, LOCK_PRINT_HEAD[1] - 0.01, LOCK_PRINT_HEAD[1] + P.LOCK_SCREW_L)
-    shank = shank.faces(">Z").edges().chamfer(0.3)
-    return head.union(shank)
+def pin_print() -> cq.Workplane:
+    """A drive pin as a printable stepped pin: thin end (horn) on the bed, chamfered top (hub)."""
+    lo = S.cyl(PIN_PRINT_HORN_D / 2, 0, P.PIN["in_horn"])
+    hi = S.cyl(PIN_PRINT_HUB_D / 2, P.PIN["in_horn"] - 0.01, P.PIN["len"]).faces(">Z").edges().chamfer(0.2)
+    return lo.union(hi)
 
 
 def tip_boss_test() -> cq.Workplane:
@@ -109,7 +108,7 @@ def main() -> None:
 
     OUT.mkdir(parents=True, exist_ok=True)
     parts = {"hub": (S.hub(), False), "test_stand": (test_stand(), False), "tip_boss_test": (tip_boss_test(), True),
-             "lock_screw_print": (lock_screw_print(), False)}
+             "pin_print": (pin_print(), False)}
     for name, t in PAWL_VARIANTS.items():
         parts[name] = (S.tensioner(pawl_t=t), True)  # hat down
 
@@ -137,7 +136,7 @@ def main() -> None:
         ("tensioner_pt14", (18, 6)),
         ("test_stand", (0, -30)),
         ("tip_boss_test", (42, 30)),
-    ] + [("lock_screw_print", (34 + 6 * i, 0)) for i in range(LOCK_PRINT_COPIES)]
+    ] + [("pin_print", (34 + 5 * (i % 3), -3 + 6 * (i // 3))) for i in range(PIN_PRINT_COPIES)]
     scene = trimesh.Scene()
     for i, (name, (x, y)) in enumerate(layout):
         m = meshes[name].copy()

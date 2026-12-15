@@ -29,6 +29,16 @@
    6.8
   ]
  },
+ "lock_screw_print": {
+  "valid": true,
+  "solids": 1,
+  "volume_mm3": 33.5,
+  "size_mm": [
+   3.8,
+   3.8,
+   9.6
+  ]
+ },
  "tensioner_pt10": {
   "valid": true,
   "solids": 1,

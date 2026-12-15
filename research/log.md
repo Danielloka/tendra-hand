@@ -11,6 +11,21 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: Tab beams separate; the servo block is built on the table
+
+**Goal:** owner: how do I screw the servos to the frame? The gap is small and deep.
+**Setup:** a straight driver (Ø3.2 shaft) and an M2 pan head (Ø3.8) swept along x from each of the 64 tab screws to
+outside the bay (spools and idlers not yet on).
+**Result:** the 32 inner-tab screws (spine) were reachable (~1 mm beside the neighbouring case, before the spools go
+on). The 32 outer-tab screws were not: the idler ladders of the same printed frame stand right outside them (and
+the lowest idler dowels). The README's "all tab screws are still reachable" was wrong. Fix (owner chose it): the
+outer tab beam is its own part (`beam_A/B`): screw the 16 servos to the spine and both beams on the table, slide each
+frame on from the front, and fix each beam with 3 × M2 × 8 through the front wall from outside (z 6.25 / 43.75 /
+81.25, between the tab holes). Checks: on the table all 64 screws reachable (driver and head); a frame slid in 1 mm
+steps over its 46 mm way touches no servo, spine, beam or cable; `check_bay` beams and frames: nothing unexpected.
+Fusion "Forearm": new frames and the two beams in both bays, beams vs everything: 0 overlaps. Not saved yet.
+M2 × 8 count 126 → 132. Easier servo swaps later too: take a frame off and every screw of that column is open.
+
 ## 2026-12-15: Control box parked; servo cables out through the side covers
 
 **Goal:** owner: "remove it from Fusion and just add some holes in the side for the wires"; the splitters, URT-2 and

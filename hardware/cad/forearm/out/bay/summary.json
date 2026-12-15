@@ -8,12 +8,22 @@
   "frame_A": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 63.5
+   "vol_cm3": 53.2
   },
   "frame_B": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 63.5
+   "vol_cm3": 53.2
+  },
+  "beam_A": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 10.2
+  },
+  "beam_B": {
+   "valid": true,
+   "solids": 1,
+   "vol_cm3": 10.2
   },
   "plate_bottom": {
    "valid": true,

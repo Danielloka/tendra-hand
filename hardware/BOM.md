@@ -91,7 +91,7 @@ Only **M2** and **M3**, with one exception that the parts force on us (marked �
 
 | Picture | Part | Used where | Total | Buy | ~Price |
 |---|---|---|---|---|---|
-| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/w/wholesale-M2x8-self-tapping-screw-pan-head.html) (search link; pan head, self-tapping) | Forearm: servo tabs 16 × 4 = **64**, plates **14**, side covers **12** · wrist servo tabs **8** · palm cover **4** · wrist modules **8** (or the test side plugs, same holes) · spool lock screws **16** (one per spool, through the hat into the hub post) | **126** | 150 | ~$5 |
+| <img src="https://ae-pic-a1.aliexpress-media.com/kf/S82468c59a5154e338bb3807929aedd07H.jpg" width="70" alt="M2 self-tapping screws"> | [**M2 × 8 self-tapping**](https://www.aliexpress.com/w/wholesale-M2x8-self-tapping-screw-pan-head.html) (search link; pan head, self-tapping) | Forearm: servo tabs 16 × 4 = **64**, tab beams **6**, plates **14**, side covers **12** · wrist servo tabs **8** · palm cover **4** · wrist modules **8** (or the test side plugs, same holes) · spool lock screws **16** (one per spool, through the hat into the hub post) | **132** | 150 | ~$5 |
 | — | [**M2 × 5 set screw**](https://www.aliexpress.com/w/wholesale-M2x5-set-screw-cup-point.html) (search link; DIN 916, cup point) | Spool drive pins 16 × 4 = **64** · wrist coupler pins **8** | **72** | 100 | ~$14 |
 | <img src="https://ae-pic-a1.aliexpress-media.com/kf/Seea1ef983d724c4dafa0fbdaadef472av.jpg" width="70" alt="M3 socket screw kit"> | [**M3 socket head kit**](https://www.aliexpress.com/w/wholesale-M3-socket-head-cap-screw-assortment-kit.html) (search link; a kit with 8, 10, 12 and 16 mm) | **× 8:** palm → wrist 4, module back columns 4, nut flanges 4 = 12 · **× 10:** dev lugs 4 + transition → wrist 4 = 8 · **× 12:** U-joints 2 · **× 16:** fan 4 | **26** | 1 kit | ~$10 |
 | — | **Set screws** [M3 × 4](https://www.aliexpress.com/w/wholesale-M3x4-set-screw.html) + [M4 × 8](https://www.aliexpress.com/w/wholesale-M4x8-set-screw.html) (search links) | M3 × 4: wrist couplers and collars **6** · ⚠ M4 × 8: the 4 mm **axles** of the wrist cardan's MR84ZZ bearings **4** | 6 + 4 | 10 + 10 | ~$5 |
@@ -195,7 +195,7 @@ Every use of a part added up. **Need** = what the hand uses; **Buy** = with pack
 | ☐ | T8 × 8 brass nut | 2 | 2 | $1 |
 | ☐ | M3 ball link | 2 | 2 | $4 |
 | ☐ | M3 threaded rod | 0.1 m | 1 | $2 |
-| ☐ | M2 × 8 self-tapping | **126** | 150 | $5 |
+| ☐ | M2 × 8 self-tapping | **132** | 150 | $5 |
 | ☐ | M2 × 5 set screw | **72** | 100 | $14 |
 | ☐ | M3 socket head (8/10/12/16 mm) | **26** | 1 kit | $10 |
 | ☐ | M3 × 4 set screw | 6 | 10 | } $5 |

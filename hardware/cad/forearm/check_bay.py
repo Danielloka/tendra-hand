@@ -10,7 +10,7 @@ import trimesh
 
 OUT = Path(__file__).resolve().parent / "out" / "bay"
 GROUPS = ["servos", "horns", "spools", "idlers", "dowels", "strands", "sheaths", "fan_sheaths", "fan",
-          "spine", "frame_A", "frame_B", "plate_bottom", "transition", "transition_cover", "cover_L", "cover_R", "tip_bearings", "cables"]  # fmt: skip
+          "spine", "frame_A", "frame_B", "beam_A", "beam_B", "plate_bottom", "transition", "transition_cover", "cover_L", "cover_R", "tip_bearings", "cables"]  # fmt: skip
 # intended contacts (press fits, seats): reported but not failures
 EXPECTED = {("horns", "servos"), ("dowels", "frame_A"), ("dowels", "frame_B"), ("dowels", "idlers"), ("idlers", "strands"),
             ("horns", "spools"), ("spools", "strands"),

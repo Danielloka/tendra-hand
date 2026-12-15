@@ -8,7 +8,8 @@ wrist's frame (FRAME_Z_BOTTOM, opening) is final.
 
 Printed parts (PETG or PA-CF, 0.2 mm layers):
 - spine: the bar between the two servo columns; the inner tabs of every servo screw to its sides
-- frame_A / frame_B: per column the outer tab beam, two idler ladders (one per side) and the front wall
+- frame_A / frame_B: per column two idler ladders (one per side) and the front wall
+- beam_A / beam_B: per column the outer tab beam (separate since 2026-12-15, so every tab screw can be reached)
 - plate_bottom (air intake grille + 40 mm fan mount), transition (its floor is the "lane plate": every sheath
   passes it in its own hole)
 Bought: 16 x HLS3606M, 32 x MR63ZZ idlers on 32 x 3 x 6 mm steel dowels, 94 x M2 x 8 self-tapping (64 hand servo tabs, 4 wrist servo
@@ -300,18 +301,38 @@ def _ladder(sx: int, sy: int) -> cq.Workplane:
     return lad
 
 
-def channel_frame(sy: int) -> cq.Workplane:
-    """Outer tab beam + both ladders + the front wall of one column (printed upright, one part). Built at +y
-    and mirrored for column B; each ladder is built from its own lanes (column B's shelves sit at the other
-    spool side, see layout.slots)."""
-    beam = PT.box(-TAB_FACE, TAB_FACE, BEAM_Y[0], BEAM_Y[1] + 0.01, Z_BOT, Z_TOP)
-    front = PT.box(-X_SIDE, X_SIDE, FRONT_Y[0], FRONT_Y[1], Z_BOT, Z_TOP)
-    f = beam.union(front).union(_ladder(+1, sy)).union(_ladder(-1, sy).mirror("YZ"))
-    for y, z, sx in _tab_holes(None, sy, 1):
+# The outer tab beam is its own part (owner 2026-12-15): the ladders stand right outside the outer tabs, so no
+# screwdriver reaches those screws once the frame is there. Build the servo block on the table (spine + 2 beams +
+# 16 servos, every tab screw in the open), slide each frame on from the front, and screw the beam to the front wall
+# from outside (BEAM_SCREW_Z, at x = 0, between the tab holes and > 10 mm from the plate screws in the beam's ends).
+BEAM_SCREW_Z = (6.25, 43.75, 81.25)
+
+
+def tab_beam(sy: int) -> cq.Workplane:
+    """The outer tab beam of one column: the outer tabs of its 8 servos screw into it (along x), the front wall
+    holds it (3 x M2 x 8 from outside, along y), the bottom and lane plates screw into its ends."""
+    b = PT.box(-TAB_FACE, TAB_FACE, BEAM_Y[0], BEAM_Y[1], Z_BOT, Z_TOP)
+    for y, z, sx in _tab_holes(None, +1, 1):
         x0 = sx * TAB_FACE
-        f = f.cut(xcyl(PILOT_M2 / 2, min(x0, x0 - sx * 7), max(x0, x0 - sx * 7), abs(y), z))
+        b = b.cut(xcyl(PILOT_M2 / 2, min(x0, x0 - sx * 7), max(x0, x0 - sx * 7), abs(y), z))
+    yc = (BEAM_Y[0] + BEAM_Y[1]) / 2
+    for z, d in ((Z_BOT, 1), (Z_TOP, -1)):
+        b = b.cut(PT.cyl(PILOT_M2 / 2, min(z, z + 10 * d), max(z, z + 10 * d), 0.0, yc))
+    for z in BEAM_SCREW_Z:
+        b = b.cut(ycyl(PILOT_M2 / 2, BEAM_Y[1] - 6.0, BEAM_Y[1] + 1, 0.0, z))
+    return b.mirror("XZ") if sy < 0 else b
+
+
+def channel_frame(sy: int) -> cq.Workplane:
+    """Both ladders + the front wall of one column (printed upright, one part); the tab beam is separate
+    (tab_beam). Built at +y and mirrored for column B; each ladder is built from its own lanes (column B's
+    shelves sit at the other spool side, see layout.slots)."""
+    front = PT.box(-X_SIDE, X_SIDE, FRONT_Y[0], FRONT_Y[1], Z_BOT, Z_TOP)
+    f = front.union(_ladder(+1, sy)).union(_ladder(-1, sy).mirror("YZ"))
+    for z in BEAM_SCREW_Z:  # the beam's screws, from outside
+        f = f.cut(ycyl(CLEAR_M2 / 2, FRONT_Y[0] - 1, FRONT_Y[1] + 1, 0.0, z))
     for x, y in _plate_screws():
-        if y > 0:
+        if y > 0 and x != 0.0:
             for z, d in ((Z_BOT, 1), (Z_TOP, -1)):
                 f = f.cut(PT.cyl(PILOT_M2 / 2, min(z, z + 10 * d), max(z, z + 10 * d), x, y))
     for sx in (-1, 1):  # side cover screws, into the front wall's ends
@@ -768,6 +789,8 @@ def build() -> dict:
         "spine": spine(),
         "frame_A": channel_frame(+1),
         "frame_B": channel_frame(-1),
+        "beam_A": tab_beam(+1),
+        "beam_B": tab_beam(-1),
         "plate_bottom": plate_bottom(),
         "transition": transition(),
         "transition_cover": transition_cover(),

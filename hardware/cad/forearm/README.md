@@ -133,18 +133,22 @@ Printed (PETG or PA-CF; screws are self-tapping into the print unless noted):
 | Part | What | Fixings |
 |---|---|---|
 | `spine` | bar between the two columns: all inner servo tabs | 32 × M2 × 8 (tabs); the plate screws go into its ends |
-| `frame_A`, `frame_B` | per column: outer tab beam, two idler ladders (slots, dowel holes, stop shelves), front wall with exhaust slots | 32 × M2 × 8 (tabs); the plate and cover screws go into its ends |
+| `beam_A`, `beam_B` | per column: the outer tab beam (separate part since 2026-12-15) | 32 × M2 × 8 (tabs); 3 × M2 × 8 each from outside through the front wall; the plate screws go into its ends |
+| `frame_A`, `frame_B` | per column: two idler ladders (slots, dowel holes, stop shelves), front wall with exhaust slots | the beam's 3 screws pass through it; the plate and cover screws go into its ends |
 | `plate_bottom` | closes the bay at the bottom: intake grille, 40 mm fan mount, fan cable slot (4 mm thick) | 7 × M2 × 8 self-tapping (the centre one counterbored) |
 | `transition` | lane plate (floor, one hole per sheath, exhaust slots) + slotted shell around the fan + flange to the wrist; open at both sides for the wrist's actuator modules (their outer walls close it), a post on the lane plate for the wrist servos' inner tabs | 7 × M2 × 8 self-tapping down into the frames, 4 × M3 up into the wrist's inserts, 4 × M2 × 8 (wrist servo tabs) |
 | `transition_cover` | closes the front window used to reach those screws | fixing not modelled yet |
 | `cover_L`, `cover_R` | spool access covers with exhaust slots at the top, 8 bearing bosses each (the spools' tip support) | 6 × M2 × 8 self-tapping each, into the front walls' ends; MR128ZZ pressed in |
 
 Bought: 16 × HLS3606M, 64 × M2 × 5 set screws, 16 × M2 × 8 spool lock screws (the horns keep Feetech's screws),
-32 × MR63ZZ + 32 × 3 × 6 mm steel dowels, 16 × MR128ZZ, PTFE tube 1 × 2 mm, 94 × M2 × 8 self-tapping (every screw in the bay: tabs, plates, covers; the plates and
+32 × MR63ZZ + 32 × 3 × 6 mm steel dowels, 16 × MR128ZZ, PTFE tube 1 × 2 mm, 100 × M2 × 8 self-tapping (every screw in the bay: tabs, beams, plates, covers; the plates and
 covers were M2.5 until 2026-12-14: an M3 pilot would leave only 0.25 mm of wall there). Later: a 40 × 40 × 10 mm
 5 V fan + 4 × M3 × 16 socket head screws.
 
-**Assembly order:** servos onto the spine and the two frames' beams (all tab screws are still reachable), then
+**Assembly order** (2026-12-15): build the **servo block on the table**: the 16 servos onto the spine and the two
+tab beams (every tab screw is in the open; before 2026-12-15 the beams were part of the frames, and the ladders
+blocked all 32 outer tab screws). Lay the cables into their layers. Slide each frame on from its front (checked: it
+clears the servos, spine and cables all the way), 3 screws through the front wall into the beam. Then
 the 32 idlers and their dowels (from outside, a drop of retaining compound if a dowel is loose), horns, pins, hub, tensioner, screw; then strands; the bottom
 plate (and the fan); the transition (its screws from inside, through the front window), the transition cover and
 the side covers.

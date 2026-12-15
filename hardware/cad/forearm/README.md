@@ -162,14 +162,21 @@ servo model, `parts.grommet()`). Then a flat 3-wire cable **5 × 2 mm, 150 mm lo
 - The **spine** is now a core (|x| ≤ 4.25) the whole height plus one pad under each inner tab; beside the core,
   between the pads, the grommets have room.
 - Each cable turns from its grommet into one of **two layers** (|y| 1.4 / 3.7 centres: levels 0 and 2 inner, 1 and
-  3 outer), runs out and down, and leaves through a **slot in the bottom plate** on each side, outside the fan
-  (|x| 20.5–33.5, |y| ≤ 4.9). `forearm.cable_routes()` / `cables()`; `check_bay.py` checks them.
-- Cable left **below the bottom plate**: 39 mm for the top servos (AR3, BR3) up to 117 mm (AL0, BL0)
-  (`summary.json` → `cables`). So the splitters go in a box right under the bottom plate (next step).
+  3 outer), runs out and down, and leaves through a **notch at the bottom of each side cover** (owner 2026-12-15:
+  the electronics sit outside the forearm for now). The notch is 11 wide (a plug passes) and 13.5 tall, open at the
+  cover's bottom edge; the bottom plate closes it. Levels 0–1 run out low (3.5 mm above the plate), 2–3 above them
+  (10 mm), so no two cables in a layer cross. `forearm.cable_routes()` / `cables()`; `check_bay.py` checks them.
+- Cable left **outside the side cover**: 44 mm for the top servos (AR3, BR3) up to 109 mm (AL0, BL0)
+  (`summary.json` → `cables_spare_outside`). The splitters go right beside the forearm, or use a bus cable as an
+  extension for the top servos.
 - Power (see `research/log.md` 2026-12-15): the URT-2 carries only signal + GND (V pin of its plug removed); 5 V goes
   into the **middle** splitter of each line, each line with its own 5 A fuse.
 
-## Control box under the forearm (2026-12-15, `ebox.py`)
+## Control box under the forearm (2026-12-15, `ebox.py`; parked)
+
+**Parked (owner 2026-12-15):** the electronics go outside the forearm first; the box comes later. `ebox.py` still
+assumes the cables come down through the bottom plate and that the plate has 4 lugs; both are gone now, so update
+it before printing it.
 
 A box that hangs under the bottom plate (same 77.9 × 86.2 outline, **73.5 mm deep**; forearm with the box ~325 mm
 from the wrist centre). It holds the servo bus: **14 SCS-Y4-2012 splitters** (2 lines of 8 servos, 7 per line), the

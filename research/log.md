@@ -11,6 +11,19 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: Control box parked; servo cables out through the side covers
+
+**Goal:** owner: "remove it from Fusion and just add some holes in the side for the wires"; the splitters, URT-2 and
+ESP32 go outside the forearm first (easy to reach and change), a clean box later.
+**Result:** the bottom plate is plain again (no lugs, no cable slots; better for the fan too). Each side cover has a
+notch at its bottom edge, 11 wide (a 10 mm plug passes) and 13.5 tall, closed by the bottom plate. The cables run out
+at two heights (levels 0–1 at 3.5 mm above the plate, 2–3 at 10 mm), so no two in a layer cross. Cable left outside
+the cover: 44 mm (AR3, BR3) to 109 mm (AL0, BL0). `check_bay` for cables, plate and covers: no unexpected
+overlaps. Fusion "Forearm": control box removed from both bays, plate, covers and cables replaced; cables against
+the printed parts in both bays: 0 overlaps. Not saved yet. `ebox.py` kept but parked (it still assumes the old plate).
+**Note:** the notches are a low opening in the chimney; the cables fill part of it. If the fan's air short-circuits,
+close the gaps with foam or tape.
+
 ## 2026-12-15: Control box in Fusion; Forearm saved (version 15)
 
 **Goal:** the control box in the Fusion "Forearm" too, and save it (owner).

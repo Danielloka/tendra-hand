@@ -62,8 +62,12 @@ GROM_X = (P.CASE_HALF - P.CABLE["grommet_z0"] - P.CABLE["grommet_h"], P.CASE_HAL
 GROM_TIP_Y = P.SHAFT_Y + P.HLS_X0 - P.CABLE["grommet_out"]  # 5.79
 SPINE_CORE = GROM_X[0] - CLR  # the spine's core |x| (pads reach out to the tab faces only where a tab is)
 CABLE_LAYERS = (1.4, 3.7)  # |y| of the two cable layers' centres (2 mm thick; the spools' cups start at |y| 5.0)
-CABLE_DOWN_X = (23.5, 30.5)  # |x| where the cables go down through the bottom plate: levels 0-1, levels 2-3
-CABLE_SLOT = (20.5, 33.5, 4.9)  # bottom plate slot per side: |x| from, to; |y| <= (the fan frame ends at |x| 20)
+CABLE_DOWN_X = (23.5, 30.5)  # |x| where the cables go down: levels 0-1, levels 2-3
+# Out through a notch at the bottom of each side cover (owner 2026-12-15: electronics outside for now). Levels 0-1
+# run out low, 2-3 above them, so no two strips in a layer cross. The notch is open at the cover's bottom edge (the
+# bottom plate closes it) and wide enough for a plug (10 x 10 x 5) to pass.
+CABLE_OUT_Z = (3.5, 10.0)  # height of the strips' centre above Z_BOT: levels 0-1, levels 2-3
+CABLE_NOTCH = (5.5, 13.5)  # side cover notch: |y| <=, height above Z_BOT
 TAB_FACE = P.CASE_HALF + P.HLS_TAB_Z[0]  # 6.75: |x| of the tab face (toward the middle) on the beams
 BEAM_Y = (P.SHAFT_Y + P.HLS_X1 + CLR, SLOT_Y_END)  # outer tab beam (y range, + side)
 PILOT_M2 = 1.6  # M2 self-tapping pilot
@@ -360,21 +364,16 @@ def plate_bottom() -> cq.Workplane:
             p = p.cut(PT.cyl(FAN["pilot"] / 2, z0 - 1, z1 + 1, x, y))
     cx, cy = FAN_CABLE
     p = p.cut(PT.box(cx - 2.0, cx + 2.0, cy - 1.5, cy + 1.5, z0 - 1, z1 + 1).edges("|Z").fillet(1.0))
-    x0, x1, hy_s = CABLE_SLOT  # the servo cables, down to the splitters (2026-12-15)
-    for sx in (-1, 1):
-        xa, xb = sorted((sx * x0, sx * x1))
-        p = p.cut(PT.box(xa, xb, -hy_s, hy_s, z0 - 1, z1 + 1).edges("|Z").fillet(0.5))
-    import ebox  # the control box hangs on 4 corner lugs (2026-12-15)
-
-    return p.union(ebox.plate_lugs())
+    return p
 
 
 def cable_routes() -> list[dict]:
     """One route per servo cable (bay frame): the grommet tip, a turn into its layer, then a strip in the plane
-    y = layer: out to the side, down to the bottom plate slot and 10 mm through it. Levels 0/2 in the inner layer,
-    1/3 in the outer; levels 0-1 go down at CABLE_DOWN_X[0], 2-3 at [1], so no two strips in a layer cross."""
+    y = layer: out to the side, down, then out through the side cover's notch and 5 mm past it. Levels 0/2 in the
+    inner layer, 1/3 in the outer; levels 0-1 go down at CABLE_DOWN_X[0] and out low, 2-3 at [1] and out above them,
+    so no two strips in a layer cross."""
     w, t = P.CABLE["flat"]
-    z_under = Z_BOT - BOT_PLATE_T
+    x_face = X_SIDE + COVER_T  # outer face of the side cover
     out = []
     for s in SL:
         g = 1 if s["side"] == "L" else -1  # grommet side in x: away from the spool
@@ -382,11 +381,16 @@ def cable_routes() -> list[dict]:
         ly = CABLE_LAYERS[k % 2]
         xd = CABLE_DOWN_X[k // 2]
         x0 = GROM_X[0] + w / 2
-        pts = [(x0, z), (x0 + 4.0, z), (xd, Z_BOT + 8.0), (xd, z_under - 10.0)]
+        zo = Z_BOT + CABLE_OUT_Z[k // 2]
+        pts = [(x0, z), (x0 + 4.0, z), (xd, max(zo, Z_BOT + 8.0))]
+        if zo < Z_BOT + 8.0:
+            pts.append((xd, zo))
+        pts.append((x_face, zo))
+        length = (GROM_TIP_Y - ly) + sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+        pts.append((x_face + 5.0, zo))
         pts = [(g * x, zz) for x, zz in pts]
-        length = (GROM_TIP_Y - ly) + sum(math.dist(pts[i], pts[i + 1]) for i in range(2)) + (Z_BOT + 8.0 - z_under)
         out.append({"name": s["name"], "g": g, "sy": sy, "z": z, "layer": ly, "pts": pts,
-                    "len_to_plate_underside": length, "spare_below_plate": P.CABLE["len"] - length})  # fmt: skip
+                    "len_to_cover_face": length, "spare_outside": P.CABLE["len"] - length})  # fmt: skip
     return out
 
 
@@ -442,6 +446,9 @@ def side_cover(sx: int) -> cq.Workplane:
         for z in COVER_SCREW_Z:
             c = c.cut(xcyl(CLEAR_M2 / 2, x0 - 1, x1 + 1, sy * sum(FRONT_Y) / 2, z))
     c = c.cut(cover_vents(sx))
+    hy, hz = CABLE_NOTCH  # the servo cables out (open at the bottom edge; the bottom plate closes it)
+    notch = PT.box(x0 - 1, x1 + 1, -hy, hy, Z_BOT - 1, Z_BOT + hz).edges("|X and >Z").fillet(2.0)
+    c = c.cut(notch)
     b0, b1 = P.CASE_HALF + P.BOSS_Z[0], X_SIDE + 0.01  # boss, |x|
     e0, e1 = P.CASE_HALF + P.Z["bearing"][0], P.CASE_HALF + P.Z["bearing"][1]  # bearing seat, |x|
     for s in _side_slots(sx):
@@ -810,7 +817,7 @@ if __name__ == "__main__":
         },
         "section_mm": [round(2 * (X_SIDE + 2.0), 1), round(2 * FRONT_Y[1], 1)],
         "layout": {k: round(v, 2) for k, v in LY.check(SL).items()},
-        "cables": {r["name"]: round(r["spare_below_plate"], 1) for r in cable_routes()},
+        "cables_spare_outside": {r["name"]: round(r["spare_outside"], 1) for r in cable_routes()},
         "ventilation": ventilation(printed),
         "assignment": LY.ASSIGNMENT,
         "params": P.summary(),

@@ -18,7 +18,7 @@
   "plate_bottom": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 24.1
+   "vol_cm3": 24.0
   },
   "transition": {
    "valid": true,
@@ -33,12 +33,12 @@
   "cover_L": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 20.7
+   "vol_cm3": 20.4
   },
   "cover_R": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 20.9
+   "vol_cm3": 20.6
   }
  },
  "bay_frame": {
@@ -62,23 +62,23 @@
   "max_lateral": 44.78,
   "fan_bend_r_min": 18.67
  },
- "cables": {
-  "AL0": 116.9,
-  "AR0": 109.5,
-  "AL1": 100.9,
-  "AR1": 89.1,
-  "AL2": 72.8,
-  "AR2": 60.9,
-  "AL3": 51.1,
-  "AR3": 38.9,
-  "BL0": 116.9,
-  "BR0": 109.5,
-  "BL1": 100.9,
-  "BR1": 89.1,
-  "BL2": 72.8,
-  "BR2": 60.9,
-  "BL3": 51.1,
-  "BR3": 38.9
+ "cables_spare_outside": {
+  "AL0": 108.9,
+  "AR0": 101.5,
+  "AL1": 92.9,
+  "AR1": 81.2,
+  "AL2": 78.2,
+  "AR2": 66.3,
+  "AL3": 56.6,
+  "AR3": 44.4,
+  "BL0": 108.9,
+  "BR0": 101.5,
+  "BL1": 92.9,
+  "BR1": 81.2,
+  "BL2": 78.2,
+  "BR2": 66.3,
+  "BL3": 56.6,
+  "BR3": 44.4
  },
  "ventilation": {
   "inlet_grille_mm2": 623,

@@ -33,6 +33,10 @@ the long end.
   plug), and 5 V goes into the **middle splitter** of each 8-servo line (≤ ~4 servos per link: ~3.3 A at the cap),
   each line fused at **5 A**. Bench supply 5 V / 3 A only for a few servos; the hand needs 5–6 V ≥ 15 A.
 **Conclusion / next:** the bottom box: 14 splitters, URT-2, ESP32, 2 fuses, power input, air in for the fan.
+**Fusion "Forearm" updated** (main bay and "Forearm test (no wrist)"; not saved yet): the 8 printed parts and the
+17 servo bodies swapped for the new STEPs, the 16 servo units and 32 idlers moved 4 mm outward, a new component
+"Servo cables (16)" in each bay (0 overlap with the printed parts). A STEP import of the cables timed out the
+Fusion connection and rolled back the whole script; built from boxes in Fusion instead, one part per call.
 
 ## 2026-12-15: Spool lock-screw holes widened for M2
 

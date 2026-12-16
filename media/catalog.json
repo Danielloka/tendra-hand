@@ -404,6 +404,29 @@
       "width": 1199,
       "height": 800,
       "used_in": ["README.md", "website/content/pages/project.mdx"]
+    },
+    {
+      "file": "videos/2026-12-10-v1-index-finger-test.mp4",
+      "type": "video",
+      "date": "2026-12-10",
+      "hand": "v1",
+      "description": "Silent 13 s portrait loop (720 x 1280, no text) of the first V1 index finger on its test stand. The blue finger opens from a fist; close-up of the three motors and spools in the black forearm column that pull fishing-line tendons; a terminal running the 12-pose TEST; then the knuckle bends, the middle and tip curl, the full fist, and it opens straight again, so it loops. Builder's hands visible, no faces. Background: a table and room at home, out of focus. The clean cut of the social video 03-finger-test (projects/03-finger-test/edit/cut.mp4), without the voiceover and captions.",
+      "alt": "A blue 3D-printed finger on a black motor column curls into a fist and opens again, pulled by tendons from motors below.",
+      "caption": "No motors in the finger: three motors in the forearm pull it with tendons, joint by joint.",
+      "tags": [
+        "finger",
+        "index",
+        "tendons",
+        "test",
+        "motors",
+        "video"
+      ],
+      "width": 720,
+      "height": 1280,
+      "poster": "photos/2026-12-10-v1-index-finger-test-poster.jpg",
+      "used_in": [
+        "website/content/data/gallery.json"
+      ]
     }
   ]
 }

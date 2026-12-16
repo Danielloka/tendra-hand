@@ -13,6 +13,8 @@ export type GalleryItem = {
   caption: string;
   width: number;
   height: number;
+  /** Silent clip: plays muted on repeat as soon as the viewer opens. */
+  loop?: boolean;
 };
 
 const thumbOf = (item: GalleryItem) => (item.type === "video" ? (item.poster ?? item.src) : item.src);
@@ -142,7 +144,19 @@ export function Gallery({ items }: { items: GalleryItem[] }) {
               <div className="lightbox__media">
                 <div className="lightbox__media-inner" key={index}>
                   {item.type === "video" ? (
-                    <video src={item.src} poster={item.poster} controls playsInline preload="none" aria-label={item.alt} width={item.width} height={item.height} />
+                    <video
+                      src={item.src}
+                      poster={item.poster}
+                      controls
+                      playsInline
+                      preload={item.loop ? "auto" : "none"}
+                      autoPlay={item.loop}
+                      muted={item.loop}
+                      loop={item.loop}
+                      aria-label={item.alt}
+                      width={item.width}
+                      height={item.height}
+                    />
                   ) : (
                     <Image src={thumbOf(item)} alt={item.alt} width={item.width} height={item.height} sizes="90vw" />
                   )}

@@ -34,10 +34,9 @@ OUT = Path(__file__).resolve().parents[2] / "print" / "forearm" / "spool_test"
 PAWL_VARIANTS = {"tensioner_pt10": 1.0, "tensioner_pt12": 1.2, "tensioner_pt14": 1.4}
 
 # Test stand (servo frame: z = 0 is the case top; the stand's top face is the horn disc top)
-STAND_TOP = P.HORN_DISC_TOP  # 3.3: the hub sits on this face, as on the horn
+STAND_TOP = P.HORN_DISC_TOP  # 5.8: the hub sits on this face, as on the horn's flat top
 STAND_BOT = STAND_TOP - 10.0
 PIN_PRINT_D = 1.9  # printed pin; the hub hole is 2.1
-BOSS_PRINT_D = P.HORN["hub_d"] - 0.1  # the hub recess is 7.4
 PILOT = 1.7  # M2 / M2.3 self-tapping into PLA (stands in for the servo shaft's thread)
 TIE_X = 40.0  # tie block (strand ends) 40 mm from the shaft
 TIE_HOLE_D = 1.2
@@ -51,8 +50,7 @@ PIN_PRINT_COPIES = 6  # 4 + 2 spares
 def test_stand() -> cq.Workplane:
     base = S.box(-14, TIE_X + 6, -14, 14, STAND_BOT, STAND_TOP)
     base = base.edges("|Z").fillet(4)
-    boss = S.cyl(BOSS_PRINT_D / 2, STAND_TOP - 0.01, P.HORN_HUB_TOP)
-    out = base.union(boss)
+    out = base
     for x, y in S._pin_xy():
         out = out.union(S.cyl(PIN_PRINT_D / 2, STAND_TOP - 0.01, STAND_TOP + P.PIN["up"], x, y))
     out = out.cut(S.cyl(PILOT / 2, STAND_BOT + 1.5, P.HORN_HUB_TOP + 1))

@@ -2,28 +2,28 @@
  "frame": "V1 world (mm); wrist centre W = [-27.5306, 26.25, -12.0236]",
  "kinematics": {
   "drive": {
-   "rod_length": 43.51,
+   "rod_length": 42.05,
    "ball_z_range": [
-    -71.79444358930118,
-    -20.204203100253785
+    -70.28257643158142,
+    -18.70979630623784
    ],
-   "stroke_mm": 48.43645878368351,
-   "screw_turns": 6.054557347960439,
+   "stroke_mm": 48.436685222540355,
+   "screw_turns": 6.054585652817544,
    "nut_force_cont_N": 63.542530417423094,
    "nut_force_peak_N": 152.50207300181543,
    "nut_speed_mm_s": 14.8,
    "u_joint_deg": {
     "pin1": [
-     -67.91452558909025,
-     40.123299149370915
+     -68.50017718676516,
+     39.74479553952618
     ],
     "pin2": [
-     -43.55095322070956,
-     34.0279438017833
+     -43.919806848634664,
+     34.42898727434628
     ],
     "ball": [
-     5.433284990337389,
-     17.316625707357975
+     5.601304612021523,
+     17.894957972882036
     ]
    }
   },
@@ -38,18 +38,18 @@
      10.0
     ]
    ],
-   "flex_cont_Nm": 1.23404077164704,
-   "flex_peak_Nm": 2.9616978519528963,
-   "dev_cont_Nm": 3.7338704761336494,
-   "dev_peak_Nm": 8.961289142720759,
-   "flex_deg_s": 59.84535462051726,
-   "dev_deg_s": 24.91225783010113
+   "flex_cont_Nm": 1.2300130186545302,
+   "flex_peak_Nm": 2.9520312447708723,
+   "dev_cont_Nm": 3.7293192062788147,
+   "dev_peak_Nm": 8.950366095069157,
+   "flex_deg_s": 59.789367159285774,
+   "dev_deg_s": 24.885890530366755
   },
   "full_range": {
-   "flex_cont_min_Nm": 0.3734450572262652,
-   "dev_cont_min_Nm": 2.9726971928406014,
-   "flex_peak_max_Nm": 4.282869120342418,
-   "dev_peak_max_Nm": 10.231462171172279
+   "flex_cont_min_Nm": 0.3630437703416552,
+   "dev_cont_min_Nm": 2.9562550014610234,
+   "flex_peak_max_Nm": 4.284192261940252,
+   "dev_peak_max_Nm": 10.253465619673587
   },
   "bundle": {
    "min_bend_R": 12.079730642373002,
@@ -71,7 +71,7 @@
    ],
    "cut_length_add": 7.0
   },
-  "rod_bundle_gap": 10.538824948538545,
+  "rod_bundle_gap": 10.679279702100086,
   "pocket_reach": 12.565851542971531,
   "clamp_half_x": 12.625,
   "torque_limit": 0.6
@@ -101,11 +101,11 @@
   "dev_lug_B": 3.1,
   "dev_lug_F": 3.1,
   "forearm_top": 44.3,
-  "module_R": 20.7,
-  "module_L": 20.6,
+  "module_R": 21.2,
+  "module_L": 21.2,
   "palm_flange": 8.4,
   "carriage": 2.8,
-  "coupler": 0.9,
+  "coupler": 0.8,
   "collar": 0.4,
   "u_block_R": 0.2,
   "u_block_L": 0.2,
@@ -116,9 +116,9 @@
   "clamp_plate_4": 0.3,
   "clamp_lid": 0.2
  },
- "mass_g_printed_total": 117.0,
+ "mass_g_printed_total": 117.9,
  "wrist_size_q0": {
-  "x": 78.8,
+  "x": 82.7,
   "y": 49.4,
   "z": [
    -129.8,
@@ -190,12 +190,12 @@
   "ok": true
  },
  "fan_gaps_mm": {
-  "module_R": 2.51,
-  "servo_R": 1.91,
-  "horn_R": 1.28,
-  "coupler_R": 2.68,
-  "bearing_mr128_R": 5.23,
-  "collar_R": 5.12,
+  "module_R": 1.99,
+  "servo_R": 4.55,
+  "horn_R": 1.46,
+  "coupler_R": 2.63,
+  "bearing_mr128_R": 4.99,
+  "collar_R": 5.0,
   "carriage_R": null,
   "nut_R": null
  },
@@ -274,5 +274,5 @@
    "orientation": "flat on its back (grooves up)"
   }
  },
- "seconds": 300
+ "seconds": 358
 }

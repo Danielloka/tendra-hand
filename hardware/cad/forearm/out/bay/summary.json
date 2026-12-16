@@ -8,12 +8,12 @@
   "frame_A": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 54.8
+   "vol_cm3": 56.5
   },
   "frame_B": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 54.8
+   "vol_cm3": 56.5
   },
   "beam_A": {
    "valid": true,
@@ -28,12 +28,12 @@
   "plate_bottom": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 24.0
+   "vol_cm3": 25.8
   },
   "transition": {
    "valid": true,
    "solids": 1,
-   "vol_cm3": 53.1
+   "vol_cm3": 56.0
   },
   "transition_cover": {
    "valid": true,
@@ -63,32 +63,32 @@
   "comb_z": -64.0
  },
  "section_mm": [
-  77.9,
+  82.9,
   86.2
  ],
  "layout": {
   "z_free": 102.8,
   "fan_gap": 1.5,
-  "max_lateral": 44.78,
-  "fan_bend_r_min": 18.67
+  "max_lateral": 46.38,
+  "fan_bend_r_min": 18.66
  },
  "cables_spare_outside": {
-  "AL0": 108.9,
-  "AR0": 101.5,
-  "AL1": 92.9,
-  "AR1": 81.2,
-  "AL2": 78.2,
-  "AR2": 66.3,
-  "AL3": 56.6,
-  "AR3": 44.4,
-  "BL0": 108.9,
-  "BR0": 101.5,
-  "BL1": 92.9,
-  "BR1": 81.2,
-  "BL2": 78.2,
-  "BR2": 66.3,
-  "BL3": 56.6,
-  "BR3": 44.4
+  "AL0": 106.4,
+  "AR0": 99.0,
+  "AL1": 90.4,
+  "AR1": 78.7,
+  "AL2": 75.7,
+  "AR2": 63.8,
+  "AL3": 54.1,
+  "AR3": 41.9,
+  "BL0": 106.4,
+  "BR0": 99.0,
+  "BL1": 90.4,
+  "BR1": 78.7,
+  "BL2": 75.7,
+  "BR2": 63.8,
+  "BL3": 54.1,
+  "BR3": 41.9
  },
  "ventilation": {
   "inlet_grille_mm2": 623,
@@ -166,11 +166,11 @@
   ]
  },
  "params": {
-  "bay_half_x": 36.95,
+  "bay_half_x": 39.45,
   "bay_half_y": 40.8,
   "columns_x": [
-   21.35,
-   28.05
+   23.85,
+   30.55
   ],
   "rows_y": [
    38.8,
@@ -185,10 +185,10 @@
   "dowel_bending_stress_stall_MPa": 64.0,
   "idler_friction_factor": 1.02,
   "ratchet_step_deg": 4.0,
-  "tip_bearing_share_ext": 0.74,
-  "tip_bearing_share_flex": 0.43,
-  "tip_bearing_load_stall_N": 86.6,
-  "shaft_moment_without_tip_stall_Nm": 1.68,
+  "tip_bearing_share_ext": 0.76,
+  "tip_bearing_share_flex": 0.49,
+  "tip_bearing_load_stall_N": 89.8,
+  "shaft_moment_without_tip_stall_Nm": 1.98,
   "ratchet_step_strand_mm": 0.349
  }
 }

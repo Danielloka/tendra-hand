@@ -106,9 +106,15 @@ HLS_RANGE_DEG = (
 
 # Aluminium horn (spec "10 配件"): disc dia 18 x 2, hub dia 7 x 4.5 total, 8 x M2 threaded on PCD 12 at 45 deg
 HORN = {"d": 18.0, "disc_t": 2.0, "hub_d": 7.0, "h": 4.5, "pcd": 12.0, "holes": 8, "thread": "M2"}
-HORN_Z0 = HLS["boss_h"] + 0.3  # horn underside above the case top (seated on the spline) (verify)
-HORN_DISC_TOP = HORN_Z0 + HORN["disc_t"]  # 3.3: the spool hub sits on this face
-HORN_HUB_TOP = HORN_Z0 + HORN["h"]  # 5.8
+# Owner, measured 2026-12-15: the hub (collar, dia 7) is UNDER the disc, the disc on top; case top -> disc top 5.8.
+# (Until 2026-12-15 the model had the disc at the bottom and the hub sticking up, disc top 3.3: everything on the
+# spool side now sits 2.5 further out.)
+HORN_Z0 = (
+    HLS["boss_h"] + 0.3
+)  # horn underside (collar bottom) above the case top (seated on the spline)
+HORN_DISC_Z0 = HORN_Z0 + HORN["h"] - HORN["disc_t"]  # 3.8: disc underside (collar top)
+HORN_DISC_TOP = HORN_Z0 + HORN["h"]  # 5.8 (measured): flat top face, the spool hub sits on it
+HORN_HUB_TOP = HORN_DISC_TOP  # the horn's top face (the stock screw's head sits on it)
 
 # -----------------------------------------------------------------------------------------------------
 # 2. Tensioner spool (ORCA-style, adapted): hub on the horn + ratchet + tensioner

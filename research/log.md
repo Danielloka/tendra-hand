@@ -11,6 +11,26 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Conclusion / next:** what I learned and what to try next
 ```
 
+## 2026-12-15: HLS horn is 2.5 mm taller than modelled; spool side 2.5 out
+**Goal:** the owner found that the spool stack would not fit on a real HLS3606M: the aluminium horn sits higher than in the model.
+**Setup:** owner's photo and caliper measurements of a real HLS3606M with its stock horn; `hardware/cad/forearm/params.py` (horn), `forearm.py`, `layout.py`, `wrist/wrist_params.py`, `wrist/wrist.py`.
+**Result:**
+- **The Ø7 collar is under the disc and the disc is on top:** case top → disc top is **5.8 mm** (measured), and the model had 3.3. The horn's top is flat, with only the stock M2.3 screw head on it.
+- The owner considered thinning the spine and beams so the servos sit 2.5 mm further in. Claude found that the full 2.5 mm makes each horn disc (Ø18) hit the neighbouring case bottom by about 1.2 mm, because the columns interleave. **Owner's decision: just move the spool side 2.5 mm out.** The servos, spine and beams stay as they are, and the spools, idlers, lanes, covers and tip bearings move out 2.5 mm each side.
+- Forearm bay **77.9 → 82.9** × 86.2. The fan's largest move is 46.4 (`DMAX_REF`, was 44.8), the tightest bend is R 18.7 (PTFE ≥ 15) and the fan gap is unchanged at 1.50. The spool hub's old recess for the upward hub became a pocket for the screw head only. Old printed spools still fit (their recess just stays empty).
+- **Wrist:** the coupler, MR128 bearing, collar and lead screw moved 2.5 up. At the hard-stop corner (flex +52, dev −32), the carriage and nut then hit the collar by about 1.3 mm. Fix (owner): the carriage window moved 1.5 up (`ROD_BALL_Z` −70.5…−18.5, rod 42.05) and the coupler's head pocket went 2.6 → 2.0 (coupler 8.1 tall). Clearances: 0.82 carriage ↔ collar, 0.21 nut flange ↔ module top. Lead screw ~80 mm (was 82).
+- **Checks:** tests pass (113). `check_bay`: no real clash. Besides the intended fits there are only the known fan sheath-on-sheath contacts (56 mm³ of mesh overlap) and a new 0.08 mm sliver where each fan sheath starts on the transition (1.5 mm³ for all 32, two faces meeting, not a collision). Wrist sweep: all 15 poses clear, stops OK, fan ≥ 1.46 mm from the drive parts.
+- **Fusion "Forearm" updated (not saved):**
+  - All 17 servo + spool sets (main bay + test bay): horn, hub, tensioner, centre screws and tip bearing replaced, the 4 drive pins 2.5 up.
+  - The 64 idlers 2.5 out.
+  - Frames, covers, bottom plate, transition and transition cover replaced in both bays.
+  - The tendon and PTFE sketches redrawn from the code in both bays. They were still from before the columns moved 4 mm apart earlier the same day.
+  - Both wrist drives replaced (28 parts at q = 0).
+  - Fusion interference: main bay only the intended fits (dowels, centre screws, drive pins, pawl preload 1.4 mm³ per spool); wrist drives vs forearm top, frames, spine and transition: none.
+  - The servo cables were not redrawn. They still run out through the notches but end 2.5 mm closer to the cover face.
+
+**Conclusion / next:** measure bought parts before designing around a drawing; the HLS drawing doesn't show which way the horn sits.
+
 ## 2026-12-15: V1 hand firmware rewritten for the HLS3606M (0.5.0)
 **Goal:** owner: rewrite the hand firmware for the Feetech HLS3606M servos, starting with 3 (index finger, IDs 1–3), ready for all 16 (and 18 with the wrist later), so it can be tested alongside the hardware build. Owner decisions: archive the old SCS0009 code, keep calibration in the ESP32's flash, and if the PC goes quiet, hold first and then relax.
 **Setup:** env `hand_v1_servo`, `firmware/src/hand_v1/` + `src/hls_protocol.h` + `src/servo_ramp.h`; FE-URT on UART1 (TX 17 / RX 18) at 1 Mbps. Old firmware 0.4.0 is in `firmware/archive/scs0009_v1/` and has the git tag `fw-scs0009-v1-0.4.0`.

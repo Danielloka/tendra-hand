@@ -67,10 +67,11 @@ def grommet() -> cq.Workplane:
 
 def horn() -> cq.Workplane:
     h = P.HORN
-    disc = cyl(h["d"] / 2, P.HORN_Z0, P.HORN_DISC_TOP)
-    hub = cyl(h["hub_d"] / 2, P.HORN_DISC_TOP - 0.1, P.HORN_HUB_TOP)
+    hub = cyl(
+        h["hub_d"] / 2, P.HORN_Z0, P.HORN_DISC_Z0 + 0.1
+    )  # collar on the spline, under the disc
+    disc = cyl(h["d"] / 2, P.HORN_DISC_Z0, P.HORN_DISC_TOP)
     out = disc.union(hub)
-    out = out.cut(cyl(4.4 / 2, P.HORN_HUB_TOP - 2.0, P.HORN_HUB_TOP + 1))  # screw head recess
     out = out.cut(cyl(2.4 / 2, P.HORN_Z0 - 1, P.HORN_HUB_TOP + 1))
     spline_top = P.HLS["boss_h"] + P.HLS["spline_h"]
     out = out.cut(cyl(P.HLS["spline_d"] / 2, P.HORN_Z0 - 1, spline_top))  # 25T spline bore
@@ -79,7 +80,7 @@ def horn() -> cq.Workplane:
         out = out.cut(
             cyl(
                 0.8,
-                P.HORN_Z0 - 1,
+                P.HORN_DISC_Z0 - 1,
                 P.HORN_DISC_TOP + 1,
                 h["pcd"] / 2 * math.cos(a),
                 h["pcd"] / 2 * math.sin(a),
@@ -144,8 +145,9 @@ def hub() -> cq.Workplane:
     out = plate.union(core).union(flange).union(cup).union(post)
     # underside: horn hub recess with room for the stock horn screw's head, pin holes (blind, 0.5 roof); post top:
     # the lock screw's pilot
-    out = out.cut(cyl(P.HORN["hub_d"] / 2 + 0.2, z["hub0"] - 1, P.HORN_HUB_TOP + 0.2))
-    out = out.cut(cyl(P.HORN_SCREW[0] / 2 + 0.3, P.HORN_HUB_TOP, horn_head_top() + 0.3))
+    out = out.cut(
+        cyl(P.HORN_SCREW[0] / 2 + 0.3, z["hub0"] - 1, horn_head_top() + 0.3)
+    )  # horn screw head
     for x, y in _pin_xy():
         out = out.cut(
             cyl(P.PIN["d"] / 2 + 0.05, z["hub0"] - 1, z["hub0"] + P.PIN["up"] + 0.1, x, y)

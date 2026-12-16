@@ -584,7 +584,7 @@ TAB_HOLE_X = (
     SX - P.HLS_HOLE_X[1],
 )  # outer / inner tab hole x (the case points inward)
 SCREW_TOP = -14.0
-SCREW_BOTTOM = P.COUPLER_Z[0] + 2.7  # inside the coupler
+SCREW_BOTTOM = P.COUPLER_Z[0] + 2.1  # inside the coupler, just above the horn screw head pocket
 
 
 def carriage_bottom(ball_z: float) -> float:
@@ -692,11 +692,11 @@ def make_coupler():
     zd = z1 - 2.6  # the disc stays under the bearing plate's shoulder (0.6 gap); a boss reaches the inner race
     c = fuse(cyl_z(z0, zd, SX, SY, 7.5), cyl_z(zd - 0.01, P.BEARING_Z[0], SX, SY, 4.4))
     c = c.cut(cyl_z(SCREW_BOTTOM - 0.3, P.BEARING_Z[0] + 0.1, SX, SY, (P.SCREW["d"] + 0.1) / 2))
-    c = c.cut(cyl_z(z0 - 0.1, z0 + 2.6, SX, SY, 3.8))  # the horn's hub
+    c = c.cut(cyl_z(z0 - 0.1, z0 + 2.0, SX, SY, 3.8))  # the stock horn screw's head (1.6; horn top is flat)
     for k in range(4):
         a = math.radians(22.5 + 90 * k)
         c = c.cut(cyl_z(z0 - 0.1, z0 + 3.0, SX + 6.0 * math.cos(a), SY + 6.0 * math.sin(a), 1.15))
-    zs = (z0 + 2.6 + zd) / 2
+    zs = (z0 + 2.0 + zd) / 2
     for a in (0.0, 90.0):
         d = np.array([math.cos(math.radians(a)), math.sin(math.radians(a)), 0])
         c = c.cut(cyl((SX, SY, zs) + d * 3.0, (SX, SY, zs) + d * 8.0, 1.25))

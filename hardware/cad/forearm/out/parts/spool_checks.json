@@ -5,7 +5,7 @@
  "hat_wall_mm": 1.48,
  "anchor_bridge_mm": 0.9,
  "anchor_wall_to_hub_bore_mm": 0.8,
- "solid_between_horn_head_and_pilot_mm": 3.2,
+ "solid_between_horn_head_and_pilot_mm": 5.7,
  "anchor_wall_to_tensioner_bore_mm": 0.6,
  "anchor_chord_deg": 86.4,
  "hat_wall_at_head_mm": 1.77,
@@ -13,7 +13,7 @@
  "head_below_hat_top_mm": 1.2,
  "hat_inside_hex": true,
  "lock_screw_in_post_mm": 7.2,
- "spool_top_mm": 22.2,
+ "spool_top_mm": 24.7,
  "hub_tensioner_clash_mm3": 0.0,
  "pawl_preload_overlap_mm3": 1.432
 }

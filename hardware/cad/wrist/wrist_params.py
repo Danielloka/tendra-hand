@@ -208,7 +208,7 @@ ROD_P = (31.5, -14.0, 0.0)  # palm frame: centre of the U-joint (pin 1, along pa
 # corners of the hard-stop rectangle the flex lever shrinks (continuous 0.36 N m there; everyday range unaffected).
 SCREW_XY = (25.5, 0.0)  # lead-screw axis (right module; x mirrored): the horn and the nut flange clear the fan tubes
 ROD_B_DY = -18.5  # ball centre y on the carriage front (the ball link's cup clears the module's front wall)
-ROD_BALL_Z = (-72.0, -20.0)  # ball centre z at the carriage's lowest / highest (module stack, 6b): the rod length is
+ROD_BALL_Z = (-70.5, -18.5)  # (1.5 up on 2026-12-15: the collar moved 2.5 up with the real horn) ball centre z at the carriage's lowest / highest (module stack, 6b): the rod length is
 # chosen so that the balls' travel over the hard-stop rectangle (51.6 mm, both sides) sits in the middle of this
 ROD_D = 3.0  # M3 threaded rod (steel); the length between the U-joint and the ball is set by turning it in the head
 U_PIN1 = "M3 x 12 socket head screw: thread-formed ~7 mm into the spacer boss and the lug, its plain shank is the axle"
@@ -233,7 +233,10 @@ SERVO_TORQUE_LIMIT = 0.6  # fraction of stall set in the wrist servos (firmware)
 # 6b. Module stack (wrist frame z, right module; everything mirrors in x). The servo's shaft points up (+z), its case
 #     lies along x pointing inward (long end toward the middle) at y = 0, inside the fan's split.
 SERVO_TOP_Z = -102.0  # case top (output face): the fan's lowest tube above the case is at ~ -100.4
-COUPLER_Z = (SERVO_TOP_Z + 3.3, SERVO_TOP_Z + 12.0)  # on the horn disc top, up to the bearing
+# on the horn disc top, up to the bearing. Owner measured 2026-12-15: the disc top is 5.8 above the case top (the
+# horn's collar is under the disc), not 3.3: coupler, bearing, collar and screw moved 2.5 up.
+_DISC_TOP = HORN_DISC_TOP if FA is not None else 5.8
+COUPLER_Z = (SERVO_TOP_Z + _DISC_TOP, SERVO_TOP_Z + _DISC_TOP + 8.1)  # 8.1 tall (8.7 until the head pocket went 2.6 -> 2.0)
 BEARING_Z = (COUPLER_Z[1] + 0.3, COUPLER_Z[1] + 0.3 + MR128[2])  # MR128ZZ in the module's bearing plate
 COLLAR_Z = (BEARING_Z[1] + 0.2, BEARING_Z[1] + 3.2)  # printed collar with an M3 set screw (takes the push)
 CARRIAGE = {"h": 12.0, "plate_t": 4.0, "half_x": 11.0, "half_y": 11.8, "body_r": 7.6}

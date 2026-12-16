@@ -15,7 +15,7 @@ Lab notebook for Tendra Hand. Newest entries at the top.
 **Goal:** on a test print of the spine with a real HLS3606M, the cable grommet (and the cable leaving it) would not fit beside the spine's core (owner's photos, 2026-12-16).
 **Setup:** `hardware/cad/forearm/forearm.py` (`GROM_CLR`, `SPINE_CORE`).
 **Result:** the core kept only 0.5 mm (`CLR`) from the modelled 6 × 4 grommet, which is too little for the real rubber grommet plus FDM tolerance. New `GROM_CLR` = 1.5 mm: core |x| 4.25 → 3.25 (8.5 → 6.5 mm wide). Servos, tab pads, tab and plate screws unchanged; the gaps to the neighbouring pads were already 3.5 mm.
-**Fusion "Forearm" updated** (main bay and "Forearm test (no wrist)"; not saved): spine body swapped for the new STEP (19.6 → 16.2 cm³, same place); spine vs the 34 bodies around it in each bay: 0 overlap.
+**Fusion "Forearm" updated and saved by the owner** (main bay and "Forearm test (no wrist)"): spine body swapped for the new STEP (19.6 → 16.2 cm³, same place); spine vs the 34 bodies around it in each bay: 0 overlap.
 **Conclusion / next:** reprint the spine test section. If it is still tight, measure the grommet (width across the case, height along the shaft, how far it sticks out) and update `P.CABLE`.
 
 ## 2026-12-15: HLS horn is 2.5 mm taller than modelled; spool side 2.5 out

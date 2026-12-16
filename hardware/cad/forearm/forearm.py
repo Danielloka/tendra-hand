@@ -65,7 +65,9 @@ SPINE_HALF_Y = P.SHAFT_Y + P.HLS_X0 - CLR  # the cases' inner ends at +-9.79
 # outside the fan, to the bus splitters under it.
 GROM_X = (P.CASE_HALF - P.CABLE["grommet_z0"] - P.CABLE["grommet_h"], P.CASE_HALF - P.CABLE["grommet_z0"])  # 4.75..8.75
 GROM_TIP_Y = P.SHAFT_Y + P.HLS_X0 - P.CABLE["grommet_out"]  # 5.79
-SPINE_CORE = GROM_X[0] - CLR  # the spine's core |x| (pads reach out to the tab faces only where a tab is)
+GROM_CLR = 1.5  # grommet <-> spine core. Owner 2026-12-16 (test print): with CLR (0.5) the real grommet and
+# its cable did not fit beside the core, so the core is narrower (8.5 -> 6.5 wide); servos and pads stay put
+SPINE_CORE = GROM_X[0] - GROM_CLR  # 3.25: the spine's core |x| (pads reach out to the tab faces only where a tab is)
 CABLE_LAYERS = (1.4, 3.7)  # |y| of the two cable layers' centres (2 mm thick; the spools' cups start at |y| 5.0)
 CABLE_DOWN_X = (23.5, 30.5)  # |x| where the cables go down: levels 0-1, levels 2-3
 # Out through a notch at the bottom of each side cover (owner 2026-12-15: electronics outside for now). Levels 0-1

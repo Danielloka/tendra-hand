@@ -168,7 +168,7 @@ servo model, `parts.grommet()`). Then a flat 3-wire cable **5 × 2 mm, 150 mm lo
 - The two columns sit **4 mm further apart each** (`SHAFT_Y` 11.5 → 15.5): between them is a **cable slab**,
   |y| < 5 (the spools' cups start at |y| 5.0). The sheath fan above keeps its height and angle (largest move
   41.7 → 44.8 mm, smallest gap still 1.50, bends ≥ R 18.8).
-- The **spine** is now a core (|x| ≤ 4.25) the whole height plus one pad under each inner tab; beside the core,
+- The **spine** is now a core (|x| ≤ 3.25, 1.5 mm from the grommets since 2026-12-16; was 4.25) the whole height plus one pad under each inner tab; beside the core,
   between the pads, the grommets have room.
 - Each cable turns from its grommet into one of **two layers** (|y| 1.4 / 3.7 centres: levels 0 and 2 inner, 1 and
   3 outer), runs out and down, and leaves through a **notch at the bottom of each side cover** (owner 2026-12-15:

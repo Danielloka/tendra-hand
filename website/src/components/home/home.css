@@ -404,4 +404,5 @@
   .home-cta__inner > :last-child {
     margin-top: var(--space-7);
   }
+  .home-cta__actions { display: grid; justify-items: center; gap: var(--space-5); }
 }

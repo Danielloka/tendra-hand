@@ -1,0 +1,29 @@
+/* Waitlist pill (WaitlistNote.tsx). Tokens only. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .waitlist-note {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    text-decoration: none;
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .waitlist-note:hover {
+    text-decoration: none;
+    border-color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+  .waitlist-note__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+  .waitlist-note__text { color: var(--text-muted); }
+  .waitlist-note__link { color: var(--accent-ink); font-weight: 600; }
+  .waitlist-note:hover .waitlist-note__link { text-decoration: underline; text-underline-offset: 0.18em; }
+}

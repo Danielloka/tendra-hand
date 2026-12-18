@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/ui/Reveal";
+import { WaitlistNote } from "@/components/ui/WaitlistNote";
 import { home } from "./content";
 
 /** Closing band. Its button is the only primary button in this view. */
@@ -13,10 +14,11 @@ export function ClosingCta() {
         <Reveal as="p" className="lead home-cta__lead" delay={100}>
           {lead}
         </Reveal>
-        <Reveal delay={200}>
+        <Reveal delay={200} className="home-cta__actions">
           <a className="btn btn--primary btn--lg" href={href}>
             {label}
           </a>
+          <WaitlistNote />
         </Reveal>
       </div>
     </section>

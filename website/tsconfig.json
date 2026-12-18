@@ -41,7 +41,9 @@
     ".next-review/types/**/*.ts",
     ".next-review/dev/types/**/*.ts",
     ".next-perf/types/**/*.ts",
-    ".next-perf/dev/types/**/*.ts"
+    ".next-perf/dev/types/**/*.ts",
+    ".next-sec/types/**/*.ts",
+    ".next-sec/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

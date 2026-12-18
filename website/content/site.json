@@ -21,6 +21,10 @@
       "href": "/contact"
     },
     {
+      "label": "Waitlist",
+      "href": "/waitlist"
+    },
+    {
       "label": "Docs",
       "href": "/docs"
     }

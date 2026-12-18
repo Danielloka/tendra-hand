@@ -11,7 +11,7 @@ export { OG_IMAGE };
  */
 
 export type PageFrontmatter = { title: string; kicker?: string; lead?: string; description?: string; /** <title> when the H1 is not the best search title (no brand). */ seoTitle?: string; updated?: string };
-export type PageSlug = "project" | "hardware" | "software" | "gallery" | "log" | "contact";
+export type PageSlug = "project" | "hardware" | "software" | "gallery" | "log" | "contact" | "waitlist";
 
 export type LogFrontmatter = { title: string; date: string; summary: string; cover?: string; tags?: string[] };
 export type LogPost = LogFrontmatter & { slug: string; href: string };

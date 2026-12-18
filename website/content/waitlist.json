@@ -1,0 +1,52 @@
+{
+  "title": "Reserve your place",
+  "lead": "Takes 30 seconds. Only the email and the first two questions are required.",
+  "fields": {
+    "email": { "label": "Email", "placeholder": "you@example.com" },
+    "role": {
+      "label": "Who are you?",
+      "options": [
+        { "value": "lab", "label": "University or research lab" },
+        { "value": "company", "label": "Robotics or AI company" },
+        { "value": "hobbyist", "label": "Maker or hobbyist" },
+        { "value": "education", "label": "School or teacher" },
+        { "value": "other", "label": "Something else" }
+      ]
+    },
+    "interest": {
+      "label": "What would you want?",
+      "options": [
+        { "value": "kit", "label": "A kit to build myself" },
+        { "value": "assembled", "label": "A ready-built hand" },
+        { "value": "following", "label": "Just following along" }
+      ]
+    },
+    "budget": {
+      "label": "Expected price (optional)",
+      "placeholder": "Choose a range",
+      "options": [
+        { "value": "under_500", "label": "Under $500" },
+        { "value": "500_1500", "label": "$500 – $1,500" },
+        { "value": "1500_3000", "label": "$1,500 – $3,000" },
+        { "value": "3000_6000", "label": "$3,000 – $6,000" },
+        { "value": "over_6000", "label": "More than $6,000" },
+        { "value": "unsure", "label": "Not sure yet" }
+      ]
+    },
+    "country": { "label": "Country (optional)", "placeholder": "e.g. Norway" },
+    "note": { "label": "What would you use it for? (optional)", "placeholder": "Grasping research, a humanoid project, teaching…" },
+    "consent": { "label": "Email me about Tendra Hand availability. I can leave the list at any time." }
+  },
+  "submit": "Join the waitlist",
+  "sending": "Joining…",
+  "success": {
+    "title": "You're on the list.",
+    "body": "Thank you. We will write when there is real news about kits and hands. Until then, follow the build on X and Instagram."
+  },
+  "errors": {
+    "email": "Please enter a valid email address.",
+    "required": "Please answer the first two questions and tick the box.",
+    "busy": "A lot of people are signing up right now. Please try again in a few minutes.",
+    "server": "Something went wrong on our side. Please try again in a moment, or email tendrahand@gmail.com."
+  }
+}

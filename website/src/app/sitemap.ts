@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/journey", gitLastModified("content/journey.json")],
     ["/gallery", await pageDate("gallery", "content/data/gallery.json")],
     ["/contact", await pageDate("contact")],
+    ["/waitlist", await pageDate("waitlist")],
   ];
   const docsPages: [string, string | undefined][] = [
     ["/docs", newest(...getAllDocSlugs().map((s) => gitLastModified(`content/docs/${s}.mdx`)))],

@@ -12,3 +12,6 @@ public/media/
 
 # Vercel CLI link folder
 .vercel
+
+# Local env (Supabase keys for the waitlist, etc.)
+.env*.local

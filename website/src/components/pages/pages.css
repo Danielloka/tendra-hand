@@ -572,6 +572,74 @@
   }
   .contact-cards__note a:not(.btn) { text-decoration: underline; }
 
+  /* ---- Waitlist form ------------------------------------------------------------ */
+  .waitlist { width: 100%; max-width: 40rem; margin-top: var(--space-6); }
+  .waitlist__card {
+    display: grid;
+    gap: var(--space-5);
+    padding: clamp(var(--space-5), 1rem + 2.5vw, var(--space-7));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+  }
+  .waitlist__title { font-size: var(--fs-h3); font-weight: 600; letter-spacing: var(--tracking-heading); }
+  .waitlist__lead { margin-top: calc(-1 * var(--space-3)); color: var(--text-muted); font-size: var(--fs-small); }
+  .waitlist__field { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+  .waitlist__field > label,
+  .waitlist__field > legend { padding: 0; font-size: var(--fs-small); font-weight: 600; }
+  .waitlist__field > legend { margin-bottom: var(--space-2); }
+  .waitlist__row { display: grid; gap: var(--space-5); align-items: end; }
+  @media (min-width: 40rem) { .waitlist__row { grid-template-columns: 1fr 1fr; } }
+
+  .waitlist__field :where(input, select, textarea) {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--text-muted); /* 3:1 non-text contrast */
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    font-size: var(--fs-body);
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .waitlist__field textarea { resize: vertical; min-height: 5.5rem; }
+  .waitlist__field :where(input, select, textarea)::placeholder { color: var(--text-muted); }
+  .waitlist__field :where(input, select, textarea):focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* Radio choices as pills. */
+  .waitlist__choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .waitlist__choice { position: relative; cursor: pointer; }
+  .waitlist__choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .waitlist__choice span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--text-muted); /* 3:1 non-text contrast */
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-small);
+    transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .waitlist__choice:hover span { border-color: var(--accent); }
+  .waitlist__choice input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .waitlist__choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .waitlist__consent { display: flex; gap: var(--space-3); align-items: flex-start; font-size: var(--fs-small); color: var(--text-muted); cursor: pointer; }
+  .waitlist__consent input { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.15rem; accent-color: var(--accent); }
+  .waitlist__hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .waitlist__error { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--bg-alt); color: var(--text); font-size: var(--fs-small); }
+  .waitlist__submit { justify-self: start; }
+
+  .waitlist__done { justify-items: start; }
+  .waitlist__done h2 { font-size: var(--fs-h3); font-weight: 600; letter-spacing: var(--tracking-heading); }
+  .waitlist__done p { color: var(--text-muted); }
+  .waitlist__check { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--success-soft); color: var(--success); }
+  .waitlist__check svg { width: 1.5rem; height: 1.5rem; }
+
   /* ---- 404 --------------------------------------------------------------------- */
   .not-found { min-height: 60vh; display: grid; align-content: center; }
 }

@@ -90,8 +90,6 @@
     .page--project .project-stats { max-width: min(40rem, 54%); }
   }
 
-  .project-waitlist { margin-top: var(--space-6); }
-
   /* ---- Stats row ---------------------------------------------------------------- */
   .project-stats {
     display: grid;

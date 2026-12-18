@@ -7,7 +7,7 @@ import { mainLoc } from "@/components/seo/urls";
 import { siteConfig } from "@/lib/site";
 import { ProjectHand } from "@/components/three/ProjectHand";
 import { CountUp } from "@/components/ui/CountUp";
-import { WaitlistNote } from "@/components/ui/WaitlistNote";
+import { WaitlistCallout } from "@/components/ui/WaitlistCallout";
 import "./project.css";
 
 export const generateMetadata = () => pageMetadata("project");
@@ -50,7 +50,7 @@ export default async function ProjectPage() {
               </li>
             ))}
           </ul>
-          <WaitlistNote className="project-waitlist" />
+          <WaitlistCallout className="project-waitlist" />
         </>
       }
     />

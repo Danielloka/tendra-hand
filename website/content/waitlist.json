@@ -1,5 +1,11 @@
 {
-  "note": { "text": "The first hands are coming.", "link": "Join the waitlist", "href": "/waitlist" },
+  "callout": {
+    "kicker": "Waitlist",
+    "title": "Be first to get a Tendra Hand.",
+    "body": "Kits and ready-built hands are coming. Join the free waitlist to hear first. No payment, no spam.",
+    "button": "Join the waitlist",
+    "href": "/waitlist"
+  },
   "title": "Reserve your place",
   "lead": "Takes 30 seconds. Only the email and the first two questions are required.",
   "fields": {

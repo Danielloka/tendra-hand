@@ -1,0 +1,46 @@
+/* Waitlist card (WaitlistCallout.tsx). Tokens only. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .waitlist-callout {
+    display: grid;
+    gap: var(--space-4);
+    align-items: center;
+    padding: var(--space-5) clamp(var(--space-5), 1rem + 2vw, var(--space-6));
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    border-radius: var(--radius-lg);
+    background: var(--accent-soft);
+    box-shadow: var(--shadow-sm);
+  }
+  @media (min-width: 48rem) {
+    .waitlist-callout { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); }
+  }
+  .waitlist-callout__text { display: grid; gap: var(--space-2); }
+  .waitlist-callout__kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--accent-ink);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .waitlist-callout__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .waitlist-callout__title {
+    font-size: var(--fs-h4);
+    font-weight: 700;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--tracking-heading);
+  }
+  .waitlist-callout__body { max-width: 34rem; color: var(--text-muted); font-size: 0.9375rem; }
+  .waitlist-callout__button { justify-self: start; }
+  @media (min-width: 48rem) { .waitlist-callout__button { justify-self: end; } }
+
+  /* Placement */
+  .story-waitlist { position: relative; z-index: 1; padding-block: var(--space-4) var(--space-6); }
+  /* With the scroll story on desktop, the card stays in the text column, left of the hand. */
+  @media (min-width: 64rem) {
+    .motion .story-waitlist__card { max-width: 36rem; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .motion .story-waitlist__card .waitlist-callout__button { justify-self: start; }
+  }
+  .project-waitlist { width: 100%; max-width: 44rem; margin-top: var(--space-6); }
+}

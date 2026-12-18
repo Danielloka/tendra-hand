@@ -89,9 +89,6 @@
 }
 .icon-btn:hover { background: var(--bg-alt); color: var(--text); }
 .icon-btn svg { width: 18px; height: 18px; }
-.theme-toggle .icon-sun { display: none; }
-:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
-:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 
 /* ---- Buttons --------------------------------------------------------------
    Pill-shaped. Primary = blue fill, secondary = soft grey fill,
@@ -150,8 +147,6 @@
 }
 /* Dark: --bg-alt is barely lighter than --bg (and darker than the nav glass),
    so the pill would almost vanish. Lift it one step. */
-:root[data-theme="dark"] .btn--secondary { background: var(--surface-raised); }
-:root[data-theme="dark"] .btn--secondary:hover { background: var(--border); }
 
 .btn--outline {
   border-color: var(--accent);
@@ -203,7 +198,6 @@ a.card:hover { text-decoration: none; color: var(--text); }
   background: var(--media-bg, linear-gradient(160deg, #eef4fd, #f7f7f9));
   color: var(--accent);
 }
-:root[data-theme="dark"] .card__media { --media-bg: linear-gradient(160deg, #10233b, #1c1c1e); }
 .card__media svg { width: 34%; height: auto; }
 .card__kicker { font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
 .card__title { font-size: var(--fs-h4); font-weight: 600; letter-spacing: -0.015em; }
@@ -334,10 +328,6 @@ a.card:focus-visible .card__more {
 .tok-n { color: #1c52b8; }                           /* number */
 .tok-f { color: #2f5d8a; }                           /* function */
 .tok-p { color: var(--text-muted); }                 /* punctuation / prompt */
-:root[data-theme="dark"] .tok-k { color: #ff7ac6; }
-:root[data-theme="dark"] .tok-s { color: #ff9f7a; }
-:root[data-theme="dark"] .tok-n { color: #8ab8ff; }
-:root[data-theme="dark"] .tok-f { color: #7fc8ff; }
 
 /* ---- Stat (count-up numbers) --------------------------------------------- */
 .stat { display: grid; gap: var(--space-1); }

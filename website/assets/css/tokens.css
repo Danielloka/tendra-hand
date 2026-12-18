@@ -1,7 +1,6 @@
 /* ==========================================================================
    Tendra Hand — design tokens
-   Clean, open, friendly. Light is the default; dark is opt-in via
-   <html data-theme="dark">.
+   Clean, open, friendly. Light only (dark mode removed 2026-12-18).
 
    Every component reads these variables; never hard-code colours elsewhere.
    Contrast ratios are measured live on /styleguide (target: WCAG AA).
@@ -10,7 +9,7 @@
 :root {
   color-scheme: light;
 
-  /* ---- Colour: light (default) ------------------------------------------ */
+  /* ---- Colour ------------------------------------------ */
   --bg: #ffffff;
   --bg-alt: #f5f5f7;           /* alternating sections, like Apple's grey bands */
   --surface: #ffffff;          /* cards */
@@ -103,40 +102,3 @@
   --stagger: 80ms;      /* delay between revealed lines */
 }
 
-/* ---- Colour: dark (opt-in) ---------------------------------------------- */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --bg: #000000;
-  --bg-alt: #111113;
-  --surface: #1c1c1e;
-  --surface-raised: #232326;
-  --border: #2e2e32;
-  --border-strong: #48484c;
-  --text: #f5f5f7;
-  --text-muted: #a1a1a6;
-  --text-faint: #6e6e73;
-
-  --accent: #2f8cff;
-  --accent-hover: #4d9dff;
-  --accent-ink: #4da0ff;
-  --on-accent: #000000;
-  --accent-soft: #0f2640;
-
-  --success: #4cd07d;
-  --success-soft: #10291a;
-  --warm: #ffb65c;
-  --warm-soft: #33230f;
-
-  --nav-glass: rgb(22 22 23 / 0.72);
-
-  --vivid-blue: #4d9dff;
-  --vivid-violet: #9a80ff;
-  --vivid-teal: #2fd0bf;
-  --vivid-pink: #ff7ab0;
-  --vivid-amber: #ffb340;
-
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 12px 32px rgb(0 0 0 / 0.45);
-  --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.55);
-}

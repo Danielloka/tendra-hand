@@ -10,7 +10,6 @@ import {
   PMREMGenerator,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { useTheme } from "@/lib/theme";
 import { HandMaterials, readPalette } from "./materials";
 
 /** Static model of the full 5-finger Tendra Hand V1 (made by scripts/v1-to-glb.py). */
@@ -103,7 +102,6 @@ export default function SpinHand({ spin = true, className }: Props) {
 }
 
 function Scene({ spin, drag }: { spin: boolean; drag: Drag }) {
-  const theme = useTheme();
   const { scene } = useGLTF(HAND_V1_URL);
   const turn = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
@@ -117,7 +115,7 @@ function Scene({ spin, drag }: { spin: boolean; drag: Drag }) {
   useEffect(() => {
     mats.setPalette(readPalette());
     invalidate();
-  }, [theme, mats, invalidate]);
+  }, [mats, invalidate]);
 
   // Same white-PLA material as the homepage hand on every part.
   const model = useMemo(() => {

@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Tag } from "@/components/ui/Tag";
 import { type HandState, JOINT_IDS, type JointId, createHandState } from "@/lib/handState";
-import { setTheme, useTheme } from "@/lib/theme";
 import { HAND_MODEL_URL } from "./model";
 
 // three.js stays out of the server bundle and the first page load.
@@ -71,7 +70,7 @@ function blend(state: HandState, from: Values, to: HandState, t: number) {
 }
 
 export default function HandLab() {
-  // ?preset=joints · ?theme=dark · ?mode=static (for screenshots and quick links)
+  // ?preset=joints · ?mode=static (for screenshots and quick links)
   const params = useSearchParams();
   const [initialPreset] = useState(() => (PRESETS[params.get("preset") ?? ""] ? params.get("preset")! : "hero"));
   const [state] = useState(() => {
@@ -84,7 +83,6 @@ export default function HandLab() {
   const [active, setActive] = useState(initialPreset);
   const [copied, setCopied] = useState(false);
   const anim = useRef(0);
-  const theme = useTheme();
 
   const sync = useCallback(() => setValues(snapshot(state)), [state]);
 
@@ -132,11 +130,6 @@ export default function HandLab() {
     });
   }, [state, animate]);
 
-  const themeParam = params.get("theme");
-  useEffect(() => {
-    if (themeParam === "dark" || themeParam === "light") setTheme(themeParam);
-  }, [themeParam]);
-
   const setNumber = (update: (s: HandState) => void) => {
     cancelAnimationFrame(anim.current);
     update(state);
@@ -181,9 +174,6 @@ export default function HandLab() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className="btn btn--sm btn--ghost" onClick={() => setMode(mode === "animated" ? "static" : "animated")}>
               Mode: {mode}
-            </button>
-            <button type="button" className="btn btn--sm btn--ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-              Theme: {theme}
             </button>
             <button type="button" className="btn btn--sm btn--ghost" onClick={copyState}>
               {copied ? "Copied" : "Copy state as JSON"}

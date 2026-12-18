@@ -7,10 +7,8 @@
      @import "./tailwind-theme.css";
 
    `inline` makes utilities reference the CSS variables, so classes like
-   bg-bg-alt or text-accent-ink switch automatically with data-theme.
+   bg-bg-alt or text-accent-ink always follow the tokens.
    ========================================================================== */
-
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-bg: var(--bg);

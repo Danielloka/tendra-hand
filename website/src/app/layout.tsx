@@ -41,16 +41,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
+  themeColor: "#ffffff",
 };
 
-// Runs before first paint: marks JS as available (for scroll reveals) and
-// applies the saved theme so there is no flash. Same key as the style guide.
+// Runs before first paint: marks JS as available (for scroll reveals). The site is light only
+// (dark mode removed 2026-12-18); it also clears the old saved theme choice.
 // "motion" = the homepage story animates (see src/lib/scroll/motion.ts; same storage key).
-const bootScript = `var d=document.documentElement;d.classList.add("js");var m=!matchMedia("(prefers-reduced-motion: reduce)").matches;try{if(localStorage.getItem("tendra-theme")==="dark")d.dataset.theme="dark";if(localStorage.getItem("tendra-motion")==="on")m=true}catch(e){}if(m)d.classList.add("motion")`;
+const bootScript = `var d=document.documentElement;d.classList.add("js");var m=!matchMedia("(prefers-reduced-motion: reduce)").matches;try{localStorage.removeItem("tendra-theme");if(localStorage.getItem("tendra-motion")==="on")m=true}catch(e){}if(m)d.classList.add("motion")`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

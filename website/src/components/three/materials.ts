@@ -1,11 +1,10 @@
 import { BackSide, Color, LineBasicMaterial, type Material, MeshBasicMaterial, MeshStandardMaterial } from "three";
 
 /**
- * Colours for the scene, read from the design-system tokens at runtime so the
- * hand follows the light/dark theme (no hex values in code).
+ * Colours for the scene, read from the design-system tokens at runtime
+ * (no hex values in code).
  */
 export type Palette = {
-  dark: boolean;
   bg: string;
   body: string;
   pin: string;
@@ -14,16 +13,13 @@ export type Palette = {
 };
 
 export function readPalette(): Palette {
-  const root = document.documentElement;
-  const css = getComputedStyle(root);
+  const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
-  const dark = root.dataset.theme === "dark";
   return {
-    dark,
     bg: token("--bg"),
-    // White PLA in both themes: the light surface tint on white pages, the near-white text colour on black.
-    body: dark ? token("--text") : token("--bg-alt"),
-    pin: dark ? token("--border-strong") : token("--text-muted"),
+    // White PLA: the light surface tint on white pages.
+    body: token("--bg-alt"),
+    pin: token("--text-muted"),
     line: token("--text-muted"),
     accent: token("--accent"),
   };
@@ -107,9 +103,8 @@ export class HandMaterials {
 
   setPalette(p: Palette) {
     setColor(this.real.color, p.body);
-    // Planned fingers: see-through on white; on black (where see-through white turns muddy grey) opaque and a little dimmer.
+    // Planned fingers: see-through white.
     setColor(this.planned.color, p.body);
-    if (p.dark && p.bg) this.planned.color.lerp(new Color().setStyle(p.bg), 0.22);
     setColor(this.pin.color, p.pin);
     setColor(this.line.color, p.line);
     setColor(this.outline.color, p.line);
@@ -118,7 +113,7 @@ export class HandMaterials {
     this.tendonCore.color.copy(this.accent);
     this.tendonHalo.color.copy(this.accent);
     const planned = this.solids.find((s) => s.material === this.planned);
-    if (planned) planned.base = p.dark ? 1 : 0.7;
+    if (planned) planned.base = 0.7;
     this.applyWireframe(Math.max(this.wireframe, 0));
   }
 

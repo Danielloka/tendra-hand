@@ -5,7 +5,6 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { type DirectionalLight, NeutralToneMapping, PMREMGenerator, type Scene as Scene3D, type WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { type HandState, handState } from "@/lib/handState";
-import { useTheme } from "@/lib/theme";
 import { HandModel } from "./HandModel";
 import { onIdle } from "./idle";
 import { HandMaterials, readPalette } from "./materials";
@@ -64,18 +63,17 @@ export default function HandCanvas({ state = handState, mode = "animated", class
 }
 
 function Scene({ state, animated }: { state: HandState; animated: boolean }) {
-  const theme = useTheme();
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
   const mats = useMemo(() => new HandMaterials(), []);
   const [ready, setReady] = useState(false);
   useEffect(() => () => mats.dispose(), [mats]);
 
-  // Colours come from the CSS tokens; re-read them whenever the theme flips.
+  // Colours come from the CSS tokens.
   useEffect(() => {
     mats.setPalette(readPalette());
     invalidate();
-  }, [theme, mats, invalidate]);
+  }, [mats, invalidate]);
 
   // Startup work is spread out so no single frame blocks the page: first the
   // reflections (idle time), then the shaders, compiled in parallel where the

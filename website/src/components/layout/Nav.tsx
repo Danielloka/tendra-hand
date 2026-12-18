@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from "react";
 import { siteConfig, type NavItem } from "@/lib/site";
 import { isCurrentIn, MenuButton, MobileMenu, stripDocs } from "./MobileMenu";
 import { ScrollProgress } from "./ScrollProgress";
-import { ThemeToggle } from "./ThemeToggle";
 import "./layout.css";
 
 // Long reading pages get a progress line under the nav (the homepage tells its own story).
@@ -50,7 +49,6 @@ export function Nav({ items, docs = false }: { items: NavItem[]; docs?: boolean 
             </ul>
           </nav>
           <div className="nav__actions">
-            <ThemeToggle />
             <a className="btn btn--secondary btn--sm nav__github" href={siteConfig.github}>
               GitHub
             </a>

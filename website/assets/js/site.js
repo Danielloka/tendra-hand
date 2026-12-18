@@ -12,30 +12,6 @@
   const root = document.documentElement;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  /* ---- Theme ------------------------------------------------------------ */
-  const THEME_KEY = "tendra-theme";
-
-  function setTheme(theme) {
-    if (theme === "dark") root.dataset.theme = "dark";
-    else delete root.dataset.theme;
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      /* storage blocked: the choice just won't be remembered */
-    }
-    document.querySelectorAll(".theme-toggle").forEach((btn) => {
-      btn.setAttribute("aria-pressed", String(theme === "dark"));
-    });
-    document.dispatchEvent(new CustomEvent("themechange", { detail: { theme } }));
-  }
-
-  document.querySelectorAll(".theme-toggle").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
-    btn.addEventListener("click", () => {
-      setTheme(root.dataset.theme === "dark" ? "light" : "dark");
-    });
-  });
-
   /* ---- Nav: glass background once the page has scrolled ---------------- */
   const nav = document.querySelector(".nav");
   if (nav) {

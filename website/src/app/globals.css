@@ -18,14 +18,10 @@
   --nav-h: 3.5rem;
 }
 
-/* Shiki dual-theme code colours follow data-theme */
+/* Shiki code colours (light theme only) */
 .shiki,
 .shiki span {
   color: var(--shiki-light);
-}
-:root[data-theme="dark"] .shiki,
-:root[data-theme="dark"] .shiki span {
-  color: var(--shiki-dark);
 }
 
 /* Tailwind v4 also has a `container` utility with breakpoint widths. This

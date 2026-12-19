@@ -1,14 +1,12 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { rpc, sendConfirmEmail } from "@/lib/server/waitlist";
 
 /**
- * Waitlist sign-up. The browser posts here (same origin, so the CSP stays as
- * it is); this route calls the Supabase function `public.join_waitlist`, the
- * only thing the publishable key may do: it can add a sign-up but never read
- * the list (the table lives in the `private` schema). Repeat emails get the
- * same "ok" so the form can't be used to check who signed up.
- *
- * Env (Vercel → Settings → Environment Variables, and website/.env.local):
- *   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+ * Waitlist sign-up (double opt-in). The browser posts here (same origin, so the CSP stays as it is). This route
+ * calls the Supabase function `public.waitlist_signup` with the server-only secret key; it returns a one-time
+ * token when a "confirm your email" message should go out, and the route emails it through Resend. The sign-up
+ * only counts once the link is clicked (/waitlist/confirm). Repeat emails get the same "ok", so the form can't be
+ * used to check who signed up. Env: see src/lib/server/waitlist.ts.
  */
 
 const ROLES = ["lab", "company", "hobbyist", "education", "other"] as const;
@@ -20,13 +18,6 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice
 const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | null => (list.includes(v as T) ? (v as T) : null);
 
 export async function POST(req: Request) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    console.error("waitlist: SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY not set");
-    return NextResponse.json({ error: "server" }, { status: 503 });
-  }
-
   let body: Record<string, unknown>;
   try {
     const raw: unknown = await req.json();
@@ -46,29 +37,24 @@ export async function POST(req: Request) {
   const interest = oneOf(body.interest, INTERESTS);
   if (!role || !interest || body.consent !== true) return NextResponse.json({ error: "required" }, { status: 400 });
 
-  const res = await fetch(`${url}/rest/v1/rpc/join_waitlist`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      p_email: email,
-      p_role: role,
-      p_interest: interest,
-      p_budget: oneOf(body.budget, BUDGETS),
-      p_country: str(body.country, 80) || null,
-      p_note: str(body.note, 1000) || null,
-      p_source: str(body.source, 80) || null,
-      p_consent: true,
-    }),
-    cache: "no-store",
+  const res = await rpc<string | null>("waitlist_signup", {
+    p_email: email,
+    p_role: role,
+    p_interest: interest,
+    p_budget: oneOf(body.budget, BUDGETS),
+    p_country: str(body.country, 80) || null,
+    p_note: str(body.note, 1000) || null,
+    p_source: str(body.source, 80) || null,
+    p_consent: true,
   });
 
-  // The database caps new sign-ups per 10 minutes (join_waitlist raises PT429 → HTTP 429).
-  if (res.status === 429) return NextResponse.json({ error: "busy" }, { status: 429 });
-  if (!res.ok) {
-    // Log only the status and error code, never the body: a constraint error could echo the email.
-    const err = (await res.json().catch(() => ({}))) as { code?: string };
-    console.error("waitlist: supabase", res.status, err.code ?? "");
-    return NextResponse.json({ error: "server" }, { status: 502 });
-  }
+  // The database caps sign-ups and confirmation emails (waitlist_signup raises PT429 → HTTP 429).
+  if (!res.ok) return NextResponse.json({ error: res.status === 429 ? "busy" : "server" }, { status: res.status === 429 ? 429 : 502 });
+
+  // null = no email needed (already confirmed, or one was sent minutes ago). The email goes out after the answer,
+  // so every sign-up gets the same "ok" at the same speed: timing can't reveal who is on the list. If Resend
+  // fails, it is logged and the person can sign up again 10 minutes later for a new link.
+  const token = res.data;
+  if (token) after(() => sendConfirmEmail(email, token));
   return NextResponse.json({ ok: true });
 }

@@ -47,8 +47,30 @@
   "submit": "Join the waitlist",
   "sending": "Joining…",
   "success": {
-    "title": "You're on the list.",
-    "body": "Thank you. We will write when there is real news about kits and hands. Until then, follow the build on X and Instagram."
+    "title": "Check your inbox.",
+    "body": "We sent you an email with a link. Press it to confirm your place on the list. Can't find it? Look in your spam folder."
+  },
+  "confirmEmail": {
+    "subject": "Confirm your place on the Tendra Hand waitlist",
+    "greeting": "One last step.",
+    "body": "Press the button to confirm your email and join the Tendra Hand waitlist. We will only write when there is real news about kits and ready-built hands.",
+    "button": "Confirm my email",
+    "ignore": "Didn't sign up? Then just ignore this email. Your address is deleted automatically after about two weeks.",
+    "signature": "Daniel, Tendra Hand · tendrahand.com"
+  },
+  "confirm": {
+    "kicker": "Waitlist",
+    "title": "Confirm your email",
+    "lead": "One press and you are on the list.",
+    "button": "Confirm my email",
+    "sending": "Confirming…",
+    "done": {
+      "title": "You're on the list.",
+      "body": "Thank you. We will write when there is real news about kits and hands. Until then, follow the build on X and Instagram."
+    },
+    "invalid": "This link has expired or isn't valid. Join the waitlist again and we will send you a new one.",
+    "retry": "Join the waitlist",
+    "server": "Something went wrong on our side. Please try again in a moment, or email tendrahand@gmail.com."
   },
   "errors": {
     "email": "Please enter a valid email address.",

@@ -3,6 +3,14 @@
   "framework": "nextjs",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "regions": ["arn1"],
-  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../media && exit 0 || exit 1"
+  "regions": [
+    "arn1"
+  ],
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../media && exit 0 || exit 1",
+  "crons": [
+    {
+      "path": "/api/cron/waitlist",
+      "schedule": "0 5 * * 1,4"
+    }
+  ]
 }

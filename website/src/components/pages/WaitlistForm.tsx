@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import waitlist from "@content/waitlist.json";
+import { getLenis, scrollPaddingTop } from "@/lib/scroll/lenis";
 
 type Status = "idle" | "sending" | "done" | "error";
 type ErrorKey = keyof typeof waitlist.errors;
@@ -15,6 +16,20 @@ export function WaitlistForm() {
   const { fields: f } = waitlist;
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<ErrorKey | null>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
+
+  // The "Check your inbox" card is much shorter than the form, so the page shrinks and the message can end up
+  // above the screen. Bring it into view (smoothly via Lenis, instantly with reduced motion) and move focus to it.
+  useEffect(() => {
+    const el = doneRef.current;
+    if (status !== "done" || !el) return;
+    el.focus({ preventScroll: true });
+    const top = el.getBoundingClientRect().top;
+    if (top >= scrollPaddingTop() && top < window.innerHeight * 0.6) return;
+    const lenis = getLenis();
+    if (lenis) lenis.scrollTo(el, { offset: -scrollPaddingTop() });
+    else el.scrollIntoView({ block: "start" });
+  }, [status]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,7 +72,7 @@ export function WaitlistForm() {
   if (status === "done") {
     return (
       <div className="waitlist">
-        <div className="waitlist__card waitlist__done" role="status">
+        <div ref={doneRef} tabIndex={-1} className="waitlist__card waitlist__done" role="status">
           <span className="waitlist__check" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12.5l4.5 4.5L19 7.5" />

@@ -635,6 +635,7 @@
   .waitlist__submit { justify-self: start; }
 
   .waitlist__done { justify-items: start; }
+  .waitlist__done:focus { outline: none; } /* focused by script for screen readers, not by the keyboard */
   .waitlist__done h2 { font-size: var(--fs-h3); font-weight: 600; letter-spacing: var(--tracking-heading); }
   .waitlist__done p { color: var(--text-muted); }
   .waitlist__check { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--success-soft); color: var(--success); }

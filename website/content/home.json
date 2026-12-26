@@ -3,8 +3,14 @@
     "kicker": "Open-source robotics",
     "title": "A hand built for the complexity of everyday life.",
     "lead": "Cook a meal. Fold the laundry. Pick up a tool and use it. Tendra Hand is the first step toward a robot that does everyday work as well as a person, starting with the hardest part:\nThe hand.",
-    "primaryCta": { "label": "Explore the project", "href": "/project" },
-    "secondaryCta": { "label": "View on GitHub", "href": "https://github.com/Danielloka/tendra-hand" }
+    "primaryCta": {
+      "label": "Explore the project",
+      "href": "/project"
+    },
+    "secondaryCta": {
+      "label": "View on GitHub",
+      "href": "https://github.com/Danielloka/tendra-hand"
+    }
   },
   "story": [
     {
@@ -30,8 +36,8 @@
         "So we build the hand first, and we build it like ours: slim fingers pulled by cords called tendons, with the motors further back in the forearm, just like our muscles."
       ],
       "points": [
-        "Slim fingers, motors in the forearm",
-        "Pulled by tendons, like your own"
+        "16 motors in the forearm, none in the fingers",
+        "32 tendons, like your own"
       ]
     },
     {
@@ -39,13 +45,13 @@
       "kicker": "Dexterity",
       "title": "Every joint, free to move.",
       "body": [
-        "Your hand can make more than 20 separate motions. Tendra Hand V1 is designed with 20 joints, and almost every one has its own motor, so a fingertip can bend while the rest of the hand stays still.",
-        "That freedom is what turns grabbing into skill: a careful pinch, a firm grip, an object rolled between the fingers. Today a thumb and index finger prototype exists, and the full hand moves in simulation."
+        "Your hand can make more than 20 separate motions. Our newest hand is designed with 20 joints, and almost every one has its own motor, so one finger can bend while the rest of the hand stays still.",
+        "That freedom is what turns grabbing into skill: a careful pinch, a firm grip, an object rolled between the fingers. The hand you see here is the real design, and it is next to be built. It won't be the last: each version teaches us what the next one needs."
       ],
       "points": [
         "Pinch, grip, roll, turn",
-        "20 joints in the full hand",
-        "Prototype first, full hand next"
+        "20 joints, five fingers",
+        "Build, test, learn, build again"
       ]
     },
     {
@@ -62,27 +68,112 @@
       "kicker": "Intelligence",
       "title": "A hand that learns.",
       "body": [
-        "Building the hand is half the work. The other half is teaching it. A virtual copy of the hand is already practising how to pick things up in simulation, learning by trial and error long before the real one is ready.",
+        "Building the hand is half the work. The other half is teaching it. In simulation, an earlier version of the hand already learned to pick things up by trial and error, long before a real one was ready.",
         "Next it gets senses: touch in the fingertips and eyes to see the world. Then AI that understands what you ask, plans the steps and learns from every try."
       ]
     }
   ],
   "diagram": {
     "nodes": [
-      { "id": "see", "label": "Sense", "detail": "Eyes and touch show what is there" },
-      { "id": "think", "label": "Think", "detail": "AI understands the task and plans each step" },
-      { "id": "act", "label": "Act", "detail": "Two hands carry it out, carefully" }
+      {
+        "id": "see",
+        "label": "Sense",
+        "detail": "Eyes and touch show what is there"
+      },
+      {
+        "id": "think",
+        "label": "Think",
+        "detail": "AI understands the task and plans each step"
+      },
+      {
+        "id": "act",
+        "label": "Act",
+        "detail": "Two hands carry it out, carefully"
+      }
     ],
     "caption": "The idea: sense, think, act, and learn from every try. Learning in simulation has started. The senses come next."
+  },
+  "hand": {
+    "kicker": "The hand today",
+    "title": "Muscles in the forearm. Skill in the fingers.",
+    "lead": "This is the version we are about to build. One of many on the way to a hand as capable as yours.",
+    "video": {
+      "src": "/media/videos/2026-12-26-tendra-hand-studio-film.mp4",
+      "poster": "/media/screenshots/2026-12-26-tendra-hand-studio-main.jpg",
+      "alt": "Tendra Hand turns in a dark studio, first showing the white cover on its back. Its shell turns to glass and shows 16 motors and 32 blue tendons, the fingers close to a fist and open, and the whole arm comes apart and goes back together."
+    },
+    "specs": [
+      {
+        "value": "32",
+        "unit": "",
+        "label": "tendons, two for every motor: one to close, one to open"
+      },
+      {
+        "value": "16",
+        "unit": "",
+        "label": "smart motors that feel position, load and heat"
+      },
+      {
+        "value": "20",
+        "unit": "",
+        "label": "joints, four in every finger and in the thumb"
+      },
+      {
+        "value": "94",
+        "unit": "N",
+        "label": "peak pull on a single tendon, like lifting 9 kg"
+      },
+      {
+        "value": "0.2",
+        "unit": "s",
+        "label": "for a finger joint to close all the way"
+      },
+      {
+        "value": "0.09",
+        "unit": "°",
+        "label": "steps in which each motor knows its position"
+      },
+      {
+        "value": "0",
+        "unit": "",
+        "label": "motors in the fingers, so they stay slim and light"
+      },
+      {
+        "value": "45",
+        "unit": "cm",
+        "label": "from fingertip to elbow, the size of a person's arm"
+      }
+    ],
+    "note": "Pull and speed are calculated from the motor's data sheet, without load. Nothing here is measured on a finished hand yet.",
+    "link": {
+      "label": "All specifications",
+      "href": "/docs/specs"
+    }
   },
   "stats": {
     "kicker": "The plan in numbers",
     "title": "Early days. Big ambition.",
     "items": [
-      { "value": 20, "unit": "", "label": "joints in the full hand, close to a human hand" },
-      { "value": 5, "unit": "", "label": "big steps from a hand to a robot at home" },
-      { "value": 2, "unit": "", "label": "hands working together on the first robot" },
-      { "value": 100, "unit": "%", "label": "open: every design, every line of code, every note" }
+      {
+        "value": 20,
+        "unit": "",
+        "label": "joints in today's hand, close to a human hand"
+      },
+      {
+        "value": 5,
+        "unit": "",
+        "label": "big steps from a hand to a robot at home"
+      },
+      {
+        "value": 2,
+        "unit": "",
+        "label": "hands working together on the first robot"
+      },
+      {
+        "value": 100,
+        "unit": "%",
+        "label": "open: every design, every line of code, every note"
+      }
     ]
   },
   "cta": {

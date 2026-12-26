@@ -1,0 +1,110 @@
+{
+ "bone": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 5.557
+ },
+ "pads_in_shell_mm3": 0.0,
+ "pads_in_bone_mm3": 0.0,
+ "pads_in_board_mm3": 0.0,
+ "board_and_chips_in_shell_mm3": 0.0,
+ "chip_to_magnet_or_bone_mm": 0.43,
+ "bone_area_mm2": {
+  "9.7": 46.0,
+  "13.5": 38.5,
+  "18.5": 45.6
+ },
+ "pads_with_room_mm3": 0.0,
+ "touch_when_moved_0.3_mm3": {
+  "rest": 0.0,
+  "+x": 0.0,
+  "-x": 0.0,
+  "+y": 0.0,
+  "-y": 0.0,
+  "+z": 0.0,
+  "-z": 0.0
+ },
+ "u_bend_to_bone_mm": 0.8,
+ "seconds_bone": 1.7,
+ "outer": {
+  "valid": true
+ },
+ "seconds_outer": 23.7,
+ "inner": {
+  "valid": true
+ },
+ "seconds_inner": 35.3,
+ "cap": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 0.319
+ },
+ "electronics_in_cap_mm3": 0.0,
+ "seconds_cap": 21.5,
+ "not_zero": {},
+ "PASS": true,
+ "shell_pad": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 0.709
+ },
+ "hall_section_in_shell_mm3": 0.0,
+ "flex_in_shell_mm3": 0.0,
+ "seconds_shell_pad": 37.7,
+ "shell_nail": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 0.491
+ },
+ "electronics_in_nail_half_mm3": 0.0,
+ "seconds_shell_nail": 39.1,
+ "sleeve": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 0.871
+ },
+ "seconds_sleeve": 41.6,
+ "mould_pad": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 10.762
+ },
+ "seconds_mould_pad": 27.0,
+ "cavity_near_round_face_mm3": 0.0,
+ "cavity_near_pad_face_1.0_mm3": 0.0001,
+ "screw_near_pad_face_0.5_mm3": 0.0,
+ "pin_hole_to_cavity_mm": 1.0,
+ "skin_under_0.7_over_grid_corners_mm": 0.8,
+ "seconds_walls": 9.3,
+ "core": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 4.71
+ },
+ "seconds_core": 16.1,
+ "mould_nail": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 7.901
+ },
+ "seconds_mould_nail": 111.5,
+ "mesh_closed": {
+  "shell_pad": true,
+  "shell_nail": true,
+  "bone": true,
+  "cap": true,
+  "sleeve": true,
+  "core": true,
+  "mould_pad": true,
+  "mould_nail": true
+ },
+ "cap_in_shell_nail_mm3": 0.0,
+ "cap_in_shell_pad_mm3": 0.0,
+ "sleeve_in_shell_nail_mm3": 0.0,
+ "sleeve_in_shell_pad_mm3": 0.0,
+ "shell_nail_in_shell_pad_mm3": 0.0,
+ "sleeve_squeezed_by_cap": 8.001,
+ "seconds_fits": 1.5,
+ "parts_0.15_from_cap_mm3": 0.0,
+ "core_moved_0.05_in_moulds_mm3": 0.0
+}

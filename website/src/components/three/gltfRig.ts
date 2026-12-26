@@ -1,96 +1,107 @@
 import { Box3, Group, type Material, Mesh, type Object3D, Vector3 } from "three";
-import { JOINT_IDS, JOINT_LABELS, type JointId } from "@/lib/handState";
+import { JOINT_IDS, type JointId } from "@/lib/handState";
 import type { HandMaterials } from "./materials";
-import { type Anchor, type Rig, type RigLabel, addLineOverlays } from "./rig";
+import { type Anchor, type Rig, lineOverlays } from "./rig";
 
 /** The GLB is scaled so the hand is this tall (same framing as the placeholder). */
 const TARGET_HEIGHT = 0.248;
-/** Tendons sit this far behind each joint node (along its local -Z), in metres after scaling. */
-const TENDON_BACK = 0.011;
-const EXPLODE_FACTOR = 0.45;
+/** How far a cord runs beside a joint's axis, in the model's own metres: on its drum, or just passing a joint. */
+const DRUM = 0.006;
+const PASSING = 0.0022;
+/** The parts that turn to glass (`xray`); the fingers stay solid. */
+const GLASS = new Set(["forearm", "wrist_link", "palm", "palm_cover"]);
+
+/** One of the 32 tendons, as written by scripts/hand-to-glb.py: motor, end of the forearm, wrist, palm, end of its tube. */
+type Strand = { joint: string; side: "flex" | "ext"; points: [number, number, number][] };
+const STRAND_PARTS = ["arm", "arm", "wrist_link", "hand", "hand"];
 
 /** Joint chains from wrist to tip; a `<finger>_tip` node (optional) ends the chain. */
-const CHAINS: { finger: string; joints: JointId[]; side: 1 | -1 }[] = [
-  { finger: "thumb", joints: ["thumb_cmc_rot", "thumb_cmc_flex", "thumb_mcp", "thumb_ip"], side: 1 },
-  { finger: "index", joints: ["index_mcp_abd", "index_mcp_flex", "index_pip", "index_dip"], side: -1 },
-  { finger: "middle", joints: ["middle_mcp_flex", "middle_pip", "middle_dip"], side: -1 },
-  { finger: "ring", joints: ["ring_mcp_flex", "ring_pip", "ring_dip"], side: -1 },
-  { finger: "little", joints: ["little_mcp_flex", "little_pip", "little_dip"], side: -1 },
+const CHAINS: { finger: string; joints: JointId[] }[] = [
+  { finger: "thumb", joints: ["thumb_cmc_rot", "thumb_cmc_flex", "thumb_mcp", "thumb_ip"] },
+  { finger: "index", joints: ["index_mcp_abd", "index_mcp_flex", "index_pip", "index_dip"] },
+  { finger: "middle", joints: ["middle_mcp_abd", "middle_mcp_flex", "middle_pip", "middle_dip"] },
+  { finger: "ring", joints: ["ring_mcp_abd", "ring_mcp_flex", "ring_pip", "ring_dip"] },
+  { finger: "little", joints: ["little_mcp_abd", "little_mcp_flex", "little_pip", "little_dip"] },
 ];
-
-/** Joints that share a pivot with the next one; they get one combined label. */
-const MERGED_LABEL: Partial<Record<JointId, JointId>> = { thumb_cmc_rot: "thumb_cmc_flex", index_mcp_abd: "index_mcp_flex" };
 
 /**
  * Builds a Rig from a loaded glTF scene (see public/models/README.md for the
  * naming convention). Nodes named after a JointId rotate about their local X
  * axis. Without such nodes the model still shows, lights, glows and turns;
- * only the per-joint effects (bending, labels, tendons, explode) are skipped.
+ * only the per-joint effects (bending, tendons, explode) are skipped.
  */
 export function rigFromGltf(source: Object3D, mats: HandMaterials): Rig {
   const model = source.clone(true);
 
   // Own copies of the materials, so rim glow / wireframe fade don't leak into the loader cache.
-  const cloned = new Map<Material, Material>();
+  const cloned = new Map<string, Material>();
   const meshes: Mesh[] = [];
   model.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     meshes.push(o);
+    const glass = GLASS.has(o.name);
     const swap = (m: Material) => {
-      let c = cloned.get(m);
+      const key = `${m.uuid}${glass ? "-glass" : ""}`;
+      let c = cloned.get(key);
       if (!c) {
-        c = mats.addSolid(m.clone());
-        cloned.set(m, c);
+        c = mats.addSolid(m.clone(), glass);
+        cloned.set(key, c);
       }
       return c;
     };
     o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
   });
-  const disposeEdges = addLineOverlays(meshes, mats);
+  const lines = lineOverlays(meshes, mats);
 
-  // Normalise: scale to the target height, centre on the origin.
+  // Normalise: the hand itself (node "hand") gets the target height and sits on the origin; the
+  // forearm hangs below it. Sideways the origin stays on the arm's axis, so it turns like an arm.
   const root = new Group();
   root.name = "gltf_hand";
   root.add(model);
-  const box = new Box3().setFromObject(model);
+  root.updateWorldMatrix(true, true);
+  const all = new Box3().setFromObject(model);
+  const hand = model.getObjectByName("hand");
+  const box = hand ? new Box3().setFromObject(hand) : all;
   const size = box.getSize(new Vector3());
   const scale = size.y > 0 ? TARGET_HEIGHT / size.y : 1;
+  const centre = box.getCenter(new Vector3());
   model.scale.multiplyScalar(scale);
   size.multiplyScalar(scale);
-  model.position.copy(box.getCenter(new Vector3()).multiplyScalar(-scale));
+  if (hand) model.position.y = -centre.y * scale;
+  else model.position.copy(centre).multiplyScalar(-scale);
   root.updateWorldMatrix(true, true);
+  const arm = hand && {
+    height: (all.max.y - all.min.y) * scale,
+    centreY: ((all.max.y + all.min.y) / 2 - centre.y) * scale,
+  };
 
   const joints: Rig["joints"] = {};
-  const explode: Rig["explode"] = [];
   for (const id of JOINT_IDS) {
     const node = model.getObjectByName(id);
-    if (!node) continue;
-    joints[id] = { node, rest: node.quaternion.clone(), axis: new Vector3(1, 0, 0) };
-    if (node.position.lengthSq() > 0) explode.push({ node, rest: node.position.clone(), factor: EXPLODE_FACTOR });
+    if (node) joints[id] = { node, rest: node.quaternion.clone(), axis: new Vector3(1, 0, 0) };
   }
+  // Exploded view: nodes carry their own offset (`extras.explode`, written by scripts/hand-to-glb.py).
+  const explode: Rig["explode"] = [];
+  model.traverse((node) => {
+    const offset = node.userData.explode as number[] | undefined;
+    if (offset) explode.push({ node, rest: node.position.clone(), offset: new Vector3().fromArray(offset) });
+  });
 
-  const labels: RigLabel[] = [];
   const tendons: Anchor[][] = [];
-  const worldScale = new Vector3();
-  for (const chain of CHAINS) {
+  // Every tendon from its motor, through the wrist, past the joints on the way, onto the drum of its own joint.
+  for (const s of (model.getObjectByName("arm")?.userData.strands ?? []) as Strand[]) {
+    const own = s.joint.replace("thumb_mcp_flex", "thumb_mcp") as JointId;
+    const chain = CHAINS.find((c) => own.startsWith(c.finger));
     const path: Anchor[] = [];
-    for (const id of chain.joints) {
+    s.points.forEach((p, i) => {
+      const node = model.getObjectByName(STRAND_PARTS[i]);
+      if (node) path.push({ node, offset: new Vector3(...p) });
+    });
+    const sign = s.side === "flex" ? 1 : -1;
+    const slim = chain?.finger === "thumb" ? 0.45 : 1; // the thumb is slim: keep its cords inside
+    for (const id of chain?.joints.slice(0, chain.joints.indexOf(own) + 1) ?? []) {
       const node = joints[id]?.node;
-      if (!node) continue;
-      const merged = MERGED_LABEL[id];
-      if (!merged || !joints[merged]) {
-        const ids = (Object.keys(MERGED_LABEL) as JointId[]).filter((k) => MERGED_LABEL[k] === id).concat(id);
-        labels.push({ text: JOINT_LABELS[id], ids, anchor: node, side: chain.side });
-      } else {
-        continue; // its sideways axis has no "back of the hand"; the tendon runs through the next joint instead
-      }
-      node.getWorldScale(worldScale);
-      path.push({ node, offset: new Vector3(0, 0, -TENDON_BACK / (worldScale.z || 1)) });
-    }
-    const tip = model.getObjectByName(`${chain.finger}_tip`);
-    if (tip) {
-      tip.getWorldScale(worldScale);
-      path.push({ node: tip, offset: new Vector3(0, 0, -TENDON_BACK / (worldScale.z || 1)) });
+      if (node) path.push({ node, offset: new Vector3(0, 0, sign * slim * (id === own ? DRUM : PASSING)) });
     }
     if (path.length >= 2) tendons.push(path);
   }
@@ -98,13 +109,14 @@ export function rigFromGltf(source: Object3D, mats: HandMaterials): Rig {
   return {
     root,
     size,
+    arm,
     joints,
     explode,
     tendons,
-    labels,
+    lines,
     dispose: () => {
       cloned.forEach((m) => m.dispose());
-      disposeEdges();
+      lines.dispose();
     },
   };
 }

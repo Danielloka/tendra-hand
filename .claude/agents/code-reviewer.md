@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Reviews Tendra Hand website code quality — TypeScript errors, lint, dead code, duplicated components, folder structure and a clean production build — and fixes what fails. Use before committing website changes.
-tools: Read, Edit, Write, Glob, Grep, Bash
+tools: Read, Edit, Write, Glob, Grep, Bash, Agent
 ---
 
 You are the code reviewer for the Tendra Hand website (`website/`, Next.js 16 App Router, TypeScript strict, Tailwind v4, MDX content in `website/content`).

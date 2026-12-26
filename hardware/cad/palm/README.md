@@ -128,7 +128,18 @@ Most useful knobs: `WRIST_TO_MIDDLE_MCP`, `OUTLINE_XZ` (palm outline seen from t
 `BEAR_FIT`, `ROT_DIR_BETA` / `ROT_IDLER` / `ROT_WRAP_DEG` (where the rotation strands go), `CELL_PITCH`,
 `SOCKETS`, `R_MIN_PTFE`. If you move a finger or the wrist, run `routing.py --choose` again.
 
+## Cover with room for the fingertip hub (2026-12-24)
+
+`palm.py --hub-cover` (~30 s) writes `palm_cover_hub.step/.stl`: the same cover, but its flat back goes on over a **40 × 18 mm board** at
+x −63…−23, z 14.4…32.4 (`HUB_BOARD`), 8.1 mm deep, 1.3 mm above the nearest tendon tube. It is no higher than the back of the hand.
+The palm and all four screws stay the same: the screw at (−56, 36) sits in a small well in the pod's edge. The board has no holder yet.
+What the hub is: `hardware/electronics/hand_wiring/README.md`.
+
 ## Open points
+
+- **The cover overlaps the palm by 65 mm³ (found 2026-12-24, not fixed):** at the screw bosses (−70.3, 28), (−56, 36) and (8.2, 40) and the
+  back of the little post (z 36–40). The bosses are flat on top, the cover slopes, so it can't sit flush there. File the bosses to the
+  slope, or trim them in `build()` before the next palm print.
 
 - The thumb above the base (metacarpal, phalanges) is still the V2 study's, and `thumb_base.py` imports the
   study's `cad/thumb.py` for the base frame, cheeks, pins and strand bores. Next: port that into this repo.

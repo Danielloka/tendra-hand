@@ -24,6 +24,8 @@ import math
 # =====================================================================================================
 # 1. Fingers (fixed by the V1 fingers; from hardware/robot_description/v1_export/hand_v1.json)
 # =====================================================================================================
+# This palm is built around these points. On the real hand (Fusion "Tendra Hand - full hand") the finger pivots sit
+# 2.0 mm lower, centred in the notches, and the palm has a thumb recess that this script does not cut.
 # mcp_abd pivot (x, z) of each finger; the pivot axis runs along Y. y of the ears is shared (below).
 FINGER_ABD = {
     "index": (-8.5306, 59.9764),
@@ -267,6 +269,13 @@ HEEL_CHAMFER = (
     5.0  # 45 deg chamfer on the heel's palm and back edges (clears the forearm at full flex)
 )
 COVER_SCREWS = [(-70.3, 28.0), (-56.0, 36.0), (8.2, 40.0), (-49.5, 9.8)]  # (x, z) M2 x 6 into bosses on the walls
+# Second cover with room for the fingertip hub (hardware/electronics/hand_wiring): the flat back goes on to POD_Z1 over the
+# board. The palm and its screws stay as they are; the screw at (-56, 36) gets a well in the pod's edge.
+HUB_BOARD = ((-63.0, -23.0), (14.4, 32.4))  # x, z of a 40 x 18 board
+HUB_BOARD_Y = 28.4  # nothing of the board below this (tubes reach y 27.5)
+POD_CLEAR = 0.3
+POD_CHAMFER = 1.2
+POD_WELL_R = 2.3  # M2 head 3.8 + screwdriver
 BOSS_D, BOSS_HOLE_D = 5.5, 1.7  # M2 self-tapping into PETG
 GUIDE_RIBS_Z = [
     22.0

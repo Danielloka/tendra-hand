@@ -1,16 +1,17 @@
 """Lightweight copies of the MuJoCo models, with simplified meshes, for fast drawing.
 
-The exported CAD meshes are very detailed (v1: 238k triangles, most of them in the palm's
-tendon channels, the forearm and the spools). A laptop's integrated GPU struggles to draw that
-60 times a second. For live views such as teleoperation, this module loads the same model with
-every large mesh simplified (quadric decimation, `fast-simplification`) to a fraction of its
-triangles. The shapes look the same from a normal viewing distance.
+The exported CAD meshes are detailed (v1: 156k triangles, most of them in the spools and the
+forearm). A laptop's integrated GPU struggles to draw that 60 times a second. For live views such
+as teleoperation, this module loads the same model with the large meshes simplified (quadric
+decimation, `fast-simplification`) to a fraction of their triangles. The shapes look the same from
+a normal viewing distance. On v1 only `V1_SIMPLIFY` is touched: hardware/cad/full_hand.py already
+made its meshes light, and simplifying the palm and fingers again would bulge them into each other.
 
 Everything else is identical: bodies, joints, tendons, sites and actuators. Masses and inertias
 are copied from the full model, so the physics doesn't change either (only the contact shapes
 are slightly coarser). The model files in the repo are never touched.
 
-    model = load_lite_model(path)            # MjModel, ~15 % of the triangles
+    model = load_lite_model(path)            # MjModel, v0 ~15 %, v1 ~half of the triangles
 """
 
 import functools
@@ -22,7 +23,9 @@ import numpy as np
 
 KEEP = 0.15  # fraction of triangles to keep
 MIN_FACES = 1000  # meshes smaller than this are left alone
-MIRROR_X_MM = -33.5  # the left hand's mirror plane, as in hardware/cad/mirror_export.py
+MIRROR_X_MM = -27.53  # the left hand's mirror plane, as in hardware/cad/mirror_export.py
+V1_DIR = "v1_export"
+V1_SIMPLIFY = ("forearm", "spool_")  # v1 parts that are only looked at
 LEFT_SUFFIX = "_left"  # the left export directory is the right one's name + this
 
 
@@ -53,6 +56,9 @@ def simplify(tris: np.ndarray, keep: float = KEEP) -> tuple[np.ndarray, np.ndarr
 
 @functools.lru_cache(maxsize=256)
 def simplify_cached(path: Path, keep: float) -> tuple[np.ndarray, np.ndarray]:
+    if V1_DIR in path.parts and not path.name.startswith(V1_SIMPLIFY):
+        verts, faces = np.unique(read_stl(path).reshape(-1, 3), axis=0, return_inverse=True)
+        return verts, faces.reshape(-1, 3)
     return simplify(read_stl(path), keep)
 
 
@@ -92,6 +98,15 @@ def simplify_meshes(spec: mujoco.MjSpec, mesh_dir: Path, keep: float = KEEP) -> 
 INERTIA_FIELDS = ("body_mass", "body_inertia", "body_ipos", "body_iquat")
 
 
+def drop_sameframe(model: mujoco.MjModel) -> None:
+    """Must follow every change of `body_ipos` / `body_iquat`. MuJoCo marks geoms whose frame coincides
+    with their body's inertia frame and then places them there without looking at `geom_pos`, so moving
+    the inertia frame would silently move the shape too (up to 2 mm on v1's fingers)."""
+    model.geom_sameframe[:] = mujoco.mjtSameFrame.mjSAMEFRAME_NONE
+    model.site_sameframe[:] = mujoco.mjtSameFrame.mjSAMEFRAME_NONE
+    model.body_sameframe[:] = mujoco.mjtSameFrame.mjSAMEFRAME_NONE
+
+
 def copy_inertia(dst: mujoco.MjModel, src: mujoco.MjModel, prefix: str = "") -> None:
     """Copy mass and inertia of every body of `src` to the body named `prefix` + its name in `dst`.
 
@@ -101,6 +116,7 @@ def copy_inertia(dst: mujoco.MjModel, src: mujoco.MjModel, prefix: str = "") -> 
         target = dst.body(prefix + src.body(b).name).id
         for name in INERTIA_FIELDS:
             getattr(dst, name)[target] = getattr(src, name)[b]
+    drop_sameframe(dst)
 
 
 def load_lite_model(path: str | Path, keep: float = KEEP) -> mujoco.MjModel:
@@ -114,5 +130,6 @@ def load_lite_model(path: str | Path, keep: float = KEEP) -> mujoco.MjModel:
         raise RuntimeError("lite model has a different body structure")
     for name in INERTIA_FIELDS:
         getattr(lite, name)[:] = getattr(full, name)
+    drop_sameframe(lite)
     mujoco.mj_setConst(lite, mujoco.MjData(lite))
     return lite

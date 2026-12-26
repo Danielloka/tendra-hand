@@ -1,0 +1,191 @@
+{
+ "clashes": {},
+ "all": {
+  "S0:1_hls3606m vs bottom_cap": {
+   "overlap_mm3": 0.0,
+   "gap": 1.0
+  },
+  "S0:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S0:2_horn vs bottom_cap": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S0:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 1.0
+  },
+  "S0:3_hub vs bottom_cap": {
+   "overlap_mm3": 0.0,
+   "gap": 1.0
+  },
+  "S0:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S1:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S1:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 1.0
+  },
+  "S1:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S2:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S2:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.73
+  },
+  "S2:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S3:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S3:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.73
+  },
+  "S3:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S4:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S4:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.73
+  },
+  "S4:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S5:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S5:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.73
+  },
+  "S5:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S6:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S6:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.73
+  },
+  "S6:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S7:1_hls3606m vs top_plate": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S7:2_horn vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.82
+  },
+  "S7:2_horn vs top_plate": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "S7:3_hub vs face+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.73
+  },
+  "S7:3_hub vs top_plate": {
+   "overlap_mm3": 0.0,
+   "gap": 1.0
+  },
+  "S7:4_tensioner vs cover+": {
+   "overlap_mm3": 0.0,
+   "gap": 0.5
+  },
+  "servo S0P vs S0N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S0P vs S1P": {
+   "overlap_mm3": 0.0
+  },
+  "servo S0P vs S1N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S1P vs S1N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S1P vs S2P": {
+   "overlap_mm3": 0.0
+  },
+  "servo S1P vs S2N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S2P vs S2N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S2P vs S3P": {
+   "overlap_mm3": 0.0
+  },
+  "servo S2P vs S3N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S3P vs S3N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S3P vs S4P": {
+   "overlap_mm3": 0.0
+  },
+  "servo S3P vs S4N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S4P vs S4N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S4P vs S5P": {
+   "overlap_mm3": 0.0
+  },
+  "servo S4P vs S5N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S5P vs S5N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S5P vs S6P": {
+   "overlap_mm3": 0.0
+  },
+  "servo S5P vs S6N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S6P vs S6N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S6P vs S7P": {
+   "overlap_mm3": 0.0
+  },
+  "servo S6P vs S7N": {
+   "overlap_mm3": 0.0
+  },
+  "servo S7P vs S7N": {
+   "overlap_mm3": 0.0
+  }
+ }
+}

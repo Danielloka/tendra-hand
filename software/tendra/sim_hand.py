@@ -3,10 +3,9 @@
 Physics advances only when `step()` (or `wait()`) is called, so it can run faster or slower
 than real time, which is useful for AI training.
 
-    SimHand()                  # v0 model (8 joints)
-    SimHand(hand="v1")         # v1 model (16 servos, 20 joints), sim/models/tendra_hand_v1.xml
+    SimHand()                  # the hand (16 servos, 20 joints), sim/models/tendra_hand_v1.xml
     SimHand("my_model.xml")    # the variant is recognised from the model's actuators
-    SimHand(hand="v1", lite=True)  # simplified meshes: much faster to draw (tendra.lite_model)
+    SimHand(lite=True)  # simplified meshes: much faster to draw (tendra.lite_model)
 """
 
 from collections.abc import Sequence
@@ -15,14 +14,14 @@ import mujoco
 import numpy as np
 
 from tendra.hand import Hand
-from tendra.joints import HANDS, V0, HandSpec, get_hand
+from tendra.joints import HANDS, V1, HandSpec, get_hand
 
 
 class SimHand(Hand):
     def __init__(self, model_path=None, *, hand: str | HandSpec | None = None, lite: bool = False):
         spec = get_hand(hand) if hand is not None else None
         if model_path is None:
-            spec = spec or V0
+            spec = spec or V1
             model_path = spec.model_path
         if lite:
             from tendra.lite_model import load_lite_model

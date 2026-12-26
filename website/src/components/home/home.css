@@ -65,9 +65,9 @@
   .story-canvas {
     position: absolute;
     inset: 0;
-    /* The placeholder's forearm is cut flat: fade the bottom of the canvas out. */
-    -webkit-mask-image: linear-gradient(to bottom, black 68%, transparent 94%);
-    mask-image: linear-gradient(to bottom, black 68%, transparent 94%);
+    /* Close to the hand the forearm runs out of the frame: fade it out softly. */
+    -webkit-mask-image: linear-gradient(to bottom, black 91%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 91%, transparent 100%);
   }
   .story-canvas__gl {
     animation: story-fade-in var(--dur-slow) var(--ease-out) both;
@@ -361,6 +361,38 @@
   }
 
   /* ---- Stats, roadmap, CTA --------------------------------------------- */
+  /* ---- The hand today: film + numbers ---- */
+  .home-hand__film {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 100svh;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: var(--text);
+  }
+  .home-hand__specs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
+    margin: var(--space-7) 0 0;
+  }
+  .home-hand__spec {
+    display: flex;
+    flex-direction: column-reverse; /* the number is read after its label, but shown above it */
+    justify-content: flex-end;
+  }
+  .home-hand__spec dd {
+    margin: 0;
+  }
+  .home-hand__note {
+    margin-top: var(--space-6);
+  }
+  @media (min-width: 1024px) {
+    .home-hand__specs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
   .home-stats__grid {
     --grid-min: 13rem;
     --grid-gap: var(--space-7) var(--space-6);

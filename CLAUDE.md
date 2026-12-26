@@ -12,8 +12,8 @@
 - **First step:** an open-source, tendon-driven, 3D-printed robotic hand with the same DOF as a human hand. The owner wants to become a robotics entrepreneur; this repo is the main research hub and project-management center.
 - **Everything is open source:** CAD/3D files, firmware, software, AI models, research. It is published in a public GitHub repo and on a project website.
 - **Language:** all docs, code and comments in English.
-- **Hand versions (owner, 2026-09-28):** **V1** = the full 5-finger hand, 20 joints on 16 SCS0009 servos (the real first version). **V0** = the thumb + index stepper build, "just a start" (prototype). In code: `v0` / `v1` (firmware envs `tendra_s3` = V0, `hand_v1_servo` = V1; `tendra.joints.V0` / `V1`; `--hand v0|v1`).
-- **Current phase:** Phase 1 (V0: make the thumb and index finger move smoothly and cleanly) and Phase 2 (build Tendra Hand V1, the first full hand; designed, not built). See `docs/roadmap.md`. Roadmap order changed 2026-09-28: V1 is Phase 2, right after V0.
+- **The hand (owner, 2026-12-26):** the only active hand is Fusion **"Tendra Hand - full hand"** (called V1 in code: `tendra.joints.V1`, `sim/models/tendra_hand_v1.xml`): 20 joints on 16 Feetech HLS3606M servos. **Everything older is inactive in `archive/`**: V0 (thumb + index), the old firmware, wrist model, arms, grasping, postures, training and serial link. Don't use, edit, test or copy numbers from `archive/` unless the owner asks. The firmware and grasping will be rebuilt from scratch.
+- **Current phase:** build the real hand (Phase 2 in `docs/roadmap.md`), then new firmware and new grasping for it.
 
 ## Working with the owner
 
@@ -22,7 +22,7 @@
 - Work **step by step**. After each step, say what you did, what you verified, and what's next.
 - Hardware safety: never write firmware that moves motors on boot without a command. Keep coil current and power limits in mind.
 - Log findings, experiments and decisions in `research/log.md` (dated entries).
-- **Agents and subagents are allowed** (owner, 2026-09-29): Claude may spawn agents/subagents (e.g. Explore, Plan, general-purpose, forks, and the project agents in `.claude/agents/`) whenever they help, such as parallel research, broad codebase searches, or reviews, without asking first. The rules above still apply to their work.
+- **Agents and subagents are allowed** (owner, 2026-09-29): Claude may spawn agents/subagents (e.g. Explore, Plan, general-purpose, forks, and the project agents in `.claude/agents/`) whenever they help, such as parallel research, broad codebase searches, or reviews, without asking first. This holds in **every session, and for the agents themselves** (owner, 2026-12-24): an agent may spawn its own subagents when a separate part of its task gains from it. The rules above still apply to all their work, and a subagent gets no more freedom than its parent: a report-only reviewer's subagents also only report. Pass the limits on in the prompt (including at most 2 heavy processes in total on the owner's machine), and check results before reporting them. Every file in `.claude/agents/` must list `Agent` in `tools:`, new ones too.
 - **Model choice for agents** (owner, 2026-10-02): the main session runs on **Opus** (the owner starts it that way). Agents, subagents and agent-team members should use **Sonnet for most tasks** (searches, reading, routine edits, tests, docs, website checks) and **Opus only when needed** (hard design or maths decisions, tricky debugging, architecture, safety-critical firmware, anything where a wrong answer is costly). Set `model: "sonnet"` or `"opus"` on the Agent call accordingly; default to Sonnet.
 
 ## Where the details live
@@ -31,20 +31,22 @@ Claude Code loads a folder's `CLAUDE.md` automatically when Claude reads files i
 
 | File | What's in it |
 |---|---|
-| `hardware/CLAUDE.md` | V0 build details (tendons, spools, steppers), V1 mechanical design (tendon routing, DIP linkage, forearm, known limits), raw Fusion export rules and problems |
-| `firmware/CLAUDE.md` | Motor ↔ joint ↔ pin map, ESP32-S3 pin constraints, power limits, firmware v0.1 / v1 details, serial link |
-| `sim/CLAUDE.md` (also loaded from `software/`) | Generated MuJoCo models (v0, v1, wrist, arms, left hand), digital twin, teleop, datasets, grasp RL, Colab GPU training |
+| `hardware/CLAUDE.md` | The standard hand in Fusion and its export, fingertips and wiring, wrist link, forearm, printing checks |
+| `firmware/CLAUDE.md` | ESP32-S3 pin constraints, power limits, servo bench test, fingertip firmware, notes for the firmware rebuild |
+| `sim/CLAUDE.md` (also loaded from `software/`) | The MuJoCo models (right + left), PC software, webcam teleop |
+| `archive/README.md` | What is inactive, and how to bring a part back |
 | `website/CLAUDE.md` | Website stack, design system, pages, logo, 3D hand, docs host, hosting, SEO |
 
 ## Claude Code setup (2026-12-02)
 
 - **Hooks** (`.claude/settings.json` → `.claude/hooks/guard.mjs`, Node). They enforce rules every time, even if Claude forgets:
-  - Edits under `hardware/robot_description/fusion_export/` are **blocked** (the raw export stays unedited).
+  - Edits under `archive/hardware/robot_description/fusion_export/` are **blocked** (V0's raw export stays unedited).
   - `git commit` / `git merge` on `main` (or right after switching to it) is **blocked**; `scripts/publish-main.sh` is the only way onto main.
   - After a Python edit, `ruff format` formats **only the edited lines** (many files aren't fully formatted yet, so whole-file formatting would add noise to diffs). A new file is formatted whole.
   - After editing a converter, `v1_export/` or the router, Claude gets a reminder to regenerate the models in order; after a firmware edit, a safety reminder.
+- **Tendra hub changes** (owner, 2026-12-24): the owner chats with Claude in their private hub. Changes and ideas they approve there are committed by a cloud task to the branch `claude/hub-changes` of the private repo (ideas: `research/hub-ideas.md`). A SessionStart hook (`.claude/hooks/hub-changes.mjs`) lists what is not in `dev` yet: tell the owner, and merge into `dev` only after a yes.
 - **Skills** in `.claude/skills/` (recipes Claude loads only when needed; the owner can start them with `/name`): `/media-inbox`, `/regen-models`, `/log-entry`, and `/publish-main` (owner-only: Claude can't start it by itself). When a workflow changes, update its skill.
-- **Project agents** in `.claude/agents/`: website reviewers (design, accessibility, performance, code) and `firmware-safety-reviewer` (Opus; run it before committing or flashing any firmware change). Folder-specific notes go in the folder's `CLAUDE.md`, not here.
+- **Project agents** in `.claude/agents/`: website reviewers (design, accessibility, performance, code) and `firmware-safety-reviewer` (Opus; run it before committing or flashing any firmware change). Added 2026-12-15: `mechanical-design-reviewer` (Opus; before printing or ordering), `electronics-reviewer` (Opus; before powering, ordering or soldering), `spec-sync-checker` (facts that disagree across files), `sim-model-validator` (after `/regen-models`), `research-scout` (free web/GitHub/arXiv research, sourced). Added 2026-12-18: `security-reviewer` (Opus; website backend, Supabase RLS/grants/functions/keys via read-only MCP, secrets in git, headers, dependencies, privacy, remote robot control; run it before deploying any backend, Supabase or env change). All reviewers report verified findings (file:line or a measured number) separately from marked *ideas*. Folder-specific notes go in the folder's `CLAUDE.md`, not here.
 
 ## Owner's machine
 
@@ -63,24 +65,24 @@ Tidy root: `.git`, `.venv`, `.gitignore` and `.gitattributes` have the Windows *
 
 ## Hardware at a glance
 
-- **V0 (thumb + index, built):** 8 DOF, tendon-driven (each joint = one antagonistic tendon loop on one motor spool), 8× 28BYJ-48 steppers + ULN2003 boards, ESP32-S3-N16R8 over USB-C (native USB CDC), 5 V / 2 A motor supply. Open loop; **homing is manual** (every joint straight = `q = 0`).
-- **V1 (designed, not built):** 20 joints / 16 Feetech SCS0009 servos on a half-duplex bus via FE-URT-1. 4 fingers × (`mcp_abd`, `mcp_flex`, `pip`, `dip`) + a 4-DOF thumb (`cmc_rot`, `cmc_flex`, `mcp_flex`, `ip`); each finger's DIP is coupled to its PIP by a rigid bar (DIP ≈ 0.75 × PIP), so it has no servo. Servo ID = protocol order = MuJoCo actuator order: 1–3 index (pip, mcp_flex, mcp_abd), 4–7 thumb (ip, mcp_flex, cmc_flex, cmc_rot), 8–10 middle, 11–13 ring, 14–16 little. Needs a 5–6 V supply of ≥ 15 A. Sources: `firmware/include/config_v1.h`, `tendra.joints.V1`.
-- **New palm/wrist/forearm (2026-12-07, CadQuery in `hardware/cad/`):** all servos **Feetech HLS3606M** (owner; Feetech sponsors them): 16 for the hand + 2 for the wrist. The firmware (`config_v1.h`) and `tendra.joints.V1` still describe the SCS0009 V1. Details: `hardware/CLAUDE.md`.
+- **V1 (designed, being built):** 20 joints / 16 Feetech **HLS3606M** servos on a half-duplex bus via the FE-URT board (first 3 = index finger, IDs 1–3, on the bench 2026-12-15). 4 fingers × (`mcp_abd`, `mcp_flex`, `pip`, `dip`) + a 4-DOF thumb (`cmc_rot`, `cmc_flex`, `mcp_flex`, `ip`); each finger's DIP is coupled to its PIP by a rigid bar (DIP ≈ 0.75 × PIP), so it has no servo. Servo ID = protocol order = MuJoCo actuator order: 1–3 index (pip, mcp_flex, mcp_abd), 4–7 thumb (ip, mcp_flex, cmc_flex, cmc_rot), 8–10 middle, 11–13 ring, 14–16 little. Needs a 5–6 V supply sized for the torque limits (≈ 13 A worst case). Source in code: `tendra.joints.V1`. The old servo firmware is in `archive/firmware/`.
+- **Servos:** all **Feetech HLS3606M** (owner; Feetech sponsors them). The sim's actuator strength is still SCS0009's. The real hand has a rigid wrist link; a moving wrist (2 more servos) comes later. Details: `hardware/CLAUDE.md`.
 - **Sign convention:** **positive = closing the hand, negative = opening.** `q = 0` means the joint is straight (manual homing pose). Flexion: positive bends toward the palm side (−Y in the model). `thumb_cmc_rot`: positive swings the thumb across the palm (opposition, toward −X), range −100°…+40°, 0° = thumb straight out of the palm. `index_mcp_abd`: positive moves the index toward the thumb (+X). The physical motor direction for "positive" must be verified per motor during calibration.
-- **Firmware safety (always):** all motor outputs LOW as the very first thing in `setup()`; torque off at boot; nothing moves before a command; never enable PSRAM with the V0 pin map (GPIO 35–37). Full pin map and constraints: `firmware/CLAUDE.md`.
-- **Sensing:** fingertip touch designed (2026-12-06), not built: 5 taxels per finger (2 × 2 pad + tip top), MLX90393 under N52 magnets in a two-layer silicone cap, flex PCB TT5, bench firmware `tactile_bench`, PC `tendra.tactile`. Details: `hardware/CLAUDE.md`. A camera for vision-based grasping comes later.
+- **Firmware safety (always):** all motor outputs LOW as the very first thing in `setup()`; torque off at boot; nothing moves before a command; PSRAM stays disabled. Constraints: `firmware/CLAUDE.md`.
+- **Sensing:** fingertip touch designed (2026-12-06), not built: 5 taxels per finger (2 × 2 pad + tip top), MLX90393 under N52 magnets in a two-layer silicone cap, flex PCB TT5, bench firmware `tactile_bench`, PC `tendra.tactile`. **Current direction (2026-12-22): fingertip v3**, a stiff sensing shell on silicone pads over 4 magnets. **Full tip since 2026-12-23 (not built):** + 8 × 11 resistive touch grid + accelerometer, one flex, STM32G031 in the tip (`hardware/cad/fingertip_v3/FULL_TIP.md`, `hardware/electronics/fingertip_v3_flex/`, firmware env `fingertip_v3`, PC `tendra.fingertip` + `tendra.tip_update`). **2026-12-24:** Hall chip changed to TLE493D-W2B6 (owner; the old one is discontinued), BOM in the flex folder, wiring tip → palm hub (RP2350) → USB in `hardware/electronics/hand_wiring/`; nothing ordered or built yet. **Fingertip v2 / TT6 (paused), planned 2026-12-15, in CAD (2026-12-16, `TENDRA_TIP=v2`, all checks pass):** + an 8 × 8 capacitive array on a sheet ~1 mm under the surface, an accelerometer for slip, and one MSP430FR2676 per tip (UART to a palm RP2350 hub); plan `research/experiments/2026-12-15-dense-tactile-tip/PLAN.md`. Details: `hardware/CLAUDE.md`. A camera for vision-based grasping comes later.
 
 ## Repository layout
 
 ```
-hardware/   cad/ (f3d, STEP, fusion_scripts/ = Fusion API scripts, tendon_router.py + tests/) · print/ (STL) · electronics/ · robot_description/fusion_export/ (raw Fusion URDF export), v1_export/ (v1 STLs, joints, tendon routes)
+hardware/   cad/ (CadQuery parts, fusion_scripts/ = Fusion API scripts, full_hand.py = real hand -> v1_export, tests/) · print/ (STL) · electronics/ · robot_description/v1_export/ (STLs, joints, tendon routes)
 firmware/   PlatformIO project for the ESP32-S3
-sim/        MuJoCo models, URDF→MJCF converter, digital twin
+sim/        MuJoCo models, converter, viewer, webcam teleop
 software/   PC-side Python: Hand API, control, calibration, AI
 docs/       roadmap and guides
 research/   log.md, experiments, references
 website/    project website (Next.js app + design system)
 media/      photos, videos, screenshots, diagrams + catalog.json (the one place for project pictures)
+archive/    INACTIVE: old hands, firmware, simulation, grasping (paths mirror the root)
 cloud-claude/ (dev only) studies by Claude agent teams in cloud sessions (dated folders; not decisions). 2026-11-04-v1-wrist/ = 2-DOF wrist research
 ```
 
@@ -89,7 +91,8 @@ Every folder has a README explaining what goes there. Keep them current.
 ## Branches (set up 2026-12-02)
 
 - **`dev`** = the working branch with everything. **Do all work and commits on `dev`.**
-- **`main`** = the clean public branch (what GitHub visitors and Vercel see). Never commit to it by hand: `bash scripts/publish-main.sh` (on a clean `dev`) copies dev's files onto main as one commit "Publish from dev (<sha>)", minus the dev-only paths listed in the script: `research/`, `cloud-claude/`, `scripts/`, `website/{PLAN,FILL-IN,SEO,DEPLOY}.md`, `sim/colab/{make_bench_file,warp_benchmark}.py`, `sim/grasp_teleop.py`, `media/inbox/`, `media/process_inbox.py`. Publish when the owner asks (pushing still needs their OK).
+- **Two GitHub repos (owner, 2026-12-24):** `origin` = `tendra-hand`, public, gets only `main`. `private` = `Tendra-Hand-Dev`, private, gets `dev` (`git push private dev`; it is dev's upstream). **Never push `dev` to `origin`**: it holds the business plan and other private notes. The old public `dev` stopped on 2026-12-16; public links to `blob/dev/` still point there.
+- **`main`** = the clean public branch (what GitHub visitors and Vercel see). Never commit to it by hand: `bash scripts/publish-main.sh` (on a clean `dev`) copies dev's files onto main as one commit "Publish from dev (<sha>)", minus the dev-only paths listed in the script: `research/`, `cloud-claude/`, `scripts/`, `website/{PLAN,FILL-IN,SEO,DEPLOY}.md`, `archive/sim/colab/{make_bench_file,warp_benchmark}.py`, `archive/sim/grasp_teleop.py`, `media/inbox/`, `media/process_inbox.py`. Publish when the owner asks (pushing still needs their OK). **Website-only publish** (owner, 2026-12-18): `bash scripts/publish-main.sh --only website` copies just `website/` (commit "Publish website from dev (<sha>)") and leaves the rest of main as it was; use it when the owner wants a site change live without publishing other work.
 - Never merge `dev` into `main` (it would bring the dev-only paths back).
 - Public docs must not link to dev-only files relatively: link to `https://github.com/Danielloka/tendra-hand/blob/dev/...`. The public research summary is `docs/research.md`; update it when a big decision or lesson lands in `research/log.md`.
 - Vercel builds production from `main`, so website changes go live only after a publish + push.
@@ -104,19 +107,18 @@ Every folder has a README explaining what goes there. Keep them current.
 
 ## Robot model (summary)
 
-- Source of truth: the owner's **Fusion 360** design. The raw URDF export in `hardware/robot_description/fusion_export/` stays **unedited** (a hook enforces it); fixes go in the converter scripts.
-- Generated models are committed in `sim/models/` (v0 `tendra_hand.xml`, v1, v1 wrist, left-hand mirrors). `uv run pytest` fails if one is stale. Regeneration order after changing `v1_export/`: `hardware/cad/mirror_export.py` → `sim/convert_v1.py` → `sim/convert_v1_wrist.py`.
-- Two arms (OpenArm shoulder + elbow, sim only) carry the hands for AI training. Details: `sim/CLAUDE.md`.
+- **Source of truth: the Fusion design "Tendra Hand - full hand"** (owner, 2026-12-26). `v1_export/`, the sim models, joint limits and drum ratios are made from it (`hardware/CLAUDE.md`, "The standard hand"). Fixes go in the converter scripts, never in the generated files.
+- Generated models are committed in `sim/models/` (`tendra_hand_v1.xml` and its left mirror). `uv run pytest` fails if one is stale. Regeneration order after changing `v1_export/`: `hardware/cad/mirror_export.py` → `sim/convert_v1.py`.
 
 ## Software architecture
 
 - **PC:** high-level control, AI, simulation, digital twin (Python).
 - **ESP32:** low-level motor control only (C++/Arduino, PlatformIO).
 - **Hardware abstraction layer (HAL):**
-  - Firmware has a `MotorDriver` interface with `Uln2003StepperDriver` now and `Scs0009ServoDriver` later. Joint-level code never talks to pins directly.
-  - PC has a `Hand` interface with interchangeable backends: `SimHand` (MuJoCo), `RealHand` (serial), and a mirror/digital-twin mode.
-- **All joint commands are in joint space**, SI units (rad). The ESP32 converts to steps or servo ticks using per-joint calibration.
-- **PC side:** Python package `tendra` in `software/tendra` (installed editable by `uv sync`). Joint names and limits live in `tendra/joints.py`; tests check that they match `config.h` / `config_v1.h` and the MJCF.
+  - Firmware: to be rebuilt; joint-level code never talks to pins directly.
+  - PC has a `Hand` interface: `SimHand` (MuJoCo) now; a real-hand backend comes with the new firmware.
+- **All joint commands are in joint space**, SI units (rad). The ESP32 converts to servo ticks using per-joint calibration.
+- **PC side:** Python package `tendra` in `software/tendra` (installed editable by `uv sync`). Joint names and limits live in `tendra/joints.py`; tests check that they match the MJCF. The new firmware must match them too.
 
 ## Website (summary)
 

@@ -11,6 +11,11 @@ How the fingertip works (README.md has the full story):
 - SKIN CAP (silicone, two casts): a 1 mm Dragon Skin 20 shell with magnet bosses, filled with Ecoflex 00-30.
 - NAIL (printed): clamps the skin's back flange with 2 screws and gives a hard edge at the tip.
 
+Two versions (VERSION below): "tt5" (default) and "v2" (fingertip v2, 2026-12-15: + an 8 x 8 capacitive comb sheet
+1.2 mm under the surface with the magnets glued under it, an MCU tab under the nail, a cast-on soft layer and a
+replaceable grip sleeve; plan: research/experiments/2026-12-15-dense-tactile-tip/PLAN.md). Pick v2 with the
+environment variable TENDRA_TIP=v2; its outputs go to out_v2/.
+
 Change a number, then run (2-4 min):
     uv run --no-project --with cadquery --with numpy --with matplotlib python hardware/cad/fingertip/fingertip.py
 and the checks:
@@ -19,9 +24,18 @@ and the checks:
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# =====================================================================================================
+# 0. Version
+# =====================================================================================================
+VERSION = os.environ.get("TENDRA_TIP", "tt5").strip().lower()
+if VERSION not in ("tt5", "v2"):
+    raise ValueError(f"TENDRA_TIP must be tt5 or v2, not {VERSION!r}")
+V2 = VERSION == "v2"
 
 # =====================================================================================================
 # 1. Reference parts and the joint (measured 2026-12-05 on ref/*.step)
@@ -63,13 +77,23 @@ MIN_WALL = 1.2  # min printed wall (3 perimeters with a 0.4 nozzle)
 # Numbers from the magnetics study (research/experiments/2026-12-05-fingertip-sensor/magnetics/RESULTS.md)
 MAG_D = 2.0  # N52 disc, axially magnetised, all 5 taxels (3.0 x 1.0 also possible: change these two)
 MAG_T = 1.0
-MAG_COVER = (
-    1.0  # shell material over the magnet's outer face (= SHELL_T: the magnet sits in the shell)
-)
+# v2 stack over the magnets (outside -> in; PLAN.md section 3): grip sleeve, ground layer, dielectric, sensing sheet,
+# glue, magnet. The sheet's top lies SHEET_DEPTH under the surface.
+SLEEVE_T = 0.6  # replaceable grip sleeve (Dragon Skin 20/30)
+GROUND_T = 0.2  # conductive fabric or carbon silicone, grounded
+DIELECTRIC_T = 0.4  # silicone micro-pillars or PORON: this compresses (capacitance)
+SHEET_T = 0.11  # 2-layer flex incl. coverlay (same as FLEX_T)
+SHEET_GLUE_T = 0.05  # magnets glued under the sheet
+SHEET_DEPTH = SLEEVE_T + GROUND_T + DIELECTRIC_T  # 1.2
+# material over the magnet's outer face: TT5 = the shell (magnet in a shell boss); v2 = the layers above + the sheet
+MAG_COVER = SHEET_DEPTH + SHEET_T + SHEET_GLUE_T if V2 else 1.0
 SOFT_GAP = 3.5  # magnet inner face -> chip top, soft layer (what compresses). 3.5 keeps the chip out of
 # saturation with ~1.8 mm usable travel (magnet must stay >= ~1.7 mm from the chip top)
 BOSS_WALL = 0.6  # shell boss wall around each magnet (boss height = MAG_T)
 SHELL_T = 1.0  # outer shell (cast 1, Dragon Skin 20)
+# depth of the core's outer surface under the skin (above Z_SKIN_START): TT5 = the shell; v2 = the sheet's top, so the
+# cast-on soft layer's mould seals against the core and the flex arms lie flush in grooves
+CORE_SKIN_T = SHEET_DEPTH if V2 else SHELL_T
 SHELL_MATERIAL = "Dragon Skin 20"
 # Soft layer: Ecoflex 00-30 is too soft for 5 N within ~1.8 mm travel (it hits the stop at ~1.8 N).
 # Baseline Dragon Skin 10; Ecoflex 00-50 is the softer option. The bench force-travel test decides.
@@ -109,7 +133,9 @@ Y_BACK_ROUND = 7.5  # back (nail) surface on the centre line; the box shape used
 R_FRONT = 7.5  # front-view round of the tip (= half width: a full half circle)
 GROW_SIDE = 1.0  # outer = reference grown by this on the sides and back
 GROW_BACK = 1.0
-Y_PAD_OUT = -9.0  # outer pad surface (reference -7.5 grown by 1.5)
+# outer pad surface: the magnets' outer faces stay at y -8.0 (so the 3.5 mm gap and every magnetics result hold);
+# TT5 -9.0 (reference -7.5 grown by 1.5), v2 -9.36 (the thicker cover, fit check step 0.1 B)
+Y_PAD_OUT = -8.0 - MAG_COVER
 HALF_W_OUT = ORIG_HALF_W + GROW_SIDE
 Y_BACK_OUT = ORIG_BACK_Y + GROW_BACK
 R_SIDE_EDGE = 2.0  # rounding of the long side edges (all four)
@@ -246,7 +272,17 @@ FLANGE_LIP = 1.0 if SHAPE == "round" else 0.0
 # or brass. Points (z on the back surface, x); direction = into the core along the local surface normal.
 NAIL_SCREW = dict(d=2.0, clear=2.2, head_d=3.8, csk_deg=90.0, pilot=1.6, length=5.0)
 NAIL_SCREW_Z = (10.0, 16.5)  # the 2nd stays below the flange band behind the nail's distal edge (z ~19..23.5)
+if V2:
+    # v2: the MCU pocket takes the back's middle, and its 1.2 walls leave no room for pilots at the shoulders (fit
+    # check C). 2 x M1.6 brass countersunk screws (non-magnetic, like TT5's board screw) on the centre line go
+    # straight down (-y) through the nail boss and holes at the MCU tab's ends into the 2.5 mm floor under the
+    # pocket. Head recessed so the tip stops FLOOR_KEEP above the pad pocket floor (~2 mm of thread).
+    NAIL_SCREW = dict(d=1.6, clear=1.8, head_d=3.0, csk_deg=90.0, pilot=1.3, length=8.0)
+    # TT6 rev 2 (2026-12-17): tab z 9.0..19.3; each hole 0.3 from the tab's end, the MCU recess between them
+    NAIL_SCREW_Z = (10.2, 18.1)
+FLOOR_KEEP = 0.5  # v2: the screw pilots stop this far above the pad pocket floor (3 print layers)
 # Flange registration: 2 printed pins on the core through holes in the flange into blind holes in the nail
+REG_PINS = not V2  # v2: the pins would sit in the MCU pocket; the nail boss in the pocket locates the nail
 REG_PIN_D = 1.6
 REG_PIN_X = 5.5
 REG_PIN_Z = 11.0
@@ -266,3 +302,76 @@ POUR_D = 3.0  # cast 1 fill port (syringe) and cast 2 pour channel
 VENT_D = 1.2
 DUMMY_POUR_D = 2.5
 DUMMY_POUR_X = -1.8  # pour exit beside the tip chip and clear of cap C5 (at x 0 it cut the cap loose)
+
+# =====================================================================================================
+# 10. Fingertip v2 only (PLAN.md, fit check fit/FIT.md; used when V2)
+# =====================================================================================================
+# Sensing sheet: 8 x 8 mutual-capacitance taxels, a "comb" (fit check A): a plain base for rows 1-5 on the straight
+# pad, 8 column fingers (0.2 slits) for rows 6-8 on the doubly curved distal pad, and a tongue (from the middle
+# fingers) that carries the tip magnet. Widths are arc lengths across the pad.
+# TT6 rev 2 (2026-12-17, research/.../electronics/TT6_SPEC.md): option A = keep 8 x 8 with a routing band at each end
+# of the base; the base starts at z 8.0 (the core's pad ledge is at 7.85) and the slits at 16.3 (a plain sheet to
+# 16.58 strains 0.33 %, over the 0.3 % limit; 16.3: 0.165 %), so columns and rows have their own pitch.
+SHEET_N = 8
+SHEET_PITCH = 1.346  # column pitch (across, arc)
+SHEET_ROW_PITCH = 1.234  # row pitch (along z): feed band 8.3..8.93, rows 9.23..15.4, bus band 15.55..16.0
+SHEET_HALF_ARC = 6.5  # electrodes +-5.38 + 1.1 margin (the -x margin carries the Tx exits and the R6..R8 buses)
+SHEET_Z = (8.0, 16.3, 20.0)  # base starts, slits start, fingers end (z on the pad)
+COMB_FINGER_W = SHEET_PITCH - 0.2  # 1.146; slit 0.2
+TONGUE_W = 2.4  # joins only fingers 4 and 5
+TONGUE_PAST_MAG = 0.8  # the tongue ends this far past the tip magnet's edge
+# Flex arms (fit check D): one flex wraps the core at constant z. -x arm: sheet -> round the -x side -> MCU tab;
+# +x arm: MCU tab -> round the +x side -> the MLX pad section's +x edge. They lie flush in grooves in the core's
+# side walls and enter the MCU pocket through slots.
+# TT6 rev 2: -x arm = 8 Rx on one layer + GND guard + 8 Tx (2.85 mm incl. edges, 4.4 wide for margin); +x arm =
+# 11 lines on one layer (3.2 wide), entering the pad section between the MLX chip rows. Both enter the MCU pocket
+# through OPEN-TOP notches (a closed slot can't be threaded with a one-piece flex); tongues on the nail's boss
+# fill the notches and clamp the arms' flat runs.
+ARM_Z = (9.5, 13.9)  # -x arm on the side wall, in its groove and notch
+ARM_Z_POS = (11.4, 14.6)  # +x arm
+ARM_Z_SHEET = (8.0, 15.7)  # -x arm where it leaves the sheet's edge; tapers to ARM_Z in the soft layer below Y_FLOOR
+ARM_TAPER_Y = 2.1  # y length of that taper (it ends at Y_FLOOR)
+ARM_LIP_R = (1.1, 0.66)  # notch floor's outer lip radius (flex bend): -x (2 copper layers), +x (1 layer)
+PAD_STIFF_X_AT_ARM = 5.0  # +x arm: the pad stiffener ends here in the arm's z range ...
+ARM_PAD_R = 0.6  # ... a 0.25 raised band on the floor carries the flex on to the side wall, round this corner
+GND_TONGUE_T = 0.15  # -x notch: the cover's ground-layer tongue under the boss tongue (0.2, squeezed 25 %)
+ARM_GROOVE = 0.2  # groove depth under the arms (sheet 0.11 + glue 0.05 + 0.04)
+ARM_CLR = 0.1  # groove / slot clearance around the arm (z and y)
+# MCU tab (MSP430FR2676 + LSM6DSO-class accelerometer) in a pocket under the nail (fit check C): stiffened flex on the
+# pocket floor; the nail's boss fills the dome above it and clamps the tab's ends; 2 screw holes at the ends.
+MCU_TAB = (8.0, 10.3, 0.36)  # (x, z, thickness: stiffener 0.2 + adhesive 0.05 + flex 0.11)
+MCU_TAB_Y = 0.5  # pocket floor = tab bottom (the core is 2.55 mm thick under it, to the pad pocket floor)
+# 9.3 (was 9.5): the pocket's tip end left a 1.07 mm wall to the tip board pocket's sloped floor; the tab,
+# chips, nail screws and boss recess moved -0.2 together
+# TT6 rev 2: along z (centre line): 0.3 edge | hole 1.8 | MCU land 5.8 (+0.15 each side) | hole 1.8 | 0.3 = 10.3, ending at
+# 19.3 (the tip end wall, 1.21 to the tip board pocket). 8.2 (an 11.1 tab with 0.4 of boss round the holes) left the
+# pocket's joint end 0.47 from the outside and the first pilot 0.78 from the tail pocket. The recess opens 0.1 into
+# the holes' bottoms instead (the boss carries load at its end walls, not round the holes).
+MCU_TAB_Z0 = 9.0
+MCU_POCKET_CLR = 0.15
+MCU_CHIPS = {  # name: (x centre, z centre, x size, z size, height) on the tab top. Layout assumption for KiCad.
+    "msp430fr2676": (0.0, 14.15, 5.0, 5.0, 1.0),  # VQFN-32 5 x 5, centred (TT6 rev 2: the IMU moved to the pad)
+}
+IMU_ON_PAD = (0.0, 13.0, 2.5, 3.0, 0.86)  # LSM6DSO LGA-14 on the MLX pad section's centre (x, z, x size, z size, h)
+MCU_SCREW_HOLE = 1.8  # tab holes for the nail screws
+NAIL_BOSS_CLR = 0.1  # boss to the pocket's side walls, per side
+# boss to the pocket's END walls: 0 = light press fit (owner 2026-12-16), so the screwed nail + boss carries the
+# finger's bending with the core: the pocket leaves only 30 mm2 of core at z 10.5, ~74 mm2 with the boss (joint neck
+# ~70). FDM: sand to a firm push fit.
+NAIL_BOSS_CLR_Z = 0.0
+# the sleeve's lip groove (FLANGE_LIP band below the nail edge) is only this deep along the pocket's z range, so the
+# pocket's side walls stay >= MIN_WALL (2.1 left 0.62 mm at y 1.3); elsewhere it stays NAIL_T + FLANGE_T deep
+# 1.1: the wall tapers toward the nail edge (round outer surface): 1.4 left 0.96 mm at y 2.26, 1.1 gives ~1.29;
+# the sleeve's lip is 0.6 mm thick along these 10 mm (1.6 elsewhere)
+LIP_DEPTH_AT_POCKET = 1.1
+# above the nail edge the core beside the pocket is cut back to the nail + flange depth, which left a 0..0.16 mm fin
+# between them: it is cut off the finished core this far past the pocket's side (and left as air)
+POCKET_TOP_WIDEN = 0.3
+# recess over the MCU: open at the sides (TT6 rev 2; the closed one left 0.1 mm walls), and pockets for the
+# passives in the boss's end zones, >= 0.6 of boss round each screw hole (the -x proximal one stays solid: the
+# -x arm's lines come in there)
+NAIL_BOSS_RECESS = (4.15, 11.0, 17.3, 1.15)  # (half x, z0, z1, height over the tab top): MCU land 11.25..17.05
+NAIL_BOSS_POCKETS = ((1.5, 3.75, 9.3, 11.1), (-3.75, -1.5, 17.2, 19.0), (1.5, 3.75, 17.2, 19.0))  # x0, x1, z0, z1
+# Soft layer (cast A, onto the core with the flex): pour from the +x side low on the pad, vents at the tip
+SOFT_POUR = (-4.4, 10.0)  # (y, z) of the pour channel, along -x from the +x side (-5.0 hit the sheet's +x edge)
+SOFT_VENTS_X = (-3.0, 0.0, 3.0)  # vents straight up (+z) from the cavity's top, at y = 0

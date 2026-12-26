@@ -2,6 +2,10 @@
 
 A replacement distal phalanx for the **"Tendra Finger"** (Fusion) with touch sensing: **4 taxels on the pad (2 × 2) + 1 taxel on the tip top**, each a 3-axis magnetometer chip under a small magnet embedded in a silicone skin. Plan and background: `research/experiments/2026-12-05-fingertip-sensor/PLAN.md` and `research/references/hands/magnetic-fingertip.md`.
 
+**Two versions** share this code, picked with the environment variable `TENDRA_TIP`:
+- `tt5` (default): the tip described below (5 magnets in a two-cast skin cap, flex TT5). Outputs in `out/`.
+- `v2`: **fingertip v2** (2026-12-15): + an 8 × 8 capacitive sheet and an MCU tab. See [Fingertip v2](#fingertip-v2-tendra_tipv2) below. Outputs in `out_v2/`.
+
 ## Reference geometry (`ref/`)
 
 Exported read-only from the Fusion design "Tendra Finger" (visible bodies, 2026-12-05):
@@ -169,6 +173,10 @@ uv run --no-project --with cadquery --with numpy python hardware/cad/fingertip/c
 uv run pytest hardware/cad/tests/test_fingertip.py                                                              # fast rule tests (the CAD one is skipped without cadquery)
 ```
 
+For **v2**, put `TENDRA_TIP=v2` in front of the first two (Git Bash; PowerShell: `$env:TENDRA_TIP = "v2"` first). Then they write to `out_v2/` with their own cache. The pytest file tests both versions.
+
+**On a 16 GB machine** run one build or check at a time. The build caches each stage in `.cache/` (core, silicone, each mould), so a stopped run restarts where it was. The checks can run in parts, each its own process: `check_fingertip.py 0 1` (single solids + overlaps, the slow part, ~30 min) and `check_fingertip.py 2 3 4 5 6` (walls, magnets, DIP sweep, wire, skin, ~7 min); each writes `checks_<parts>.json`. Times on the owner's i3 laptop: v2 build ~20–35 min from scratch, ~6–9 min from the cache.
+
 **The round shape is slow** (curved surfaces make every boolean take 10 s to minutes): a full build is
 ~25 min on the owner's laptop, the checks ~35 min. The slow stages (core, silicone volume, shell/soft split,
 mould insert, moulds) are cached as BREP in `out/.cache/`, keyed by `params.py`, `geom.py`, the reference
@@ -198,6 +206,41 @@ the solids, `check_fingertip.py` the checks.
 - Wire length change 0.000 mm (hollow pin) vs 10.1 mm (back exit).
 - Skin ≥ 0.8 mm everywhere (min 1.00), flange clamp area 162 mm², nail edge 7.3 mm from the tip taxel.
 - The 6 caps sit where the KiCad board puts them (`CAPS`, checked against the board's CPL file by pytest).
+
+## Fingertip v2 (`TENDRA_TIP=v2`)
+
+Plan: `research/experiments/2026-12-15-dense-tactile-tip/PLAN.md`. Fit check (step 0.1): `.../fit/FIT.md`. Flex spec (TT6 rev 2, 2026-12-17, reviewed by an electronics and a mechanical reviewer who then cross-checked each other): `.../electronics/TT6_SPEC.md`. Numbers: `params.py` sections 0, 3 and 10. The 5 magnets, the MLX pad section, the tip tab, the neck, the tail and the wires are **unchanged** from TT5.
+
+Pad stack, outside → in: **grip sleeve 0.6 · ground 0.2 · dielectric 0.4 · sensing sheet 0.11 · glue 0.05 · magnet 1.0 · soft gap 3.5 · MLX chip**.
+- **Pad surface 0.36 mm further out** (y −9.36), so the magnets' outer faces stay at y −8.0. The 3.5 mm gap and all magnetics results still hold. The tip moves out 0.36 mm along its normal too.
+- **Sensing sheet** (`env_sheet`): a comb at depth 1.2–1.31, arc ±6.5. Columns at 1.346 mm pitch, rows at 1.234 (TT6 rev 2: routing bands at both ends of the base). The plain base carries the feed band and rows 1–5 (z 8.0–16.3). 8 fingers (1.146 wide, 0.2 slits) carry rows 6–8 to z 20.0, and a 2.4 mm tongue (fingers 4–5) carries the tip magnet. A plain sheet would need 3.8 % stretch on the distal pad. Measured on the v2 surface: base 0.178 %, outer fingers 0.180 %, tongue 0.019 % (limit 0.3 %).
+- **Magnets glued under the sheet**, so there are no shell bosses. On the pad they tilt 6.5° with the sheet. Each outer face centre stays on its chip axis.
+- **Flex arms** (in `env_sheet`), flush in 0.2 mm grooves in the core's side walls (prism zone: they bend one way only):
+  - −x arm: sheet → MCU tab, z 9.5–13.9 (8 Rx + guard + 8 Tx). It leaves the sheet's edge at z 8.0–15.7 and tapers in the soft layer below the pad floor.
+  - +x arm: MCU tab → the MLX pad section's +x edge, z 11.4–14.6 (11 lines on one layer), between the chip rows. There the pad stiffener stops at x 5.0, and a 0.25 band on the floor carries the flex on round an R 0.6 corner.
+  - Both enter the MCU pocket through **open-top notches** (a one-piece flex can't be threaded through closed slots). The notch floors' outer lips are rounded R 1.1 (−x, 2 copper layers) and R 0.66 (+x), JLC's bend minimums. **Tongues on the nail's boss** fill the notches again and clamp the arms' flat runs; the −x one leaves 0.15 for the cover's ground-layer tongue (the galvanic ground contact). The sleeve's flange has slots there so the tongues pass it.
+- **MCU tab** (`env_mcu_tab`, `env_mcu_chips`): 8 × 10.3 × 0.36 on the floor of a pocket under the nail (y 0.5, z 9.0–19.3). It carries the MSP430FR2676 (5 × 5), centred at z 14.15. Along the centre line: 0.3 edge, screw hole, MCU land 5.8 (+0.15 each side), screw hole, 0.3 edge. There is 2.55 mm of core between the pocket floor and the pad pocket.
+- **Accelerometer** (LSM6DSO, in `env_chips`): on the MLX pad section's centre (x ±1.25, z 11.5–14.5), where TT5's board screw was. Glue the pad section to the floor so vibration isn't damped.
+- **Nail = lid**: a boss fills the pocket. It presses the tab's ends and has an **open-sided recess** over the MCU (z 11.0–17.3, 1.15 high; it opens 0.1 into the bottoms of the screw holes) and pockets for the passives in its end zones.
+  - **The boss carries load** (owner 2026-12-16): 0.1 clearance to the pocket's side walls, a **light press fit** (0) against its end walls (sand to a firm push fit). The pocket leaves only 31 mm² of core at z 13. With the screwed nail + boss + tongues the section is 87 mm² (the joint neck is ~70). Bench-test bending on a print (bench step 1D).
+  - **2 × M1.6 × 8 brass countersunk screws** on the centre line (z 10.2, 18.1) go straight down through the boss and holes in the tab, into the floor under the pocket. Thread ≈ 2 mm; the tip stops 0.5 above the pad pocket floor.
+  - A longer tab from z 8.2 (0.4 of boss round each hole) was tried first: the pocket's joint end was then 0.47 mm from the outside, and the first pilot 0.78 mm from the tail pocket.
+  - The TT5 board screw and the flange registration pins are gone. The fit check's "screws at the shoulders" idea didn't fit beside an 8.3 mm pocket.
+- **Pocket walls** (≥ 1.2 mm, checked):
+  - Beside the pocket the sleeve's lip groove is only 1.1 mm deep (`LIP_DEPTH_AT_POCKET`; 2.1 elsewhere), so the side walls stay ≥ 1.29 mm up to the nail edge. Along those 10 mm the lip is 0.6 thick and doesn't reach under the nail.
+  - Above the nail edge the core beside the pocket would be a 0–0.16 mm fin: it is cut off (`pocket_fins`) and left as air.
+  - The tab ends at z 19.3, so the pocket's tip end keeps 1.2 mm to the tip board pocket's sloped floor.
+- **Core**: grows only to 1.2 mm under the surface above the skin line (TT5: 1.0), level with the sheet's top. That way the soft cast's mould seals on it.
+- **Silicone, three parts:**
+  - `skin_soft` = **cast A, cast onto the core** with the flex, sheet and magnets in place. Moulds: `mould_soft_pad_half` + `mould_soft_back_half`. The cavity ends at the sheet's top. It is bottom-filled from the +x side (pour at y −4.4, clear of the sheet's edge) and vented at the tip.
+  - `skin_cover` = ground + dielectric (0.6), laminated, not cast.
+  - `skin_sleeve` = **cast B, the replaceable grip sleeve** (0.6, with the flange the nail clamps). Moulds: TT5's two outer halves + a printed former `mould_insert_sleeve`.
+
+**Checks (2026-12-17, TT6 rev 2): all pass** (`out_v2/checks_*.json`): 22 parts single solids; 17 parts with no overlaps; moulds vs casts clear; both casts fill (cast A −2.0 mm³ after removing a double count of the pour channel: −10.9 in `checks_01.json`; cast B 0.45); walls ≥ 1.2 (MCU pocket 1.21, tail pocket 1.25, conduit 0.98 in the hub, limit 0.8); core bridge 87 mm²; magnets within 0.06 mm of their chip axes, gaps 3.38–3.5, ≥ 1.29 mm of cover over each; DIP sweep 0–90° clear; wire length constant; skin ≥ 1.20; flange 0.9 (191 mm² clamped).
+
+Assembly (TT6 fold order): pad section + tail → neck + tip tab → +x arm into its notch → MCU tab into the pocket → −x arm into its notch → magnets + sheet → cast A → ground tongue over the −x notch → sleeve → nail (its tongues clamp the arms).
+
+During cast A the pocket and the open notches are empty: plug them with a printed copy of the nail's boss + tongues, or seal each arm's entry at its lip round with RTV (they connect to the cavity through the grooves). Also seal the service pocket / wire channel with a dab of RTV. The cast runs onto the real core, so open holes would fill. Hold the sheet against the cavity wall during the cast, for example with low-tack tape on the mould (open question, bench step 1B).
 
 ## Open questions
 

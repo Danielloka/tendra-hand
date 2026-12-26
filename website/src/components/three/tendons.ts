@@ -2,13 +2,13 @@ import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Mesh, type Object3D,
 import type { HandMaterials } from "./materials";
 import type { Anchor } from "./rig";
 
-const SAMPLES = 72; // points along each tendon
-const RADIAL = 6; // sides of the tube
-const CORE_RADIUS = 0.00075;
-const HALO_RADIUS = 0.0024;
+const SAMPLES = 64; // points along each tendon
+const RADIAL = 5; // sides of the tube
+const CORE_RADIUS = 0.00048;
+const HALO_RADIUS = 0.0013;
 
 /**
- * Glowing tendon lines along the back of every finger. The anchors move with
+ * Glowing tendon lines, all 32 of them, from the motors in the forearm to their joints. The anchors move with
  * the finger segments, so the tubes are re-shaped every frame; the vertex
  * buffers are reused (no allocation per frame). Triangles are ordered by
  * distance along the tendon for all fingers at once, so `drawRange` "draws

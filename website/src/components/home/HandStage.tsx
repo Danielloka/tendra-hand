@@ -54,13 +54,13 @@ export function HandStage({ canvasRef, indicatorRef, chapters, motion }: Props) 
         {ready && <HandCanvas mode={motion ? "animated" : "static"} className="story-canvas__gl" />}
       </div>
       <noscript>
-        {/* Without JavaScript there is no 3D hand, so show a photo of the prototype instead. */}
+        {/* Without JavaScript there is no 3D hand, so show a picture of it instead. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- next/image needs JS to load lazily */}
         <img
-          src="/media/photos/2026-09-29-v0-prototype-top-view.jpg"
-          alt="The thumb and index finger prototype seen from above, with the motor column and tendon spools below the palm."
-          width={1125}
-          height={2000}
+          src="/media/screenshots/2026-12-26-tendra-hand-studio-arm.jpg"
+          alt="The whole of Tendra Hand standing upright: white forearm and hand with black fingertips."
+          width={1200}
+          height={1600}
           loading="lazy"
           className="story-stage__fallback"
         />

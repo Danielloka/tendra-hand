@@ -6,7 +6,7 @@
     "milestone": "hand",
     "kicker": "Where we are",
     "title": "Step 1 of 5: the hand.",
-    "text": "The first prototype works and the full hand is designed. Right now it is learning to grasp in simulation. Next, we build it for real.",
+    "text": "The first prototype taught us the basics, and the full hand is now designed. Next we build it, test it and learn from it. Expect several versions before a hand is as capable as yours.",
     "steps": [
       {
         "label": "First prototype built",
@@ -17,11 +17,11 @@
         "status": "done"
       },
       {
-        "label": "Learning to grasp in simulation",
+        "label": "Building the full hand",
         "status": "current"
       },
       {
-        "label": "Full hand built",
+        "label": "Test, learn, improve, repeat",
         "status": "next"
       },
       {
@@ -54,19 +54,19 @@
     },
     {
       "id": "full-hand",
-      "when": "September – October 2026",
+      "when": "September – December 2026",
       "title": "A full hand, designed",
-      "text": "Five fingers and 20 joints. The motors sit in the forearm, just like the muscles of a human arm.",
+      "text": "Five fingers and 20 joints. The motors sit in the forearm, just like the muscles of a human arm. It is our second hand, and not our last.",
       "highlights": [
         "20 joints moved by 16 smart motors that know where they are",
-        "A small rigid bar bends each fingertip together with the middle joint, as in your own finger",
-        "Every tendon has its own channel through the palm and the wrist"
+        "32 tendons run from the forearm to the fingers",
+        "45 cm from fingertip to elbow, the size of a person's arm"
       ],
       "image": {
-        "src": "/media/screenshots/2026-10-19-v1-hand-render.png",
-        "alt": "The white five-finger Tendra Hand V1 in simulation, palm forward, fingers slightly curled and the thumb swung out.",
-        "width": 1600,
-        "height": 1200
+        "src": "/media/screenshots/2026-12-26-tendra-hand-studio-main.jpg",
+        "alt": "Tendra Hand lying across the picture in a dark studio, seen from the back: white forearm, the white cover on the back of the hand and black fingertips.",
+        "width": 2000,
+        "height": 1125
       }
     },
     {
@@ -91,11 +91,11 @@
       "id": "grasping",
       "when": "October 2026",
       "title": "Learning to grasp",
-      "text": "The hand teaches itself to pick things up, by trial and error, thousands of times over in simulation.",
+      "text": "In simulation, an earlier version of the hand taught itself to pick things up, by trial and error, thousands of times over.",
       "highlights": [
         "77% of grasps succeeded after 49 minutes of practice",
         "Training on cloud GPUs, with both arms",
-        "Now: calm, steady movements instead of shaky ones"
+        "Next: the same training for the final hand"
       ],
       "image": {
         "src": "/media/screenshots/2026-10-19-sim-grasp-cylinder.png",

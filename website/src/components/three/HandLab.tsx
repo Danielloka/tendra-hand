@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Tag } from "@/components/ui/Tag";
 import { type HandState, JOINT_IDS, type JointId, createHandState } from "@/lib/handState";
 import { HAND_MODEL_URL } from "./model";
 
@@ -31,40 +30,33 @@ const joints = (v: Partial<Record<JointId, number>>) => ({ ...createHandState().
 /** Presets mirror the homepage story (PLAN.md, "Scroll-animation plan"). */
 const PRESETS: Record<string, () => HandState> = {
   hero: () => createHandState(),
-  intro: () => ({ ...neutral(), idle: 0.2, rim: 0.6, rotation: { x: 0, y: -0.5, z: 0 } }),
-  tendons: () => ({ ...neutral(), tendons: 1, rotation: { x: 0, y: Math.PI, z: 0 } }),
+  intro: () => ({ ...neutral(), reveal: 1, idle: 0.2, rim: 0.6, rotation: { x: 0, y: -0.5, z: 0 } }),
+  tendons: () => ({ ...neutral(), tendons: 1, reveal: 0.8, rotation: { x: 0, y: -0.4, z: 0 } }),
   joints: () => ({
     ...neutral(),
-    labels: 1,
     rotation: { x: 0.25, y: -0.35, z: 0 },
     joints: joints({ index_mcp_flex: 0.55, index_pip: 0.6, index_dip: 0.5, thumb_cmc_rot: 0.6, thumb_cmc_flex: 0.4, thumb_mcp: 0.5, thumb_ip: 0.5 }),
   }),
-  exploded: () => ({ ...neutral(), explode: 1, rotation: { x: 0.1, y: -0.6, z: 0 } }),
+  exploded: () => ({ ...neutral(), explode: 1, reveal: 1, rotation: { x: 0.1, y: -0.6, z: 0 } }),
   electronics: () => ({ ...neutral(), wireframe: 1, zoom: 0.85, rotation: { x: 0, y: -0.5, z: 0 } }),
   fist: () => ({
     ...neutral(),
     rotation: { x: 0.15, y: -0.6, z: 0 },
-    joints: Object.fromEntries(JOINT_IDS.map((id) => [id, id === "index_mcp_abd" ? 0 : 1])) as Record<JointId, number>,
+    joints: Object.fromEntries(JOINT_IDS.map((id) => [id, id === "thumb_cmc_rot" ? -2 : id === "thumb_cmc_flex" || id.endsWith("_abd") ? 0 : id === "thumb_mcp" ? 0.22 : id === "thumb_ip" ? 0.55 : id.endsWith("mcp_flex") ? 0.89 : 1])) as Record<JointId, number>,
   }),
 };
 
 /** The story's joint section: index MCP → PIP → DIP, then thumb CMC → MCP → IP, then release. */
 const SEQUENCE: JointId[][] = [["index_mcp_flex"], ["index_pip"], ["index_dip"], ["thumb_cmc_rot", "thumb_cmc_flex"], ["thumb_mcp"], ["thumb_ip"]];
 
-const FINGERS: { name: string; real: boolean; ids: JointId[] }[] = [
-  { name: "Thumb", real: true, ids: ["thumb_cmc_rot", "thumb_cmc_flex", "thumb_mcp", "thumb_ip"] },
-  { name: "Index", real: true, ids: ["index_mcp_abd", "index_mcp_flex", "index_pip", "index_dip"] },
-  { name: "Middle", real: false, ids: ["middle_mcp_flex", "middle_pip", "middle_dip"] },
-  { name: "Ring", real: false, ids: ["ring_mcp_flex", "ring_pip", "ring_dip"] },
-  { name: "Little", real: false, ids: ["little_mcp_flex", "little_pip", "little_dip"] },
-];
+const FINGERS = ["thumb", "index", "middle", "ring", "little"].map((f) => ({ name: f[0].toUpperCase() + f.slice(1), ids: JOINT_IDS.filter((id) => id.startsWith(f)) }));
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Copies every number from `to` into `state`, blended by t (0 = from, 1 = to). */
 function blend(state: HandState, from: Values, to: HandState, t: number) {
   const mix = (a: number, b: number) => a + (b - a) * t;
-  for (const k of ["idle", "rim", "tendons", "labels", "explode", "wireframe", "zoom", "shiftY"] as const) state[k] = mix(from[k], to[k]);
+  for (const k of ["idle", "rim", "tendons", "explode", "reveal", "wireframe", "zoom", "shiftY"] as const) state[k] = mix(from[k], to[k]);
   for (const k of ["x", "y", "z"] as const) state.rotation[k] = mix(from.rotation[k], to.rotation[k]);
   for (const id of JOINT_IDS) state.joints[id] = mix(from.joints[id], to.joints[id]);
 }
@@ -76,6 +68,9 @@ export default function HandLab() {
   const [state] = useState(() => {
     const s = createHandState();
     blend(s, snapshot(s), PRESETS[initialPreset](), 1);
+    // ?rx=0.1&ry=-0.6&explode=1… overrides single numbers (for renders)
+    for (const k of ["reveal", "explode", "xray", "tendons", "zoom", "rim", "shiftY"] as const) if (params.has(k)) s[k] = Number(params.get(k)) || 0;
+    for (const k of ["x", "y", "z"] as const) if (params.has(`r${k}`)) s.rotation[k] = Number(params.get(`r${k}`)) || 0;
     return s;
   });
   const [values, setValues] = useState<Values>(() => snapshot(state));
@@ -120,7 +115,6 @@ export default function HandLab() {
     const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
     animate(7000, (t) => {
       blend(state, from, base, clamp01(t * 12)); // settle into the view first
-      state.labels = 1;
       // One joint group after another (5%-71% of the time), then all release (80%-100%).
       SEQUENCE.forEach((ids, i) => {
         const bend = ease(clamp01((t - 0.05 - i * 0.11) / 0.11));
@@ -187,15 +181,15 @@ export default function HandLab() {
           ))}
           <Slider label="zoom" min={0.5} max={2} value={values.zoom} onChange={(v) => setNumber((s) => void (s.zoom = v))} />
           <Slider label="shiftY" min={-0.5} max={0.5} value={values.shiftY} onChange={(v) => setNumber((s) => void (s.shiftY = v))} />
-          {(["idle", "rim", "tendons", "labels", "explode", "wireframe"] as const).map((k) => (
+          {(["idle", "rim", "tendons", "explode", "reveal", "wireframe"] as const).map((k) => (
             <Slider key={k} label={k} value={values[k]} onChange={(v) => setNumber((s) => void (s[k] = v))} />
           ))}
         </Group>
 
         {FINGERS.map((f) => (
-          <Group key={f.name} title={f.name} tag={f.real ? <Tag tone="success">On the prototype</Tag> : <Tag>Planned</Tag>}>
+          <Group key={f.name} title={f.name}>
             {f.ids.map((id) => (
-              <Slider key={id} label={id} value={values.joints[id]} onChange={(v) => setNumber((s) => void (s.joints[id] = v))} />
+              <Slider key={id} label={id} min={id === "thumb_cmc_rot" ? -2.5 : id.endsWith("_abd") ? -1 : 0} value={values.joints[id]} onChange={(v) => setNumber((s) => void (s.joints[id] = v))} />
             ))}
           </Group>
         ))}
@@ -204,13 +198,12 @@ export default function HandLab() {
   );
 }
 
-function Group({ title, tag, children }: { title: string; tag?: React.ReactNode; children: React.ReactNode }) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     // section--alt: grey panel, and secondary buttons inside switch to the surface colour.
     <section className="section--alt rounded-lg p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-h4">{title}</h2>
-        {tag}
       </div>
       {children}
     </section>

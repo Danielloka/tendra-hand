@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -145,6 +146,19 @@ def test_rotation_order():
         1
     ] < 0  # flex + -> fingers toward the palm side (-Y)
     assert (K.r_palm(0, 20) @ np.array([0, 0, 1.0]))[0] > 0  # dev + -> toward the thumb (+X)
+
+
+def test_wrist_link_build_is_clean():
+    """The wrist link (wrist_link.py): the real wrist's length, no overlaps, screws reachable, tubes clear."""
+    r = json.loads((WRIST / "out" / "link" / "summary.json").read_text())
+    assert r["valid"] and r["solids"] == 1
+    assert r["length_mm"] == pytest.approx(P.PALM_BASE_DZ - P.FRAME_Z_BOTTOM)
+    for v in r["overlap_mm3"].values():
+        assert max(v if isinstance(v, list) else [v]) < 0.05
+    assert min(r["insert_wall_min_mm"].values()) >= 2.4
+    assert r["tube_gap_min_mm"] > 0.1
+    assert r["palm_hole_d_mm"] < 3.0 and r["palm_hole_solid_mm"] >= r["palm_screw_thread_mm"]  # M3 bites, all of it
+    assert min(r["contact_mm2"].values()) > 500
 
 
 def test_rigid_spacer_build_is_clean():

@@ -1,0 +1,9 @@
+P B runs 3 cost 13.604 penalty 0.0
+  0 ring_mcp_flex_ext      C [   4.94 -189.17    0.79    1.7 ] comb y   2.6 bends [10. 29. 29.] sum 68 R 25.0 stop 29.9
+  1 middle_pip_ext         C [  -2.68 -187.84   -1.32   11.13] comb y  -0.0 bends [40. 29. 29.] sum 97 R 15.3 stop 24.9
+  2 thumb_cmc_rot_flex     C [   6.65 -171.36    2.92   10.64] comb y   2.6 bends [ 9. 27. 27.] sum 63 R 25.0 stop 29.6
+  3 thumb_ip_flex          C [  -4.41 -166.39   -3.43    9.68] comb y  -0.0 bends [42. 27. 27.] sum 95 R 12.2 stop 21.8
+  4 little_mcp_flex_ext    C [   7.6  -155.58    5.17    6.09] comb y   7.8 bends [12. 30. 29.] sum 71 R 25.0 stop 11.2
+  5 index_mcp_flex_ext     C [  -7.8  -147.2    -5.55    5.17] comb y  -7.8 bends [41. 30. 29.] sum 100 R 20.9 stop 11.7
+  6 little_pip_ext         C [  13.99 -134.16   13.69    0.23] comb y  10.4 bends [ 0. 29. 29.] sum 58 R 25.0 stop 11.4
+  7 thumb_cmc_flex_ext     C [ -18.7  -126.12  -14.05    8.68] comb y -10.4 bends [ 0. 37. 31.] sum 68 R 25.0 stop 11.4

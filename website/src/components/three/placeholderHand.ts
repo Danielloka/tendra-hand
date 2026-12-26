@@ -12,7 +12,7 @@ import {
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { JointId } from "@/lib/handState";
 import type { HandMaterials } from "./materials";
-import { type Anchor, type Rig, type RigLabel, addLineOverlays } from "./rig";
+import { type Anchor, type Rig, lineOverlays } from "./rig";
 
 /*
  * Procedural placeholder hand (a right hand), in metres.
@@ -59,7 +59,6 @@ export function buildPlaceholderHand(mats: HandMaterials): Rig {
   const joints: Rig["joints"] = {};
   const explode: Rig["explode"] = [];
   const tendons: Anchor[][] = [];
-  const labels: RigLabel[] = [];
 
   const geo = <T extends BufferGeometry>(g: T) => (geometries.push(g), g);
   const mesh = (g: BufferGeometry, m: Material, parent: Object3D) => {
@@ -69,16 +68,10 @@ export function buildPlaceholderHand(mats: HandMaterials): Rig {
     return me;
   };
   const anchor = (node: Object3D, x: number, y: number, z: number): Anchor => ({ node, offset: new Vector3(x, y, z) });
-  const labelAt = (parent: Object3D, text: string, ids: JointId[], side: 1 | -1, y = 0) => {
-    const a = new Object3D();
-    a.position.set(0, y, 0);
-    parent.add(a);
-    labels.push({ text, ids, anchor: a, side });
-  };
   const joint = (id: JointId, node: Object3D, axis = X) => {
     joints[id] = { node, rest: node.quaternion.clone(), axis: axis.clone().normalize() };
   };
-  const exploding = (node: Object3D, factor: number) => explode.push({ node, rest: node.position.clone(), factor });
+  const exploding = (node: Object3D, factor: number) => explode.push({ node, rest: node.position.clone(), offset: node.position.clone().multiplyScalar(factor) });
 
   /** One phalanx: a capsule from the pivot (y=0) to the next joint (y=len), plus the joint pin. */
   const phalanx = (pivot: Object3D, len: number, r: number, m: Material, tip: boolean, pin: boolean) => {
@@ -151,7 +144,6 @@ export function buildPlaceholderHand(mats: HandMaterials): Rig {
       if (i > 0) exploding(pivot, EXPLODE.phalanx);
       const last = i === 2;
       phalanx(pivot, f.lengths[i], r, m, last, true);
-      labelAt(pivot, ["MCP", "PIP", "DIP"][i], i === 0 && f.abduction ? [f.abduction, id] : [id], -1);
 
       const back = -(r + TENDON_LIFT);
       path.push(anchor(pivot, 0, 0, back), anchor(pivot, 0, f.lengths[i] * 0.5, back));
@@ -185,7 +177,6 @@ export function buildPlaceholderHand(mats: HandMaterials): Rig {
 
   const thumb = {
     joints: ["thumb_cmc_flex", "thumb_mcp", "thumb_ip"] as JointId[],
-    labels: ["CMC", "MCP", "IP"],
     lengths: [0.046, 0.032, 0.027],
     radii: [0.0125, 0.0104, 0.0097],
   };
@@ -205,7 +196,6 @@ export function buildPlaceholderHand(mats: HandMaterials): Rig {
     if (i > 0) exploding(pivot, EXPLODE.phalanx);
     const last = i === 2;
     phalanx(pivot, thumb.lengths[i], r, mats.real, last, i > 0);
-    labelAt(pivot, thumb.labels[i], i === 0 ? ["thumb_cmc_rot", id] : [id], 1, i === 0 ? 0.012 : 0);
 
     const back = -(r + TENDON_LIFT);
     if (i > 0) thumbPath.push(anchor(pivot, 0, 0, back));
@@ -215,7 +205,7 @@ export function buildPlaceholderHand(mats: HandMaterials): Rig {
   });
   tendons.push(thumbPath);
 
-  const disposeEdges = addLineOverlays(meshes, mats);
+  const lines = lineOverlays(meshes, mats);
 
   // Centre the assembled hand on the origin (the scene rotates around it).
   const min = new Vector3(-0.075, -0.055, -0.02);
@@ -229,10 +219,10 @@ export function buildPlaceholderHand(mats: HandMaterials): Rig {
     joints,
     explode,
     tendons,
-    labels,
+    lines,
     dispose: () => {
       geometries.forEach((g) => g.dispose());
-      disposeEdges();
+      lines.dispose();
     },
   };
 }

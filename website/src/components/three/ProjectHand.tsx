@@ -19,7 +19,7 @@ export function ProjectHand({ className }: { className?: string }) {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
 
   // Mount only after the first interaction (or 10 s), and once the box is near the viewport.
-  // Parsing three.js + a 1.6 MB model on load costs ~40 Lighthouse points (same rule as the homepage).
+  // Parsing three.js + a 1 MB model on load costs ~40 Lighthouse points (same rule as the homepage).
   useEffect(() => {
     if (!box) return;
     const events = ["pointermove", "pointerdown", "touchstart", "wheel", "keydown", "scroll"] as const;
@@ -47,7 +47,7 @@ export function ProjectHand({ className }: { className?: string }) {
 
   return (
     <div className={className}>
-      <div ref={setBox} className="project-hand__stage" role="img" aria-label="3D model of the full Tendra Hand V1, with five fingers.">
+      <div ref={setBox} className="project-hand__stage" role="img" aria-label="3D model of Tendra Hand: five fingers, palm and the forearm with its motors.">
         {near && <SpinHand spin={spin} />}
       </div>
       {!spin && (

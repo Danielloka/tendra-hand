@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 import home from "@content/home.json";
 import { siteConfig } from "@/lib/site";
@@ -8,8 +10,8 @@ export const contentType = "image/png";
 
 // CSS variables don't exist in a generated PNG, so the light-theme token
 // values are copied here (assets/css/tokens.css: --bg, --bg-alt, --text,
-// --text-muted, --accent, --accent-soft, --border).
-const C = { bg: "#ffffff", bgAlt: "#f5f5f7", text: "#1d1d1f", muted: "#6e6e73", accent: "#0066cc", accentSoft: "#e8f1fd", border: "#e3e3e8" };
+// --text-muted, --accent, --border).
+const C = { bg: "#ffffff", bgAlt: "#f5f5f7", text: "#1d1d1f", muted: "#6e6e73", accent: "#0066cc", border: "#e3e3e8" };
 
 /** The logo's hand ("Wave"); same geometry as scripts/make-brand.py. Called as a function: satori only accepts plain SVG elements inside <svg>. */
 function brandHand() {
@@ -26,7 +28,9 @@ function brandHand() {
   );
 }
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  // A render of the real design; public/media is filled from media/ before every build.
+  const render = await readFile(path.join(process.cwd(), "public/media/screenshots/2026-12-26-tendra-hand-studio-glass.jpg"));
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: C.bg, padding: 72, fontFamily: "sans-serif" }}>
@@ -47,7 +51,7 @@ export default function OpenGraphImage() {
             {siteConfig.name}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.04, letterSpacing: -3, color: C.text }}>{home.hero.title}</div>
+            <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.04, letterSpacing: -3, color: C.text }}>{home.hero.title}</div>
             <div style={{ fontSize: 30, lineHeight: 1.35, color: C.muted }}>{siteConfig.tagline}</div>
           </div>
           <div style={{ display: "flex", gap: 12, fontSize: 22, color: C.muted }}>
@@ -58,11 +62,8 @@ export default function OpenGraphImage() {
             ))}
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 400, borderRadius: 40, background: C.accentSoft }}>
-          <svg width="300" height="300" viewBox="0 0 64 64">
-            <g fill={C.accent}>{brandHand()}</g>
-          </svg>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- satori only knows <img>, and the file is a picture */}
+        <img src={`data:image/jpeg;base64,${render.toString("base64")}`} width={473} height={630} style={{ margin: "-72px -72px -72px 0" }} />
       </div>
     ),
     size,

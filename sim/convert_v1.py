@@ -2,7 +2,8 @@
 
 Input (never edited by hand; a fresh export from Fusion only needs a re-run of this script):
 
-    hardware/robot_description/v1_export/hand_v1.json     parts, meshes and joints (mm, world frame, q = 0)
+    hardware/robot_description/v1_export/hand_v1.json     parts, meshes and joints (mm, world frame, q = 0),
+                                                          from Fusion "Tendra Hand - full hand" (hardware/cad/full_hand.py)
     hardware/robot_description/v1_export/meshes/*.stl
     hardware/robot_description/v1_export/tendon_routes.json  (optional) strand paths in the palm/forearm
 
@@ -18,9 +19,8 @@ the thumb side is -X instead of +X, so "toward the thumb" and "across the palm" 
 What the converter does:
 - One body per part. Parts that are not the child of any joint (palm, later forearm, servo
   mounts...) are fixed to the world. Body frames are world-aligned and sit on the joint axis.
-- Closing-positive sign convention (CLAUDE.md): Fusion's axis signs are arbitrary, so each axis
-  is flipped until a small positive rotation moves the child's parts in the "closing" direction
-  given by CLOSING_DIRECTION below.
+- Closing-positive sign convention (CLAUDE.md): the export's axes already are closing-positive; load_hand()
+  checks them against closing_direction() below.
 - Mass and inertia from the meshes at PLA density (meshes with open edges fall back to MuJoCo's
   "legacy" inertia, which tolerates them).
 - Tendons: two strands per servo-driven joint (<joint>_flex, <joint>_ext) that model the real
@@ -37,7 +37,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import re
 import struct
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -61,7 +60,7 @@ DEG = math.pi / 180.0
 # Solid PLA is ~1240 kg/m^3. Printed parts are lighter (infill); update once parts are weighed.
 DENSITY = 1240.0
 
-# Actuator (= servo bus ID) order. Must match firmware/include/config_v1.h and software/tendra.
+# Actuator (= servo bus ID) order. Must match software/tendra/joints.py (and the next firmware).
 # 16 servos since 2026-10-01: the finger DIPs are coupled to their PIPs.
 ACTUATOR_ORDER = [
     "index_pip",
@@ -85,34 +84,35 @@ FINGERS = ("index", "middle", "ring", "little")
 COUPLED = {f"{f}_dip": f"{f}_pip" for f in FINGERS}  # passive joint -> the joint that drives it
 JOINT_ORDER = ACTUATOR_ORDER + list(COUPLED)  # every joint of the export (20)
 
-# Joint limits in degrees (positive = closing). Same as config_v1.h.
+# Joint limits in degrees (positive = closing). Same as software/tendra/joints.py. Measured on the standard hand's parts
+# (2026-12-26, exact mesh contact): every bending joint has a hard stop at -1.5 deg and one at 90.5 (thumb) or
+# 94-95 (fingers), so 0..90; the thumb base turns free from -100 to +40 (stops 2 deg further).
 LIMITS_DEG = {
-    "dip": (-5, 95),
-    "pip": (-5, 95),
-    "mcp_flex": (-5, 95),
+    "dip": (0, 90),
+    "pip": (0, 90),
+    "mcp_flex": (0, 90),
     "mcp_abd": (-15, 15),
     "little_mcp_abd": (-20, 20),
-    "thumb_ip": (-5, 95),
-    "thumb_mcp_flex": (-5, 95),
-    "thumb_cmc_flex": (-13, 45),  # V1: the metacarpal block touches the base at 46 deg
+    "thumb_ip": (0, 90),
+    "thumb_mcp_flex": (0, 90),
+    "thumb_cmc_flex": (0, 90),
     "thumb_cmc_rot": (-100, 40),
 }
 
 
 # Closing direction per joint, in the world frame at q = 0 (fingers point +Z, palm face at -Y,
-# thumb sticks out toward -Y, the other fingers are at -X of the index):
+# thumb sticks out along the cmc_rot axis (toward -Y, 30 deg up), the other fingers are at -X of the index):
 # - finger flexion (mcp_flex, pip, dip): the finger bends toward the palm side, -Y
 # - finger mcp_abd: toward the thumb side, +X
-# - thumb_cmc_rot: swings the thumb across the palm (opposition), -X
-# - thumb flexion (cmc_flex, mcp_flex, ip): the thumb curls toward the fingers, +Z
+# - thumb flexion (cmc_flex, mcp_flex, ip): the thumb curls across the palm, -X
+# - thumb_cmc_rot: turns the thumb about its own length, so a straight thumb does not move; a bent one swings from
+#   the index side (-100 deg) across the palm (-X) toward the little finger's side (0) and the wrist (+40)
 # The left hand is the mirror image in X, so its X components flip.
 def closing_direction(joint: str, side: str = "right") -> np.ndarray:
     finger, motion = joint.split("_", 1)
     sx = 1.0 if side == "right" else -1.0
     if finger == "thumb":
-        if motion == "cmc_rot":
-            return np.array([-sx, 0.0, 0.0])
-        return np.array([0.0, 0.0, 1.0])
+        return np.array([-sx, 0.0, 0.0])
     if motion == "mcp_abd":
         return np.array([sx, 0.0, 0.0])
     return np.array([0.0, -1.0, 0.0])
@@ -125,7 +125,7 @@ def joint_limits_deg(joint: str) -> tuple[float, float]:
 
 
 # ----- Tendons and actuation -----------------------------------------------------------------
-# Drum, spool and coupling sizes come from tendon_routes.json (hardware/cad/tendon_router.py, the
+# Drum, spool and coupling sizes come from tendon_routes.json (hardware/cad/full_hand.py, the
 # single source of truth); the fallbacks are the same numbers, for a model without routes.
 _ROUTES_JSON = json.loads(ROUTES_PATH.read_text(encoding="utf-8")) if ROUTES_PATH.exists() else {}
 SPOOL_RADIUS = _ROUTES_JSON.get("spool_radius_mm", 5.0) * MM  # every servo spool
@@ -147,13 +147,11 @@ def coupled_angle(dip: str, q_pip: float) -> float:
 
 
 def drum_radius(joint: str) -> float:
-    """Tendon centreline radius on a joint's drum (m): finger mcp_flex 7 mm, thumb_cmc_rot 7.5 mm
-    (the hollow journal takes the base's middle), every other drum 6 mm."""
+    """Tendon centreline radius on a joint's drum (m): thumb_cmc_rot 7 mm, every other drum 6 mm (measured in
+    Fusion, hardware/cad/full_hand.py)."""
     if joint in _DRUMS_MM:
         return _DRUMS_MM[joint] * MM
     if joint == "thumb_cmc_rot":
-        return 7.5 * MM
-    if joint.endswith("_mcp_flex") and not joint.startswith("thumb"):
         return 7.0 * MM
     return 6.0 * MM
 
@@ -183,12 +181,11 @@ SERVO_FORCE_LIMIT = 0.095  # N*m at the servo = 19 N tendon force at r = 5 mm
 JOINT_DAMPING = 0.005  # N*m*s/rad (joint friction)
 JOINT_ARMATURE = 1e-4  # kg*m^2, reflected servo/gearbox inertia, also keeps small links stable
 
-# Body pairs that only collide because MuJoCo collides meshes as convex hulls. The palm has a pocket
-# for the thumb base that its hull fills, so the hull "hits" the metacarpal at almost any thumb pose
-# although the real meshes don't touch (checked with an exact mesh test over the CMC range; the real
-# parts only meet near cmc_flex = 80 deg, where the thumb folds onto the palm). Proper fix: convex
-# decomposition of the palm. Pairs whose parts don't exist are skipped.
-HULL_ARTIFACT_EXCLUDES = [("palm", "thumb_metacarpal")]
+# Body pairs that only collide because MuJoCo collides meshes as convex hulls: the palm's hull fills the
+# pocket of the thumb base and the steps between the knuckles. Checked with the exact meshes (2026-12-26): over
+# their whole mcp_abd and mcp_flex ranges the proximal phalanges keep >= 1.3 mm from the palm. Proper fix:
+# convex decomposition of the palm. Pairs whose parts don't exist are skipped.
+HULL_ARTIFACT_EXCLUDES = [("palm", "thumb_metacarpal"), *(("palm", f"{f}_proximal") for f in FINGERS)]
 
 # Named poses (degrees) for keyframes and tests, servo-driven joints only (each DIP follows its
 # PIP). Joints not listed are 0.
@@ -196,10 +193,10 @@ FIST_DEG = {
     "mcp_flex": 80,
     "pip": 90,
     "mcp_abd": 0,
-    "thumb_cmc_rot": 0,
-    "thumb_cmc_flex": 30,
+    "thumb_cmc_rot": -80,  # the thumb folds over the front of the bent index and middle finger
+    "thumb_cmc_flex": 0,
     "thumb_mcp_flex": 20,
-    "thumb_ip": 30,
+    "thumb_ip": 50,
 }
 
 
@@ -255,7 +252,6 @@ class Joint:
     w: np.ndarray  # axis x u: where a distal point moves when the joint closes
     lo: float  # limits (rad)
     hi: float
-    flipped: bool  # True if Fusion's axis was inverted
 
 
 @dataclass
@@ -267,20 +263,11 @@ class Hand:
     body_pos: dict[str, np.ndarray]  # world position of each body frame (m)
 
 
-# Servo and spool parts of joints that no longer have a servo. Until the Fusion design is
-# re-exported with 16 servos, the export still holds the 20-servo forearm: its DIP servos are left
-# out (the others are welded to the world, so their old names and places are only cosmetic).
-_STALE_PART = re.compile(r"^(servo|spool)_\d\d_(\w+)$")
-
-
 def load_hand(spec_path: Path = SPEC_PATH, side: str = "right") -> Hand:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     base = spec_path.parent
     parts = {}
     for p in spec["parts"]:
-        m = _STALE_PART.match(p["name"])
-        if m and m.group(2) in COUPLED:
-            continue
         parts[p["name"]] = {"mesh": p["mesh"], "tris": read_stl(base / p["mesh"]) * MM}
 
     raw = {j["name"]: j for j in spec["joints"]}
@@ -298,6 +285,8 @@ def load_hand(spec_path: Path = SPEC_PATH, side: str = "right") -> Hand:
     if len(parent_joint) != len(raw):
         raise ValueError("A part is the child of more than one joint")
 
+    if not spec.get("closing_positive"):
+        raise ValueError("the export's joint axes must be closing-positive (hardware/cad/full_hand.py)")
     children: dict[str, list[str]] = {}
     for j in raw.values():
         children.setdefault(j["parent"], []).append(j["child"])
@@ -317,16 +306,16 @@ def load_hand(spec_path: Path = SPEC_PATH, side: str = "right") -> Hand:
         centroid = verts.mean(axis=0)
         center = point + a0 * np.dot(centroid - point, a0)
         radial = centroid - center
+        if name == "thumb_cmc_rot":  # the thumb lies along this axis: no meaningful radial direction, so take the
+            radial = closing_direction(name, side)  # side it bends to (only places the strand's drum anchor)
         motion = _unit(
             np.cross(a0, radial)
         )  # where the child moves for a positive rotation about a0
         closing = closing_direction(name, side)
         alignment = float(np.dot(motion, closing))
-        if abs(alignment) < 0.25:
-            raise ValueError(
-                f"{name}: cannot tell the closing direction (motion {motion}, rule {closing})"
-            )
-        axis = a0 if alignment > 0 else -a0
+        if name != "thumb_cmc_rot" and alignment < 0.25:
+            raise ValueError(f"{name}: the axis is not closing-positive (motion {motion}, rule {closing})")
+        axis = a0
         u = _unit(radial)
         lo, hi = (v * DEG for v in joint_limits_deg(name))
         joints[name] = Joint(
@@ -339,7 +328,6 @@ def load_hand(spec_path: Path = SPEC_PATH, side: str = "right") -> Hand:
             np.cross(axis, u),
             lo,
             hi,
-            flipped=alignment < 0,
         )
 
     fixed = [p for p in parts if p not in parent_joint]

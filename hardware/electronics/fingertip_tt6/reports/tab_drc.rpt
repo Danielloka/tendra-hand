@@ -1,0 +1,102 @@
+** Drc report for tt6_tab.kicad_pcb **
+** Created on 2026-12-18T15:59:23 **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 28 DRC violations **
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 86.3500 mm): Track [TXD] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 86.5500 mm): Track [RXD] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 86.7500 mm): Track [SDI] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 86.9500 mm): Track [SPC] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 87.1500 mm): Track [CS] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 87.3500 mm): Track [SDO] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 87.5500 mm): Track [SDA] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 87.7500 mm): Track [SCL] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 89.3500 mm): Track [TX_CAP0.0] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 89.1500 mm): Track [TX_CAP0.1] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.9500 mm): Track [TX_CAP0.2] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.7500 mm): Track [TX_CAP0.3] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.5500 mm): Track [TX_CAP1.0] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 87.8500 mm): Track [RX_CAP1.1] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 87.6500 mm): Track [RX_CAP1.2] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 87.4500 mm): Track [RX_CAP1.3] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 87.2500 mm): Track [RX_CAP2.0] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.5500 mm): Track [TX_CAP2.1] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 87.0500 mm): Track [RX_CAP2.2] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 86.8500 mm): Track [RX_CAP2.3] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 86.6500 mm): Track [RX_CAP3.0] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 86.4500 mm): Track [RX_CAP3.1] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.7500 mm): Track [TX_CAP3.2] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.9500 mm): Track [TX_CAP3.3] on B.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 87.9500 mm): Track [GND] on F.Cu, length 1.2000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.1500 mm): Track [GND] on F.Cu, length 1.1000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(103.9500 mm, 88.1500 mm): Track [GND] on B.Cu, length 1.1000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(96.0500 mm, 86.1500 mm): Track [+3V3] on F.Cu, length 1.2000 mm
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **

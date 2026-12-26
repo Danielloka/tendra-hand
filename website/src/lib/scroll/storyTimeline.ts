@@ -1,5 +1,5 @@
 import type { gsap as GsapType } from "gsap";
-import { type HandState, JOINT_IDS, type JointId, createHandState } from "@/lib/handState";
+import { type HandState, JOINT_IDS, type JointId, RELAXED, createHandState } from "@/lib/handState";
 
 type Gsap = typeof GsapType;
 
@@ -26,9 +26,17 @@ export type StoryLayout = "desktop" | "compact";
 
 const TAU = Math.PI * 2;
 
-/** Scroll-driven spin: the hand turns SPIN_TURNS times between the top and the end of the story. */
-const SPIN_END = STORY_LENGTH - 1;
-const SPIN_TURNS = 2;
+/** The first view: the back of the hand with its cover, a little from the side. */
+const BACK = Math.PI + 0.45;
+
+/** Scroll-driven spin: [timeline time, angle]. 0 = palm toward you, a little negative = from the thumb side. */
+const VIEWS: [number, number][] = [
+  [0, BACK],
+  [1.75, TAU - 0.55],
+  [2.8, TAU + 0.45],
+  [3.95, TAU - 0.5],
+  [STORY_LENGTH - 1, 2 * TAU - 0.5],
+];
 
 /**
  * Where the canvas sits for the chapters (translated right, percent of its
@@ -48,27 +56,31 @@ const HERO_IDLE = 0.25;
 function heroFit(headline: number) {
   const HAND = 0.89; // share of the canvas height the hand fills at zoom 1 (1 / 1.12, HandModel framing)
   const top = headline + 0.04; // a little air under the headline
-  const bottom = 0.97; // the bottom of the canvas fades out anyway (home.css mask)
+  const bottom = 0.91; // the bottom of the canvas fades out (home.css mask): keep the name on the cover clear of it
   const zoom = Math.min(0.75, Math.max(0.35, (bottom - top) / HAND));
   return { zoom, shiftY: top + (zoom * HAND) / 2 - 0.5 };
 }
 
-/** Flexion (0..1 of range) per joint in the "Joints" section; matches the hand lab's `joints` preset. */
-const BEND: Partial<Record<JointId, number>> = {
-  index_mcp_flex: 0.55,
-  index_pip: 0.6,
-  index_dip: 0.5,
-  thumb_cmc_rot: 0.6,
-  thumb_cmc_flex: 0.4,
-  thumb_mcp: 0.5,
-  thumb_ip: 0.5,
+/** One finger after the other, thumb last: how a hand closes. */
+const FINGERS = ["index", "middle", "ring", "little", "thumb"] as const;
+const FIST: Record<string, number> = { mcp_flex: 0.89, pip: 1, dip: 1 }; // the simulation's "fist" keyframe
+const THUMB_FIST: Partial<Record<JointId, number>> = { thumb_cmc_rot: -2, thumb_cmc_flex: 0, thumb_mcp: 0.22, thumb_ip: 0.55 };
+
+/** Joint values of one finger, bent (1) or somewhere on the way there. */
+const bend = (finger: string, amount = 1) =>
+  Object.fromEntries(
+    JOINT_IDS.filter((id) => id.startsWith(finger) && !id.endsWith("_abd")).map((id) => {
+      const rest = RELAXED[id] ?? 0;
+      const full = finger === "thumb" ? (THUMB_FIST[id] ?? 0) : FIST[id.slice(finger.length + 1)];
+      return [id, rest + (full - rest) * amount];
+    }),
+  );
+const relaxed = () => Object.fromEntries(JOINT_IDS.map((id) => [id, RELAXED[id] ?? 0]));
+/** Fingers straight and spread, like a hand held up. */
+const OPEN = {
+  ...Object.fromEntries(JOINT_IDS.map((id) => [id, 0])),
+  thumb_cmc_rot: -2.5, thumb_cmc_flex: 0.05, index_mcp_abd: 0.7, ring_mcp_abd: -0.5, little_mcp_abd: -0.9,
 };
-
-/** Desktop order: index MCP → PIP → DIP, then thumb CMC → MCP → IP. */
-const SEQUENCE: JointId[][] = [["index_mcp_flex"], ["index_pip"], ["index_dip"], ["thumb_cmc_rot", "thumb_cmc_flex"], ["thumb_mcp"], ["thumb_ip"]];
-
-const pick = (ids: JointId[]) => Object.fromEntries(ids.map((id) => [id, BEND[id] ?? 0]));
-const straight = () => Object.fromEntries(JOINT_IDS.map((id) => [id, 0]));
 
 /** Copies every number of `from` into `state` (the shared object must keep its identity). */
 export function applyHandState(state: HandState, from: HandState) {
@@ -77,9 +89,9 @@ export function applyHandState(state: HandState, from: HandState) {
   Object.assign(state.joints, from.joints);
 }
 
-/** The single pose shown with reduced motion: the intro's three-quarter view, standing still. */
+/** The single pose shown with reduced motion: the whole arm, three-quarter view, standing still. */
 export function staticPose(): HandState {
-  return { ...createHandState(), idle: 0, rim: 0.6, rotation: { x: 0, y: -0.5, z: 0 } };
+  return { ...createHandState(), idle: 0, rim: 0.6, reveal: 0, rotation: { x: 0, y: BACK, z: 0 } };
 }
 
 type Options = {
@@ -104,8 +116,9 @@ export function buildStoryTimeline(gsap: Gsap, { state, layout, indicator, hero,
   const tl = gsap.timeline({ paused: true, defaults: { ease: "power1.inOut" } });
   const r = state.rotation;
 
-  // 0 → 1 · Hero → Intro: the idle sway fades out, the lighting calms down.
+  // 0 → 1 · Hero → Meet the hand: the camera pulls back and the whole arm comes into view.
   tl.to(state, { idle: 0, rim: 0.6, duration: 1 }, 0);
+  tl.to(state, { reveal: 1, duration: 0.75, ease: "power2.inOut" }, 0.35);
   if (desktop) {
     tl.to(state, { zoom: 1, shiftY: 0, duration: 1, ease: "power2.inOut" }, 0);
     if (canvas) {
@@ -115,37 +128,40 @@ export function buildStoryTimeline(gsap: Gsap, { state, layout, indicator, hero,
     }
   }
 
-  // The whole way down, the hand turns steadily with the scroll (and back when scrolling up).
-  tl.fromTo(r, { y: 0 }, { y: TAU * SPIN_TURNS, duration: SPIN_END, ease: "none" }, 0);
+  // The hand turns with the scroll (and back when scrolling up): from its back cover round to the palm, slow and
+  // facing you while the cords pull and the fist closes, then another turn while it comes apart.
+  let from = VIEWS[0][1];
+  let at = 0;
+  for (const [time, angle] of VIEWS.slice(1)) {
+    tl.fromTo(r, { y: from }, { y: angle, duration: time - at, ease: "sine.inOut", immediateRender: at === 0 }, at);
+    [from, at] = [angle, time];
+  }
   if (indicator) tl.fromTo(indicator, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 0.7);
 
-  // 1.75 → 2.3 · Tendons: cords light up.
+  // 1.75 → 2.9 · Tendons: the cords light up from the motors to the fingertips, then pull the hand closed.
   tl.to(state, { rim: 0.3, duration: 0.4 }, 1.75)
-    .to(state, { tendons: 1, duration: 0.3, ease: "power2.out" }, 2.05);
+    .to(state, { xray: 1, duration: 0.35 }, 1.7)
+    .to(state, { tendons: 1, duration: 0.45, ease: "power2.out" }, 1.95);
+  FINGERS.forEach((f, i) => tl.to(state.joints, { ...bend(f, 0.6), duration: 0.16, ease: "power2.inOut" }, 2.36 + i * 0.04));
+  tl.to(state.joints, { ...relaxed(), duration: 0.2 }, 2.72);
 
-  // 2.75 → 3.2 · Joints: tilt to a slightly raised view.
-  tl.to(state, { tendons: 0, duration: 0.3 }, 2.75).to(r, { x: 0.2, duration: 0.45 }, 2.75);
-  tl.to(state, { labels: 1, duration: 0.1 }, 3.2);
-  if (desktop) {
-    // One joint after the other, each label popping as its joint bends.
-    SEQUENCE.forEach((ids, i) => tl.to(state.joints, { ...pick(ids), duration: 0.1, ease: "power2.inOut" }, 3.22 + i * 0.09));
-  } else {
-    // Simpler on small screens: the index bends (labelled), then the thumb.
-    tl.to(state.joints, { ...pick(["index_mcp_flex", "index_pip", "index_dip"]), duration: 0.2 }, 3.2)
-      .to(state, { labels: 0, duration: 0.1 }, 3.45)
-      .to(state.joints, { ...pick(["thumb_cmc_rot", "thumb_cmc_flex", "thumb_mcp", "thumb_ip"]), duration: 0.2 }, 3.5);
-  }
-  // …then everything lets go.
-  tl.to(state, { labels: 0, duration: 0.1 }, 3.8).to(state.joints, { ...straight(), duration: 0.25 }, 3.8);
+  // 2.75 → 3.95 · Joints: close in on the hand; finger after finger closes to a fist, then opens wide.
+  tl.to(state, { tendons: 0, xray: 0, duration: 0.25 }, 2.8)
+    .to(state, { reveal: 0, duration: 0.4, ease: "power2.inOut" }, 2.75)
+    .to(r, { x: 0.15, duration: 0.4 }, 2.75);
+  FINGERS.forEach((f, i) => tl.to(state.joints, { ...bend(f), duration: 0.14, ease: "power2.inOut" }, 3.12 + i * 0.085));
+  tl.to(state.joints, { ...OPEN, duration: 0.2, ease: "back.out(1.4)" }, 3.68).to(state.joints, { ...relaxed(), duration: 0.12 }, 3.92);
 
-  // 4.0 → 4.85 · Exploded view: apart over the first half, hold, back together.
-  // Pulled back while apart so the spread-out parts stay in frame.
-  tl.to(r, { x: 0.1, duration: 0.25 }, 4.0)
-    .to(state, { explode: 1, zoom: 0.8, duration: 0.3, ease: "power2.inOut" }, 4.15)
-    .to(state, { explode: 0, zoom: 1, duration: 0.28, ease: "power2.inOut" }, 4.55);
+  // 3.95 → 4.85 · Exploded view: pull back, all sixteen motors slide out of the forearm, hold, back together.
+  tl.to(state, { reveal: 1, duration: 0.25, ease: "power2.inOut" }, 3.95)
+    .to(r, { x: 0.12, duration: 0.25 }, 4.0)
+    .to(state, { explode: 1, duration: 0.3, ease: "power2.inOut" }, 4.12)
+    .to(state, { tendons: 1, duration: 0.25 }, 4.2)
+    .to(state, { tendons: 0, duration: 0.2 }, 4.6)
+    .to(state, { explode: 0, duration: 0.25, ease: "power2.inOut" }, 4.62);
 
-  // 4.85 → 5.2 · Electronics: wireframe, pulled back a little for the diagram.
-  tl.to(state, { wireframe: 1, zoom: 0.85, rim: 0.45, duration: 0.35 }, 4.85).to(r, { x: 0, duration: 0.35 }, 4.9);
+  // 4.85 → 5.2 · Intelligence: a drawing of the hand, pulled in a little for the diagram.
+  tl.to(state, { wireframe: 1, reveal: 0.35, zoom: 0.9, rim: 0.45, duration: 0.35 }, 4.85).to(r, { x: 0, duration: 0.35 }, 4.9);
 
   tl.set({}, {}, STORY_LENGTH); // the timeline always spans the whole story
   return tl;

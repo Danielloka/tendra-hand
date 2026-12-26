@@ -1,18 +1,14 @@
 """Webcam teleoperation: move your own hand, and the Tendra digital twin copies it.
 
-    uv run python sim/teleop.py                    # v1 hand (5 fingers)
-    uv run python sim/teleop.py --hand v0          # v0: thumb + index
+    uv run python sim/teleop.py                    # simulated hand (5 fingers)
     uv run python sim/teleop.py --camera 1         # another webcam
     uv run python sim/teleop.py --physics          # simulate the servos pulling the tendons
     uv run python sim/teleop.py --tendons          # draw the 40 tendon strands (slower)
     uv run python sim/teleop.py --viewer           # MuJoCo's interactive viewer (slower)
-    uv run python sim/teleop.py --fake             # also drive a software ESP32
-    uv run python sim/teleop.py --port auto        # also drive the real hand (careful!)
 
 Pipeline: webcam -> MediaPipe hand-landmark network (21 3D points) -> retargeting
 (`tendra.retarget`: finger angles + thumb optimisation) -> smoothing (One Euro filter) ->
-`SimHand`. With --port/--fake the same targets go to the hand, rate-limited, like
-`sim/twin.py` does.
+`SimHand`. Simulation only: driving the real hand comes back with the new firmware.
 
 Built for a slow laptop whose CPU and integrated GPU share one power budget, so every bit of
 drawing slows the hand tracking down (measured on the i3-1125G4, see research/log.md):
@@ -32,7 +28,7 @@ hand open and flat, fingers together, to calibrate the zero pose.
 
 Keys: C calibrate · SPACE pause/resume · M flip palm side · D joint angles · Q/Esc quit.
 Mouse on the hand: drag to rotate, wheel to zoom.
-Nothing is sent to a real hand while paused or while no hand is seen (it holds its last pose).
+While paused or while no hand is seen, the simulated hand holds its last pose.
 """
 
 import argparse
@@ -41,17 +37,15 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from types import SimpleNamespace
 
 import cv2
 import mujoco
 import mujoco.viewer
 import numpy as np
-from tendra import SimHand, get_hand
+from tendra import SimHand
 from tendra.hand_tracking import CameraStream, HandTracker, TrackedHand, draw_hand
 from tendra.hand_view import HandView
 from tendra.retarget import Retargeter
-from twin import TwinBridge, connect
 
 WINDOW = "Tendra teleop"
 HELP = "C calibrate  SPACE pause  M flip palm  D angles  Q quit  |  drag/wheel: turn/zoom hand"
@@ -131,12 +125,6 @@ class TrackingWorker(threading.Thread):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--hand",
-        default="auto",
-        choices=["auto", "v0", "v1"],
-        help="hand variant (auto: the connected hand's, else v1)",
-    )
     parser.add_argument("--camera", type=int, default=0, help="webcam index")
     parser.add_argument(
         "--physics",
@@ -146,24 +134,17 @@ def main() -> int:
     parser.add_argument("--tendons", action="store_true", help="draw the tendon strands")
     parser.add_argument("--viewer", action="store_true", help="use MuJoCo's interactive viewer")
     parser.add_argument("--full-meshes", action="store_true", help="don't simplify the meshes")
-    parser.add_argument("--port", help="also drive the real hand: serial port or 'auto'")
-    parser.add_argument("--fake", action="store_true", help="also drive a software ESP32")
-    parser.add_argument("--rate", type=float, default=20.0, help="max commands/s to the hand")
     parser.add_argument("--seconds", type=float, help="quit after this many seconds (testing)")
     args = parser.parse_args()  # fmt: skip
 
-    real = connect(SimpleNamespace(fake=args.fake, port=args.port, hand=args.hand))
-    spec = real.spec if real else get_hand("v1" if args.hand == "auto" else args.hand)
-    sim = SimHand(hand=spec, lite=not args.full_meshes)
+    sim = SimHand(lite=not args.full_meshes)
+    spec = sim.spec
     model, data = sim.model, sim.data
     model.light_castshadow[:] = 0  # shadows and reflections: extra render passes
     model.mat_reflectance[:] = 0
     if args.tendons:  # low-detail capsules: the strands are made of ~2,000 segments
         model.vis.quality.numslices, model.vis.quality.numstacks = 6, 2
     retarget = Retargeter(spec, model=model)
-    drive = TwinBridge(real, args.rate) if real else None
-    if real:
-        print(f"Connected: {real.firmware_info}")
 
     camera = CameraStream(args.camera, *CAMERA_SIZE)
     worker = TrackingWorker(camera, retarget)
@@ -215,8 +196,6 @@ def main() -> int:
                     updates += 1
                     shown = result.seq
                     latency = 0.8 * latency + 0.2 * (result.t_done - result.t_capture)
-                    if drive and apply:
-                        drive.update(result.targets, now)
                 # The hand view: only when something changed, at most 30 times a second.
                 if view and (moved or hand_image is None) and now - t_drawn >= DRAW_PERIOD:
                     # Mirror the robot (a right hand) only for a right hand, so it always looks
@@ -254,11 +233,6 @@ def main() -> int:
         if view:
             view.close()
         cv2.destroyAllWindows()
-        if drive:
-            real.stop()
-            print("Hand stopped.")
-        if real:
-            real.close()
     if worker.error:
         print(f"Tracking stopped: {worker.error}")
         return 1

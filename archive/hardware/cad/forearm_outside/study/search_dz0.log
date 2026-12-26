@@ -1,0 +1,6 @@
+start -6.803 {'gap': 1.31, 'r_min': 4.0, 'module_clear': -0.75, 'shell_clear': 1.55, 'max_turn_deg': 297.53, 'mean_turn_deg': 173.36}
+0 ('swap', 'L2D0', 'L2D2') -6.567 {'gap': 0.98, 'r_min': 4.38, 'module_clear': -0.59, 'shell_clear': 0.53, 'max_turn_deg': 252.55, 'mean_turn_deg': 163.1}
+0 ('swap', 'L2D3', 'L1D0') -6.021 {'gap': 1.29, 'r_min': 4.33, 'module_clear': -0.46, 'shell_clear': 1.92, 'max_turn_deg': 263.52, 'mean_turn_deg': 161.42}
+0 ('swap', 'L0D2', 'L3D2') -5.937 {'gap': 1.19, 'r_min': 4.05, 'module_clear': -0.29, 'shell_clear': 0.55, 'max_turn_deg': 256.97, 'mean_turn_deg': 164.05}
+0 ('swap', 'L2D1', 'L3D2') -5.908 {'gap': 1.27, 'r_min': 4.46, 'module_clear': -0.43, 'shell_clear': 1.85, 'max_turn_deg': 253.81, 'mean_turn_deg': 160.56}
+0 ('swap', 'L0D0', 'L2D1') -5.408 {'gap': 1.49, 'r_min': 4.32, 'module_clear': -0.25, 'shell_clear': 0.97, 'max_turn_deg': 253.38, 'mean_turn_deg': 161.41}

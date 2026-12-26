@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tendra finger in 3D</title>
+<meta name="claude:search" content="Interactive 3D model of a robot fingertip that senses touch, force and vibration. Rotate it, pull the layers apart, cut it open, hide parts and tap a part to read what it does. A large 3D view with a parts list beside it. Also: exploded view, CAD viewer, tactile sensor cutaway.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#1d1d1f,#f2f2f4);--dim:light-dark(#5f6066,#a5a6ad);--line:light-dark(#dcdce0,#34353a);--on:light-dark(#0066cc,#4da3ff);--onink:light-dark(#fff,#08131f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{--h0:light-dark(#e4edf7,#1f2a38);--h1:light-dark(#0b4a94,#8cc4ff);margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 330px}
+header{grid-column:1/-1;padding:16px 20px 4px}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0;font-weight:600;letter-spacing:-.02em}
+header p{margin:4px 0 0;color:var(--dim);font-size:15px}
+#stage{position:relative;overflow:hidden;min-height:320px}
+#stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#names span{position:absolute;left:0;top:0;font-size:13px;font-weight:500;white-space:nowrap;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);pointer-events:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);padding:20px;text-align:center}
+aside{padding:4px 20px 20px;overflow-y:auto}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;padding:0 10px}
+button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+label.s{display:grid;grid-template-columns:76px 1fr;align-items:center;min-height:44px;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--on);height:32px}
+#info{border-block:1px solid var(--line);padding:10px 0;margin:8px 0;min-height:112px}
+#info b{display:block;font-weight:600}#info p{margin:2px 0 0;font-size:15px;color:var(--dim)}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:flex;align-items:center;gap:4px}
+#list input{width:20px;height:20px;accent-color:var(--on);margin:12px 8px 12px 2px;flex:none}
+#list button{border:0;flex:1;text-align:left;display:flex;gap:10px;align-items:center;padding:0 6px;font-weight:400}
+#list button[aria-pressed=true]{background:none;color:var(--on);font-weight:600}
+#list i{width:16px;height:16px;border-radius:5px;flex:none;border:1px solid #0003}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:12px}
+.tabs button{border:0;border-radius:9px;min-height:42px;padding:0 4px}
+#steps{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#steps button{text-align:left;display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.25}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lines line{stroke:var(--dim);stroke-width:1.25}#lines circle{fill:var(--ink);stroke:var(--bg);stroke-width:1.5}
+#steps button span{font-variant-numeric:tabular-nums;opacity:.7}
+#say{margin:12px 0;font-size:15px;min-height:92px}
+#warn{margin:0 0 8px;padding:8px 10px;border-radius:8px;border:1px solid var(--on);font-size:14px}
+label.f{display:grid;grid-template-columns:80px 1fr 58px;align-items:center;min-height:44px;font-size:15px;gap:6px}
+label.f output{text-align:right;font-variant-numeric:tabular-nums}
+h2{font-size:15px;font-weight:600;margin:16px 0 4px}
+.hint{font-size:13px;color:var(--dim);margin:4px 0 0}
+.grid{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
+#heat{display:block;width:104px;cursor:crosshair;border-radius:6px;touch-action:none}
+#chips{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:6px}
+#chips svg{width:100%;display:block}
+#chips text{font-size:12px;fill:var(--dim)}#chips text.v{fill:var(--ink)}
+#shake{width:100%;height:44px;display:block}
+#answer{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:15px;margin:0}
+#answer dt{color:var(--dim)}#answer dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media(max-width:680px){html,body{height:auto}body{display:block}#stage{height:58vh;min-height:340px}#info{min-height:0}}
+</style></head><body>
+<header><h1>Tendra finger with sensing tip</h1><p>13 mm wide, on your own joint, with the wires down to the palm. Drag to turn, scroll or pinch to zoom, tap a part to see what it does. A design model: not built yet.</p></header>
+<div id="stage"><div id="wait">Loading the 3D model…</div><svg id="lines" aria-hidden="true"></svg><div id="names"></div></div>
+<aside>
+<div class="tabs" id="tabs"><button data-m="parts" aria-pressed="true">Parts</button><button data-m="how" aria-pressed="false">How it works</button></div>
+<div id="how" hidden>
+<div id="steps"><button data-v="touch"><span>1</span>You touch it</button><button data-v="force"><span>2</span>The shell moves</button><button data-v="slip"><span>3</span>Something slips</button><button data-v="answer"><span>4</span>What the robot gets</button></div>
+<p id="say" aria-live="polite"></p>
+<label class="f" for="press">Press<input type="range" id="press" min="0" max="20" step="0.5" value="0"><output id="pressv"></output></label>
+<label class="f" for="side">Sideways<input type="range" id="side" min="-12" max="12" step="0.5" value="0"><output id="sidev"></output></label>
+<p class="hint">Tap the finger pad in 3D, or the map below, to move the touch.</p>
+<p id="warn" role="status" hidden></p>
+<h2>Touch grid: where</h2>
+<div class="grid"><svg id="heat" viewBox="0 0 92 165" tabindex="0" role="application" aria-label="Map of the 88 touch cells. Arrow keys move the touch."></svg><p class="hint" id="heats"></p></div>
+<h2>Magnet sensors: how hard</h2>
+<p class="hint">Change in magnetic field, in millitesla (mT), at each of the 4 chips.</p>
+<div id="chips"></div>
+<h2>Vibration sensor: slipping</h2>
+<canvas id="shake" role="img" aria-label="Vibration signal"></canvas>
+<p class="hint" id="shakes"></p>
+<h2>The computer works out</h2>
+<dl id="answer"></dl>
+<p class="hint">Movement and field come from our simulation. The spread of pressure on the grid, the skin's grip and the vibration are simple estimates. Nothing has been measured on a real fingertip yet.</p>
+</div>
+<div id="parts">
+<div class="views" id="views"><button data-v="whole">Whole</button><button data-v="skin-off">Skin off</button><button data-v="apart">Pulled apart</button><button data-v="cut">Cut open</button><button data-v="finger">Whole finger</button><button data-v="bent">Finger bent</button><button data-v="wires">Wire path</button><button data-v="palm">Into the palm</button></div>
+<label class="s" for="bend">Bend<input type="range" id="bend" min="0" max="85" value="0"></label>
+<label class="s" for="ex">Pull apart<input type="range" id="ex" min="0" max="100" value="0"></label>
+<label class="s" for="cutr">Cut<input type="range" id="cutr" min="0" max="100" value="0"></label>
+<div id="info" aria-live="polite"></div>
+<ul id="list"></ul>
+</div>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="data.js"></script>
+<script src="model.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), stage=$('stage');
+// id, name, meshes [mesh, colour, shine], move when pulled apart [x,y,z] mm, what it does
+const PARTS=[
+['sleeve','Silicone skin',[['sleeve','#e6a78e',.1]],[0,-56,0],'Soft, grippy outer skin, rounded from side to side like a real finger. It is about 0.7 mm thick in the middle and 0.6 mm at the edges, because the touch grid under it is curved too. Cast in a printed mould, and replaceable when it wears out.'],
+['film','Pressure film',[['film','#3b3b42',.2]],[0,-37,0],'Black plastic film, 0.1 mm thick, with the same slit as the board under it. Where you press on it, it conducts electricity better, and the touch grid under it sees that.'],
+['flex','Folded circuit board with touch grid',[['flex_front','art',.35],['flex_back','art',.35],['stiff','#2e7d4f',.2],['small','#8b7d6b',.3]],[0,-24,0],'One flexible board does everything. The 88 gold cells (8 × 11) feel where you touch. The grid curves both along the finger and from side to side. That works because one slit splits its upper part into two petals. The board then folds round the shell to reach the force sensors inside and the electronics on the back.'],
+['hall','4 magnet sensors',[['hall','#7a3fb0',.4]],[0,-24,0],'They sit inside the shell and measure how far the magnets have moved. Together they give push, sideways force and twist.'],
+['mcu','Computer chip (STM32)',[['mcu','#18181b',.5]],[0,-24,0],'Reads every sensor about 300 times a second and sends the result out over 4 wires.'],
+['imu','Vibration sensor',[['imu','#c2362b',.4]],[0,-24,0],'Feels the tiny shaking when something starts to slip.'],
+['wires','4 wires',[['wires','#c2362b',.2]],[0,18,-3],'Ground, 3.3 V, send and receive. They leave the tip on the thumb side, run under the slim covers down the finger, pass straight behind the knuckle\'s sideways joint, and end at the hub in the palm. No plug on the way: fewer things that can fail.'],
+['shell_pad','Shell, front half',[['shell_pad','#3f86d6',.25]],[0,-8,0],'Stiff printed shell. It carries the touch grid and passes every push on to the silicone pads.'],
+['pads','15 silicone pads',[['pads','#ff8a3d',.1]],[0,0,0],'The shell floats on these. A push squeezes them by a tiny amount, and the magnet sensors measure that movement.'],
+['mags','4 magnets',[['mag_n','#d8dade',.9],['mag_s','#8f949c',.9]],[0,0,0],'Strong 1.5 mm magnets glued into the bone. The two shades have opposite poles facing out.'],
+['bone','Bone with your joint',[['bone','#d9d1bd',.1]],[0,0,0],'Your own fingertip joint, with the core of the sensing tip growing out of it. Two small cuts above the joint make room for the folded board and the wires.'],
+['shell_nail','Shell, back half',[['shell_nail','#a5cbf0',.25]],[0,11,0],'Closes the shell round the bone. The electronics lie on its flat back.'],
+['cap','Nail cap',[['cap','#4d5762',.35]],[0,21,0],'Protects the electronics, like a fingernail, and clamps the edge of the skin.'],
+['screw','Brass screw',[['screw','#d4a72c',.9]],[0,31,0],'One M1.6 screw holds the cap and the shell halves together. It is brass because steel would disturb the magnet sensors.'],
+['finger_2','Finger 2 (middle)',[['finger_2','#c9ccd2',.15]],[0,0,-14],'Your part, with two small screw holes in its side for the wire cover.'],
+['finger_3','Finger 3 (lower)',[['finger_3','#aeb3bc',.15]],[0,0,-28],'Your part, with two small screw holes in its side for the wire cover.'],
+['finger_end','Finger end (knuckle)',[['finger_end','#8f96a1',.15]],[0,0,-42],'Your part, with two small screw holes in its side for the wire cover. It joins the finger to the palm.'],
+['tpins','Aluminium tendon pins',[['pins_end','#f2f4f7',.9]],[-16,0,0],'Your 2 mm aluminium pins, four in each finger. The tendons slide over them. They go in from the side without wires, and the wire cover stops them on the other side.'],
+['tpins_3','',[['pins_3','#f2f4f7',.9]],[-16,0,0],'','tpins'],
+['cover','Wire covers',[['plate_tip','#5b6b7c',.2]],[16,0,0],'Slim side covers, 2 mm thick, screwed on with tiny M1.6 screws. Each has a thin base and a top. The wires lie between them, held by small ribs. At each joint they get a round space where they can swing as the finger bends.'],
+['cover_2','',[['plate_finger_2','#5b6b7c',.2]],[16,0,0],'','cover'],
+['cover_3','',[['plate_finger_3','#5b6b7c',.2]],[16,0,0],'','cover'],
+['cover_end','',[['plate_finger_end','#5b6b7c',.2]],[16,0,0],'','cover'],
+['wire_2','',[['wire_2','#c2362b',.2]],[8,0,0],'','wires'],
+['wire_3','',[['wire_3','#c2362b',.2]],[8,0,0],'','wires'],
+['wire_end','',[['wire_end','#c2362b',.2]],[8,0,0],'','wires'],
+['wire_palm','',[['wire_palm','#c2362b',.2]],[0,0,0],'','hub'],
+['clip','',[['clip_palm','#5b6b7c',.2]],[0,0,0],'','hub'],
+['palm','Palm',[['palm_chassis','#aab2bd',.1]],[0,0,0],'The palm from our own CAD, with this finger as the index finger. The wires go in through the gap between the knuckles and the back cover, clear of all tendon tubes.'],
+['pcover','Back cover of the palm',[['palm_cover_hub','#7f8a97',.15]],[0,30,0],'Has a raised pod that makes room for the hub board.'],
+['hub','Hub and wires in the palm',[['hub','#2e7d4f',.2]],[0,0,0],'A small board that collects the 4 wires of every finger and sends everything to the PC through one USB cable. Its place is set, but the board itself is not drawn yet.'],
+];
+const fail=t=>{$('wait').textContent=t;$('wait').hidden=false};
+if(!window.THREE||!THREE.OrbitControls||!window.TIP&&typeof TIP==='undefined'||typeof TipModel==='undefined')fail('The 3D library or the model did not load. Check the internet connection and reload.');
+else{
+let gl;try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){fail('This browser cannot show 3D graphics (WebGL is off).')}
+if(gl){
+gl.outputEncoding=THREE.sRGBEncoding;gl.localClippingEnabled=true;gl.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(gl.domElement);$('wait').remove();
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,1,900);cam.up.set(0,0,1);
+scene.add(new THREE.HemisphereLight('#ffffff','#8a8f99',.62));
+const key=new THREE.DirectionalLight('#fff',.75);cam.add(key);key.position.set(-40,60,30);
+const fill=new THREE.DirectionalLight('#fff',.22);cam.add(fill);fill.position.set(60,-10,20);scene.add(cam);
+const orb=new THREE.OrbitControls(cam,gl.domElement);orb.enableDamping=true;orb.minDistance=25;orb.maxDistance=520;
+const p3=new THREE.Vector3(),plane=new THREE.Plane(new THREE.Vector3(-1,0,0),99);
+
+const bin=(s,T)=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)};
+// the finger's joints: each pivot carries everything above it
+const LINK=[-62.02,-28.02,0].map(z=>{const o=new THREE.Group();o.userData.z=z;return o});scene.add(LINK[0]);LINK[0].position.z=-62.02;LINK[0].add(LINK[1]);LINK[1].position.z=34;LINK[1].add(LINK[2]);LINK[2].position.z=28.02;
+const holder={finger_end:scene,finger_3:LINK[0],finger_2:LINK[1],cover_2:LINK[1],wire_2:LINK[1],cover_3:LINK[0],wire_3:LINK[0],cover_end:scene,tpins:scene,tpins_3:LINK[0],wire_end:scene,wire_palm:scene,clip:scene,palm:scene,pcover:scene,hub:scene},tipRoot=LINK[2];
+const lift={};for(const k in holder)lift[k]=holder[k]===LINK[0]?62.02:holder[k]===LINK[1]?28.02:0;
+const ROOT=Object.fromEntries(PARTS.map(p=>[p[0],p[5]||p[0]])),SHOWN=PARTS.filter(p=>!p[5]);
+function art(side){
+ const A=TIP.art,[x0,y0,x1,y1]=A.box,k=2040/(y1-y0),c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*k);c.height=2040;
+ const g=c.getContext('2d');g.setTransform(k,0,0,-k,-x0*k,y1*k);
+ g.fillStyle=side==='F'?'#c98b2b':'#b97c22';g.fillRect(x0,y0,x1-x0,y1-y0);
+ g.lineCap=g.lineJoin='round';g.strokeStyle=side==='F'?'#8f5d12':'#83540f';
+ for(const [l,w,p] of A.tracks)if(l===side){g.lineWidth=w;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()}
+ if(side==='F'){g.fillStyle='#ffe08a';for(const [u,s,w,h,,t] of A.pads){g.save();g.translate(u,s);g.rotate((t||0)*Math.PI/180);g.fillRect(-w/2,-h/2,w,h);g.restore()}}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=gl.capabilities.getMaxAnisotropy();return t}
+const groups={},caps=[],quad=new THREE.PlaneGeometry(160,160);let order=0;
+for(const [id,name,meshes,move] of PARTS){
+ const G=groups[id]=new THREE.Group();G.userData={id:ROOT[id],move};(holder[id]||tipRoot).add(G);
+ for(const [m,col,shine] of meshes){
+  const d=TIP.mesh[m],geo=new THREE.BufferGeometry(),v=Float32Array.from(bin(d.v,Int16Array),x=>x/d.q);
+  geo.setAttribute('position',new THREE.BufferAttribute(v,3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(bin(d.n,Int8Array),3,true));
+  geo.setIndex(new THREE.BufferAttribute(bin(d.f,Uint16Array),1));
+  const thin=!!d.uv||m==='film',o={roughness:1-shine*.7,metalness:shine>.8?.35:0,clippingPlanes:[plane],side:thin?THREE.DoubleSide:THREE.FrontSide};
+  if(d.uv){const [x0,y0,x1,y1]=TIP.art.box,u=bin(d.uv,Int16Array),t=new Float32Array(u.length);
+   for(let i=0;i<u.length;i+=2){t[i]=(u[i]/1000-x0)/(x1-x0);t[i+1]=(u[i+1]/1000-y0)/(y1-y0)}
+   geo.setAttribute('uv',new THREE.BufferAttribute(t,2));o.map=art(m==='flex_front'?'F':'B');
+   o.side=m==='flex_front'?THREE.FrontSide:THREE.BackSide}
+  else o.color=new THREE.Color(col).convertSRGBToLinear();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(o));mesh.userData.id=ROOT[id];G.add(mesh);
+  if(!thin)mesh.raycast=function(r,h){this.material.side=THREE.DoubleSide;THREE.Mesh.prototype.raycast.call(this,r,h);this.material.side=THREE.FrontSide};
+  if(!thin){ // a real filled cut face: count walls in the stencil buffer, then paint the plane where we are inside
+   for(const [side,op] of [[THREE.BackSide,THREE.IncrementWrapStencilOp],[THREE.FrontSide,THREE.DecrementWrapStencilOp]]){
+    const w=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side,clippingPlanes:[plane],depthWrite:false,depthTest:false,colorWrite:false,stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc,stencilFail:op,stencilZFail:op,stencilZPass:op}));
+    w.renderOrder=++order;w.raycast=()=>{};caps.push(w);G.add(w)}
+   const f=new THREE.Mesh(quad,new THREE.MeshBasicMaterial({color:new THREE.Color(col).lerp(new THREE.Color('#fff'),.12).convertSRGBToLinear(),side:THREE.DoubleSide,stencilWrite:true,stencilRef:0,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.ReplaceStencilOp,stencilZFail:THREE.ReplaceStencilOp,stencilZPass:THREE.ReplaceStencilOp}));
+   f.rotation.y=Math.PI/2;f.userData.face=1;f.renderOrder=++order;f.onAfterRender=g=>g.clearStencil();f.raycast=()=>{};caps.push(f);G.add(f)}
+ }
+ const b=new THREE.Box3().setFromBufferAttribute(G.children[0].geometry.attributes.position);G.userData.c=b.getCenter(new THREE.Vector3());G.userData.top=b.max.z}
+groups.bone.userData.top=-10;groups.flex.userData.c.set(6,-2,10);
+// the wires inside the joint trays: their shape at each angle comes from the wire simulation
+const swing=[0,1,2].map(i=>{const G=new THREE.Group();(i?LINK[i-1]:scene).add(G);G.position.z=i?[0,34,28.02][i]:-62.02;const mat=new THREE.MeshStandardMaterial({color:new THREE.Color('#c2362b').convertSRGBToLinear(),roughness:.8,clippingPlanes:[plane]});
+ const ms=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),mat);m.userData.id='wires';m.raycast=()=>{};G.add(m);return m});return{G,ms,mat,at:null}});
+function wires(ang){swing.forEach((s,i)=>{const T=TIP.trays.joints[i],q=Math.max(T.angles[0],Math.min(T.angles[T.angles.length-1],ang[i]));s.G.position.x=8*$('ex').value/100;if(s.at===q)return;s.at=q;
+ const f=(q-T.angles[0])/5,k=Math.min(T.pts.length-2,Math.floor(f)),w=f-k,P=T.pts[k].map((p,j)=>[p[0]*(1-w)+T.pts[k+1][j][0]*w,p[1]*(1-w)+T.pts[k+1][j][1]*w]);
+ s.ms.forEach((m,n)=>{const a=n&1?.17:-.17,b=n&2?.17:-.17,c=P.map((p,j)=>{const u=P[Math.max(0,j-1)],v=P[Math.min(P.length-1,j+1)],L=Math.hypot(v[0]-u[0],v[1]-u[1]);return new THREE.Vector3(TIP.trays.x+b,p[0]-a*(v[1]-u[1])/L,p[1]+a*(v[0]-u[0])/L)});
+  m.geometry.dispose();m.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c),60,.165,7)})})}
+
+// ---- how it works: a ball presses, the shell moves on its pads, the cells light up
+const HOW={ // caption, press, sideways, place [u,s], see-through parts, names to show
+ touch:['A round object presses the skin. Under it lies a black film that conducts better where it is squeezed. The 88 cells on the board below notice this and turn blue here. That shows <b>where</b> you touch and how the touch is spread.',8,0,[0,17],['sleeve','film'],['sleeve','film','flex']],
+ force:['The whole shell floats on orange silicone pads. A push moves it by a tenth of a millimetre or two, <b>drawn 3×&nbsp;larger here</b>. The four sensors in the shell then sit differently over the magnets in the bone, and that tells <b>how hard</b> and in <b>which direction</b>.',14,0,[0,15],[],['hall','mags','pads','bone','shell_pad'],{hall:[1.88,-2.7,11.3],mags:[1.88,-1.4,15],bone:[1.88,1,9],shell_pad:[1.88,-1.9,23]}],
+ slip:['Pull sideways more than the skin can grip, and the object starts to slide. That makes tiny shakes. The red chip feels them, so the hand can squeeze a little harder <b>before it drops something</b>.',6,8,[0,17],['cap'],['imu','mcu','cap']],
+ answer:['The small computer under the nail reads everything about 300 times a second. The results go through 4 thin wires to a hub in the palm, and from there through one USB cable to the PC.',10,4,[1,18],['cap'],['mcu','imu','wires','flex'],{flex:[-2,6.05,9.8]}]};
+const MAG=3,MOVES=['sleeve','film','flex','hall','mcu','imu','shell_pad','shell_nail','cap','screw'],BALL=4;
+let mode='parts',step0='touch',at=[0,17],now=null;
+const ball=new THREE.Mesh(new THREE.SphereGeometry(BALL,48,32),new THREE.MeshStandardMaterial({color:'#8d99a8',transparent:true,opacity:.32,roughness:.6,depthWrite:false}));
+const arrow=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),5,'#0066cc',2.4,1.6);
+for(const m of [arrow.line,arrow.cone]){m.material.depthTest=false;m.material.transparent=true;m.renderOrder=9999}
+arrow.line.visible=false;const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1,16),new THREE.MeshBasicMaterial({color:'#0066cc',depthTest:false,transparent:true}));shaft.renderOrder=9998;arrow.add(shaft);
+ball.raycast=()=>{};arrow.cone.raycast=shaft.raycast=arrow.line.raycast=()=>{};ball.renderOrder=9000;scene.add(ball,arrow);
+const nc=TIP.model.cells.length,cells=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,.05),new THREE.MeshBasicMaterial({clippingPlanes:[plane]}),nc);
+{const m=new THREE.Matrix4(),q=new THREE.Quaternion(),X=new THREE.Vector3(1,0,0);
+ TIP.model.cells.forEach((c,i)=>{const n=new THREE.Vector3(c[3],c[4],c[5]),y=new THREE.Vector3().crossVectors(n,X).normalize(),x=new THREE.Vector3().crossVectors(y,n);
+  q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,n));cells.setMatrixAt(i,m.compose(new THREE.Vector3(c[0],c[1],c[2]),q,new THREE.Vector3(c[6],c[7],1)));cells.setColorAt(i,new THREE.Color('#fff'))})}
+cells.raycast=()=>{};groups.flex.add(cells);
+const padMesh=groups.pads.children[0],pad0=Float32Array.from(padMesh.geometry.attributes.position.array),padW=TIP.mesh.pads.w;
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
+const ink=n=>{probe.style.color=`var(${n})`;return new THREE.Color(getComputedStyle(probe).color)};
+const heatK=v=>Math.min(1,Math.sqrt(v/600)); // 600 kPa = full colour; the root keeps light touches visible
+const num=(v,d=1)=>(Math.abs(v)<.5*10**-d?0:v).toFixed(d).replace('-','−');
+function heatMap(){const g=TIP.model.grid,a=ink('--h0'),b=ink('--h1');let h='';
+ for(let i=0;i<g.at.length;i++){const v=now.cells[i],[x,t,w,l]=g.at[i],k=165/g.long,c=a.clone().lerp(b,heatK(v));
+  h+=`<rect x="${(x+4.6-w/2)*10+.5}" y="${165-(t-g.z0+l/2)*k+.5}" width="${w*10-1}" height="${l*k-1}" rx="2" fill="#${c.getHexString()}"><title>${Math.round(v)} kPa</title></rect>`;
+  cells.setColorAt(i,c.clone().convertSRGBToLinear())}
+ cells.instanceColor.needsUpdate=true;
+ $('heat').innerHTML=h;const top=Math.max(...now.cells),n=now.cells.filter(v=>v>5).length;
+ $('heats').innerHTML=now.press?`Fingertip end is up.<br>${n} of 88 cells feel it.<br>Strongest: about ${Math.round(top/10)*10} kPa`:'Fingertip end is up.<br>No touch.'}
+function bars(){const X=78,max=16;
+ $('chips').innerHTML=[2,3,0,1].sort((a,b)=>Math.round(TIP.model.obs[b][2]-TIP.model.obs[a][2])||TIP.model.obs[a][0]-TIP.model.obs[b][0]).map(k=>{const o=TIP.model.obs[k],d=now.dB[k];
+  const row=['side','press','along'].map((t,i)=>{const v=d[i],w=Math.min(44,Math.abs(v)/max*44),y=20+i*15;
+   return `<text x="0" y="${y+8}">${t}</text><rect x="${v<0?X-w:X}" y="${y}" width="${w}" height="9" rx="2" fill="var(--on)"/><text class="v" x="150" y="${y+8}" text-anchor="end">${num(v)}</text>`}).join('');
+  return `<svg viewBox="0 0 150 66" role="img" aria-label="Chip: side ${num(d[0])}, press ${num(d[1])}, along ${num(d[2])} millitesla"><text class="v" x="0" y="11">${o[2]>13?'Tip end':'Joint end'}, ${o[0]>0?'thumb side':'other side'}</text><line x1="${X}" x2="${X}" y1="17" y2="62" stroke="var(--line)"/>${row}</svg>`}).join('')}
+function shake(){const c=$('shake'),k=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=w*k;c.height=h*k;const g=c.getContext('2d');g.scale(k,k);
+ g.strokeStyle=css('--on')&&'#'+ink('--on').getHexString();g.lineWidth=1.5;g.beginPath();let a=7;const rnd=()=>(a=(a*16807)%2147483647)/2147483647-.5;
+ for(let x=0;x<w;x+=2){const amp=now.slipping?h*.8*(.45+.55*Math.abs(Math.sin(x/17))):h*.05,y=h/2+rnd()*amp;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ $('shakes').textContent=now.slipping?'Strong shaking: the object is sliding.':'Quiet: nothing slides.'}
+function touch(){
+ now=TipModel.touch(at[0],at[1],+$('press').value,+$('side').value);
+ $('pressv').textContent=num(+$('press').value)+' N';$('sidev').textContent=num(+$('side').value)+' N';
+ heatMap();bars();shake();
+ const w=$('warn');w.hidden=!(now.stop||now.slipping);
+ w.textContent=now.stop?'The shell has reached its hard stop. Beyond this, the magnet sensors no longer feel the whole force.':`Slipping: the skin holds about ${num(now.press*TipModel.GRIP)} N sideways at this press.`;
+ const g=TIP.model.grid,rows=now.press?[['Pressing',num(now.press)+' ± '+(TIP.model.noise[1]/1e3).toFixed(2)+' N'],['Sideways',num(now.sideways)+' ± '+(TIP.model.noise[0]/1e3).toFixed(2)+' N'],['Place across',num(at[0])+' mm'],['Place from the joint',num(at[1])+' mm'],['Shell moved',num(now.travel,2)+' mm'],['Slipping',now.slipping?'Yes':'No']]:[['Touch','None']];
+ $('answer').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+ pose()}
+const qw=new THREE.Quaternion(),C3=new THREE.Vector3(...TIP.model.centre),qa=new THREE.Quaternion(),va=new THREE.Vector3(),qf=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2);
+function pose(){ // the shell's movement, drawn larger, on top of the pulled-apart position
+ const bend=mode==='how'?0:$('bend').value*Math.PI/180;LINK[0].rotation.x=bend*.8;LINK[1].rotation.x=bend;LINK[2].rotation.x=bend*.75;LINK[0].updateMatrixWorld(true);wires([bend*.8,bend,bend*.75].map(a=>a*180/Math.PI));
+ const on=mode==='how'&&now,k=on?MAG*Math.min(1,TIP.model.stop/Math.max(now.travel,1e-9)):0,e=$('ex').value/100,q=on?now.q:[0,0,0,0,0,0];
+ va.set(q[3],q[4],q[5]);const ang=va.length()*k;qa.setFromAxisAngle(ang?va.normalize():va.set(1,0,0),ang);
+ for(const id in groups){const G=groups[id];G.position.fromArray(G.userData.move).multiplyScalar(e);G.position.z+=lift[id]||0;G.quaternion.identity();
+  if(on&&MOVES.includes(id)){G.quaternion.copy(qa);G.position.add(C3).add(p3.set(q[0],q[1],q[2]).multiplyScalar(k)).sub(p3.copy(C3).applyQuaternion(qa))}
+  G.updateMatrixWorld();G.getWorldQuaternion(qw);
+  for(const m of G.children)if(m.userData.face){m.position.copy(G.worldToLocal(p3.set(plane.constant,0,0)));m.quaternion.copy(qw).invert().multiply(qf)}} // the cut face stays in the cutting plane
+ const a=padMesh.geometry.attributes.position,b=a.array;
+ for(let i=0;i<padW.length;i++){const j=3*i,p=[pad0[j],pad0[j+1],pad0[j+2]],d=on&&padW[i]?TipModel.moved(q,p):[0,0,0];for(let n=0;n<3;n++)b[j+n]=p[n]+k*d[n]}
+ a.needsUpdate=true;
+ ball.visible=arrow.visible=!!(on&&now.press);cells.visible=true;if(mode!=='how'){const c=new THREE.Color('#ffd35c').convertSRGBToLinear();for(let i=0;i<nc;i++)cells.setColorAt(i,c);cells.instanceColor.needsUpdate=true}
+ if(ball.visible){const n=new THREE.Vector3(...now.n),P0=new THREE.Vector3(...now.p).add(p3.fromArray(TipModel.moved(q,now.p)).multiplyScalar(k));
+  ball.position.copy(P0).addScaledVector(n,BALL);
+  const f=new THREE.Vector3(...now.f),L=3.5+f.length()*.45,dir=f.normalize();arrow.position.copy(P0).addScaledVector(dir,-L);arrow.setDirection(dir);arrow.setLength(L,2.4,1.8);
+  shaft.scale.set(1,L-2.4,1);shaft.position.y=(L-2.4)/2}}
+function ghost(ids){for(const id in groups)for(const m of groups[id].children)if(m.material.isMeshStandardMaterial){const g=ids.includes(ROOT[id]);m.material.transparent=g;m.material.opacity=g?.16:1;m.material.depthWrite=!g}}
+let ramp=null;
+function how(id,snap){step0=id;const h=HOW[id];$('say').innerHTML=h[0];at=h[3].slice();ghost(h[4]);
+ document.querySelectorAll('#steps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===id));
+ $('press').value=0;$('side').value=0;ramp={t:snap?1:0,press:h[1],side:h[2]};go(id,snap);touch()}
+function setMode(m,snap){mode=m;$('how').hidden=m!=='how';$('parts').hidden=m!=='parts';
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));pick(null);hidden.clear();document.querySelector('aside').scrollTop=0;
+ if(m==='how')how(step0,snap);else{ramp=null;ghost([]);go('finger',snap)}}
+$('tabs').onclick=e=>{const m=e.target.dataset.m;if(m&&m!==mode)setMode(m)};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b)how(b.dataset.v)};
+$('press').oninput=$('side').oninput=()=>{ramp=null;touch()};
+{const mv=e=>{const r=$('heat').getBoundingClientRect(),g=TIP.model.grid;ramp=null;at=TipModel.place([((e.clientX-r.left)/r.width-.5)*9.2,-9,0]);
+  at=TipModel.clamp(at[0],g.z0+(1-(e.clientY-r.top)/r.height)*g.long);if(!+$('press').value)$('press').value=8;touch()};
+ $('heat').onpointerdown=e=>{$('heat').setPointerCapture(e.pointerId);mv(e)};$('heat').onpointermove=e=>{if(e.buttons)mv(e)};
+ $('heat').onkeydown=e=>{const d={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,.75],ArrowDown:[0,-.75]}[e.key];if(!d)return;e.preventDefault();ramp=null;at=TipModel.clamp(at[0]+d[0],at[1]+d[1]);touch()}}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(now)touch()});
+
+let sel=null,view='whole',hidden=new Set(),goal=null;
+$('list').innerHTML=SHOWN.map(([id,n,m])=>`<li><input type="checkbox" checked id="s-${id}" aria-label="Show ${n}"><button data-p="${id}" aria-pressed="false"><i style="background:${m[0][1]==='art'?'#ffd35c':m[0][1]}"></i>${n}</button></li>`).join('');
+$('names').innerHTML=SHOWN.map(([id,n])=>`<span data-n="${id}" hidden>${n.split(' with')[0]}</span>`).join('');
+const tags=Object.fromEntries([...$('names').children].map(e=>[e.dataset.n,e]));
+function pick(id){sel=id;const p=PARTS.find(q=>q[0]===id);
+ $('info').innerHTML=p?`<b>${p[1]}</b><p>${p[4]}</p>`:'<b>How it feels</b><p>The gold grid finds where you touch. The magnets measure how hard and in which direction. The vibration sensor notices slipping.</p>';
+ document.querySelectorAll('#list button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===id));
+ for(const k in groups)groups[k].children.forEach(m=>{if(m.material.emissive)m.material.emissive.set(ROOT[k]===id?'#0a3a70':'#000')});for(const s of swing)s.mat.emissive.set(id==='wires'?'#0a3a70':'#000')}
+function apply(){
+ const e=$('ex').value/100,c=$('cutr').value/100;plane.constant=c?9-c*18:99;for(const m of caps){m.visible=c>0}
+ for(const k in groups){const G=groups[k];G.visible=!hidden.has(ROOT[k]);if(LOWER.includes(k))G.visible=G.visible&&!hidden.has('finger_2');if(ROOT[k]===k)$('s-'+k).checked=G.visible}
+ for(const s of swing)s.G.visible=!hidden.has('wires')&&!hidden.has('finger_2')
+ document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));pose()}
+const PALMS=['palm','pcover','hub'],LEGS=['finger_2','finger_3','finger_end','tpins','cover',...PALMS];
+const LOWER=['wire_2','wire_3','wire_end'];
+const V={ // pull, cut, hidden, camera from, look at, width and height to fit, bend
+ whole:[0,0,LEGS,[-.75,-1,.35],[0,0,10],30,42],'skin-off':[0,0,['sleeve','film',...LEGS],[.8,-1,.3],[0,0,11],28,42],
+ apart:[100,0,LEGS,[-1,-.42,.34],[0,-10,10],112,50],cut:[0,50,LEGS,[1,-.28,.16],[0,0,10],28,42],
+ finger:[0,0,PALMS,[.85,-1,.3],[0,0,-30],40,128],bent:[0,0,PALMS,[-1,-.45,.2],[0,-20,-45],80,95,60],
+ wires:[0,0,['cover',...PALMS],[1,.12,.1],[0,-14,-38],70,112,40],palm:[0,0,['pcover'],[.35,1,.32],[-24,0,-92],100,112],
+ touch:[0,0,LEGS,[-.55,-1,.28],[0,-1,16],28,30],force:[0,39.5,LEGS,[1,-.22,.12],[0,-1,14],34,32],
+ slip:[0,0,['sleeve',...LEGS],[-.6,1,.4],[0,1,14],32,34],answer:[0,0,LEGS,[.45,1,.34],[0,0,10],32,42]};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(v,snap){view=v;const [e,c,h,f,t,fw,fh,bd=0]=V[v];hidden=new Set(h);
+ const dist=Math.max(fh,fw/cam.aspect)/2/Math.tan(cam.fov*Math.PI/360)*1.08,to=new THREE.Vector3(...t);
+ goal={ex:e,bend:bd,bend0:+$('bend').value,to,pos:new THREE.Vector3(...f).normalize().multiplyScalar(dist).add(to),t:snap||calm?1:0,ex0:+$('ex').value,to0:orb.target.clone(),pos0:cam.position.clone()};
+ $('cutr').value=c;apply()}
+function step(){
+ if(ramp){ramp.t=Math.min(1,ramp.t+.014);const f=x=>x*x*(3-2*x),a=f(Math.min(1,ramp.t*1.8)),b=f(Math.max(0,Math.min(1,ramp.t*1.8-.8)));$('press').value=ramp.press*a;$('side').value=ramp.side*b;if(ramp.t===1)ramp=null;touch()}
+ if(!goal)return;goal.t=Math.min(1,goal.t+.03);const k=goal.t*goal.t*(3-2*goal.t);
+ $('ex').value=goal.ex0+(goal.ex-goal.ex0)*k;$('bend').value=goal.bend0+(goal.bend-goal.bend0)*k;cam.position.lerpVectors(goal.pos0,goal.pos,k);orb.target.lerpVectors(goal.to0,goal.to,k);apply();if(goal.t===1)goal=null}
+$('views').onclick=e=>{const v=e.target.dataset.v;if(v)go(v)};
+$('ex').oninput=$('cutr').oninput=()=>{goal=null;view='';apply()};
+let bent0=0;$('bend').onpointerdown=$('bend').onfocus=()=>{bent0=+$('bend').value};
+$('bend').oninput=()=>{goal=null;view='';const b=+$('bend').value; // the camera follows the finger down
+ if(groups.finger_3.visible){const f=x=>(x/85)**1.5*-55,d=f(b)-f(bent0);orb.target.z+=d;cam.position.z+=d}bent0=b;apply()};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)pick(sel===b.dataset.p?null:b.dataset.p)};
+$('list').onchange=e=>{const id=e.target.id.slice(2);e.target.checked?hidden.delete(id):hidden.add(id);view='';apply()};
+orb.addEventListener('start',()=>{if(goal){$('ex').value=goal.ex;$('bend').value=goal.bend;goal=null;apply()}});
+let down;const ray=new THREE.Raycaster();
+gl.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+gl.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+ const r=stage.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
+ // on the cut face, the part you see is the one whose far wall the ray meets first
+ const hit=ray.intersectObjects(Object.values(groups).filter(o=>o.visible),true).find(h=>plane.distanceToPoint(h.point)>=0);
+ const id=hit&&hit.object.parent.userData.id;
+ if(mode==='how'&&hit&&['sleeve','film','flex','shell_pad'].includes(id)&&hit.point.y<-2){ramp=null;at=TipModel.place(hit.point.toArray());if(!+$('press').value)$('press').value=8;return touch()}
+ if(mode==='how')return;pick(id===sel?null:id||null)});
+function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(()=>{size();if(view&&!goal)go(view,true)});ro.observe(stage);
+// how it works: names stand in a column beside the model, each with a line to its part
+const SPOT={sleeve:[2,-2.6,24.2],film:[4.4,-4.1,20],flex:[4.6,-6.2,12],hall:[-.6,-2.7,11.3],mags:[-1.2,-1.4,15],pads:[1.6,4.1,18.5],bone:[0,1,10],shell_pad:[0,-1.9,23],imu:[-1,7,20.6],mcu:[-1.5,6.7,13.8],cap:[2.5,8.4,24],wires:[6.9,5.1,6.45]};
+function sideNames(){const w=stage.clientWidth,h=stage.clientHeight,ids=HOW[step0][5],q=[];
+ for(const [id] of SHOWN){const t=tags[id];t.hidden=!ids.includes(id);if(t.hidden)continue;
+  p3.fromArray((HOW[step0][6]||{})[id]||SPOT[id]);groups[id].localToWorld(p3).project(cam);q.push({t,x:(p3.x+1)/2*w,y:(1-p3.y)/2*h})}
+ q.sort((a,b)=>a.y-b.y);const gap=30,n=q.length;let y=-99;for(const e of q){e.ty=Math.max(y+gap,Math.min(h-36-(n-1)*0,Math.max(6,e.y-13)));y=e.ty}
+ for(let i=n-1,m=h-34;i>=0;i--,m-=gap)q[i].ty=Math.min(q[i].ty,m);
+ const wide=Math.max(0,...q.map(e=>e.t.offsetWidth)),X=Math.min(w-wide-10,Math.max(w*.7,...q.map(e=>e.x+40)));
+ $('lines').innerHTML=q.map(e=>{e.t.style.transform=`translate(${X}px,${e.ty}px)`;return `<line x1="${X}" y1="${e.ty+13}" x2="${e.x}" y2="${e.y}"/><circle cx="${e.x}" cy="${e.y}" r="3.5"/>`}).join('')}
+function names(){if(mode==='how')return sideNames();$('lines').textContent='';const w=stage.clientWidth,h=stage.clientHeight,on=$('ex').value>60&&w>520,used=[];
+ for(const [id] of SHOWN){const t=tags[id],G=groups[id],small=['hall','mcu','imu','pads','mags'].includes(id);
+  const show=G.visible&&(id===sel||on&&!small);t.hidden=!show;if(!show)continue;
+  p3.copy(G.userData.c);if(!small)p3.z=G.userData.top+1.5;G.localToWorld(p3).project(cam);
+  const tw=t.offsetWidth,x=Math.max(4,Math.min(w-tw-4,(p3.x+1)/2*w-tw/2));let y=(1-p3.y)/2*h-26;
+  while(used.some(u=>Math.abs(u[1]-y)<25&&x<u[0]+u[2]+4&&u[0]<x+tw+4))y-=26;
+  y=Math.max(2,Math.min(h-28,y));used.push([x,y,tw]);t.style.transform=`translate(${x}px,${y}px)`}}
+size();pick(null);
+const start=()=>{const h=location.hash.slice(1);if(HOW[h]||h==='how'){step0=HOW[h]?h:'touch';setMode('how',true)}else{setMode('parts',true);if(V[h])go(h,true)}};history.scrollRestoration='manual';start();addEventListener('hashchange',start);
+gl.setAnimationLoop(()=>{step();orb.update();gl.render(scene,cam);names()});
+}}
+}
+</script></body></html>

@@ -8,7 +8,7 @@
 
 The path, from the bottom up:
 
-1. **Hand** (Phases 0–3): the V0 prototype, then **Tendra Hand V1**, a human-like hand (20 joints on 16 servos) that moves smoothly and precisely.
+1. **Hand** (Phases 0–3): a small first prototype, then **Tendra Hand**, a human-like hand (20 joints on 16 servos) that moves smoothly and precisely.
 2. **Senses** (Phase 4): touch and vision, so the hand knows what it's holding and how hard.
 3. **Skills** (Phases 5–6): learned dexterous skills — grasping, in-hand manipulation, tool use.
 4. **Understanding** (Phase 7): AI that turns an instruction like "make a sandwich" into a plan and the right skills.
@@ -17,6 +17,8 @@ The path, from the bottom up:
 Each phase has a clear **"done when"** so progress is measurable. Phases can overlap. The open-source track runs the whole time.
 
 ---
+
+> **2026-12-26:** all work is now on one hand, the Fusion design "Tendra Hand - full hand". The V0 prototype and the older firmware, simulation and grasping code named in the ticked items below are in [`archive/`](../archive/) and will be rebuilt for it.
 
 ## Phase 0: Foundation ✅ done
 Set up the project so everything after it is easy.
@@ -48,12 +50,13 @@ Just a start: make the 8-joint prototype move cleanly and control it from the PC
 
 **Done when:** all 8 joints move smoothly (no jerks, no missed steps) through their full range, and the sim and the real hand match within a few degrees.
 
-## Phase 2: Tendra Hand V1 — the first full hand
+## Phase 2: Tendra Hand — the full hand
 Five fingers, 20 joints (4-DOF thumb) on 16 Feetech SCS0009 smart servos (position feedback, no manual homing, one shared bus); each finger's fingertip joint follows its middle joint (DIP = 0.75 × PIP) through a rigid linkage bar, with no servo of its own. This is the first real Tendra Hand.
 
 - [x] Middle, ring and little fingers (reuse the index design, with sizes scaled to human proportions) — designed in Fusion "Tendra Hand V1" (2026-09-28)
 - [x] Thumb base reworked for PTFE-sheathed tendons (hollow pivot); 5th thumb DOF tried and removed again (owner, 2026-09-29)
 - [x] Actuator packaging (forearm), tendon routing through the wrist: one channel per strand, tested (`hardware/cad/tendon_router.py`)
+- [x] One Fusion design of the whole hand, "Tendra Hand - full hand" (2026-12-26): the source for the simulation
 - [x] Full-hand MJCF (20 joints, 16 servos, 36 tendons: 32 servo strands + 4 DIP linkage bars): `sim/models/tendra_hand_v1.xml`
 - [x] `Scs0009Servo` driver behind the same HAL (joint code unchanged), firmware env `hand_v1_servo`
 - [ ] Full-hand electronics and power budget on the servo bus (plan in [research notes](https://github.com/Danielloka/tendra-hand/blob/dev/research/experiments/2026-09-28-full-hand/research.md) on the `dev` branch)

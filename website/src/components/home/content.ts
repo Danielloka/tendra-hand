@@ -10,6 +10,15 @@ export type HomeContent = {
   hero: { kicker: string; title: string; lead: string; primaryCta: Cta; secondaryCta: Cta };
   story: StorySectionData[];
   diagram: DiagramData;
+  hand: {
+    kicker: string;
+    title: string;
+    lead: string;
+    video: { src: string; poster: string; alt: string };
+    specs: { value: string; unit: string; label: string }[];
+    note: string;
+    link: Cta;
+  };
   stats: { kicker: string; title: string; items: { value: number; unit: string; label: string }[] };
   cta: { title: string; lead: string; label: string; href: string };
   /** Shown only when the visitor's system asks for reduced motion (MotionToggle). */

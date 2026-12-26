@@ -1,0 +1,2107 @@
+{
+ "cad": {
+  "rest_mT": 49.9,
+  "peak_mT": 72.6,
+  "noise_mN_1_frame": [
+   339.0,
+   142.0,
+   175.0
+  ],
+  "noise_mN_8_frames": [
+   120.0,
+   50.0,
+   62.0
+  ],
+  "noise_mN_30_frames": [
+   62.0,
+   26.0,
+   32.0
+  ],
+  "noise_mNmm_8_frames": [
+   527.0,
+   723.0,
+   175.0
+  ],
+  "steel_N": [
+   -0.0,
+   0.199,
+   0.0
+  ],
+  "steel_Nmm": [
+   -0.02,
+   -0.0,
+   -0.0
+  ],
+  "warm_N_per_K": [
+   -0.0,
+   -0.109,
+   0.0
+  ],
+  "evenness": 6.5,
+  "move_mm": {
+   "pad 20 N": 0.174,
+   "pad near the joint 20 N": 0.302,
+   "pad end 20 N": 0.311,
+   "tip 15 N": 0.177,
+   "side 10 N": 0.119,
+   "nail tip 10 N": 0.276,
+   "pull off 5 N": 0.102,
+   "shear along 10 N": 0.206,
+   "shear across 10 N": 0.276,
+   "20 N + 12 N shear": 0.388
+  },
+  "k_N_per_mm": [
+   191.0,
+   149.0,
+   90.0
+  ],
+  "builds": {
+   "n": 3000,
+   "median_mT": 86.4,
+   "p99_mT": 143.3,
+   "over_160_mT_pct": 0.27
+  }
+ },
+ "sweep": [
+  {
+   "gap": 0.5,
+   "magnet": [
+    1.5,
+    0.5
+   ],
+   "rest_mT": 54.3,
+   "peak_mT": 79.4,
+   "noise_mN_1_frame": [
+    307.0,
+    128.0,
+    159.0
+   ],
+   "noise_mN_8_frames": [
+    108.0,
+    45.0,
+    56.0
+   ],
+   "noise_mN_30_frames": [
+    56.0,
+    23.0,
+    29.0
+   ],
+   "noise_mNmm_8_frames": [
+    476.0,
+    655.0,
+    158.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.186,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.107,
+    0.0
+   ],
+   "evenness": 6.5,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 94.1,
+    "p99_mT": 164.3,
+    "over_160_mT_pct": 1.5
+   }
+  },
+  {
+   "gap": 0.55,
+   "magnet": [
+    1.5,
+    0.5
+   ],
+   "rest_mT": 49.9,
+   "peak_mT": 72.6,
+   "noise_mN_1_frame": [
+    339.0,
+    142.0,
+    175.0
+   ],
+   "noise_mN_8_frames": [
+    120.0,
+    50.0,
+    62.0
+   ],
+   "noise_mN_30_frames": [
+    62.0,
+    26.0,
+    32.0
+   ],
+   "noise_mNmm_8_frames": [
+    527.0,
+    723.0,
+    175.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.199,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.109,
+    0.0
+   ],
+   "evenness": 6.5,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 85.8,
+    "p99_mT": 148.6,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.6,
+   "magnet": [
+    1.5,
+    0.5
+   ],
+   "rest_mT": 46.0,
+   "peak_mT": 66.5,
+   "noise_mN_1_frame": [
+    373.0,
+    157.0,
+    193.0
+   ],
+   "noise_mN_8_frames": [
+    132.0,
+    55.0,
+    68.0
+   ],
+   "noise_mN_30_frames": [
+    68.0,
+    29.0,
+    35.0
+   ],
+   "noise_mNmm_8_frames": [
+    583.0,
+    797.0,
+    194.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.212,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.111,
+    0.0
+   ],
+   "evenness": 6.5,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 78.3,
+    "p99_mT": 134.5,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.7,
+   "magnet": [
+    1.5,
+    0.5
+   ],
+   "rest_mT": 39.3,
+   "peak_mT": 56.0,
+   "noise_mN_1_frame": [
+    451.0,
+    191.0,
+    233.0
+   ],
+   "noise_mN_8_frames": [
+    160.0,
+    67.0,
+    82.0
+   ],
+   "noise_mN_30_frames": [
+    82.0,
+    35.0,
+    43.0
+   ],
+   "noise_mNmm_8_frames": [
+    709.0,
+    963.0,
+    236.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.239,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.115,
+    0.0
+   ],
+   "evenness": 6.4,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 65.6,
+    "p99_mT": 110.7,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.85,
+   "magnet": [
+    1.5,
+    0.5
+   ],
+   "rest_mT": 31.3,
+   "peak_mT": 43.8,
+   "noise_mN_1_frame": [
+    593.0,
+    252.0,
+    306.0
+   ],
+   "noise_mN_8_frames": [
+    210.0,
+    89.0,
+    108.0
+   ],
+   "noise_mN_30_frames": [
+    108.0,
+    46.0,
+    56.0
+   ],
+   "noise_mNmm_8_frames": [
+    939.0,
+    1261.0,
+    314.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.284,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.121,
+    0.0
+   ],
+   "evenness": 6.3,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 50.8,
+    "p99_mT": 83.4,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 1.0,
+   "magnet": [
+    1.5,
+    0.5
+   ],
+   "rest_mT": 25.2,
+   "peak_mT": 34.7,
+   "noise_mN_1_frame": [
+    768.0,
+    329.0,
+    397.0
+   ],
+   "noise_mN_8_frames": [
+    271.0,
+    116.0,
+    140.0
+   ],
+   "noise_mN_30_frames": [
+    140.0,
+    60.0,
+    72.0
+   ],
+   "noise_mNmm_8_frames": [
+    1226.0,
+    1624.0,
+    411.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.333,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.127,
+    0.0
+   ],
+   "evenness": 6.2,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 39.9,
+    "p99_mT": 63.8,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.5,
+   "magnet": [
+    1.5,
+    1.0
+   ],
+   "rest_mT": 79.4,
+   "peak_mT": 114.1,
+   "noise_mN_1_frame": [
+    219.0,
+    92.0,
+    113.0
+   ],
+   "noise_mN_8_frames": [
+    77.0,
+    33.0,
+    40.0
+   ],
+   "noise_mN_30_frames": [
+    40.0,
+    17.0,
+    21.0
+   ],
+   "noise_mNmm_8_frames": [
+    343.0,
+    467.0,
+    114.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.228,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.112,
+    0.0
+   ],
+   "evenness": 6.4,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 134.1,
+    "p99_mT": 228.1,
+    "over_160_mT_pct": 20.5
+   }
+  },
+  {
+   "gap": 0.55,
+   "magnet": [
+    1.5,
+    1.0
+   ],
+   "rest_mT": 73.4,
+   "peak_mT": 104.8,
+   "noise_mN_1_frame": [
+    241.0,
+    102.0,
+    125.0
+   ],
+   "noise_mN_8_frames": [
+    85.0,
+    36.0,
+    44.0
+   ],
+   "noise_mN_30_frames": [
+    44.0,
+    19.0,
+    23.0
+   ],
+   "noise_mNmm_8_frames": [
+    378.0,
+    513.0,
+    126.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.242,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.114,
+    0.0
+   ],
+   "evenness": 6.4,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 122.8,
+    "p99_mT": 207.1,
+    "over_160_mT_pct": 9.5
+   }
+  },
+  {
+   "gap": 0.6,
+   "magnet": [
+    1.5,
+    1.0
+   ],
+   "rest_mT": 67.9,
+   "peak_mT": 96.4,
+   "noise_mN_1_frame": [
+    264.0,
+    112.0,
+    137.0
+   ],
+   "noise_mN_8_frames": [
+    93.0,
+    40.0,
+    48.0
+   ],
+   "noise_mN_30_frames": [
+    48.0,
+    20.0,
+    25.0
+   ],
+   "noise_mNmm_8_frames": [
+    416.0,
+    562.0,
+    139.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.257,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.116,
+    0.0
+   ],
+   "evenness": 6.4,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 112.6,
+    "p99_mT": 188.3,
+    "over_160_mT_pct": 4.5
+   }
+  },
+  {
+   "gap": 0.7,
+   "magnet": [
+    1.5,
+    1.0
+   ],
+   "rest_mT": 58.4,
+   "peak_mT": 81.9,
+   "noise_mN_1_frame": [
+    317.0,
+    135.0,
+    164.0
+   ],
+   "noise_mN_8_frames": [
+    112.0,
+    48.0,
+    58.0
+   ],
+   "noise_mN_30_frames": [
+    58.0,
+    25.0,
+    30.0
+   ],
+   "noise_mNmm_8_frames": [
+    501.0,
+    672.0,
+    168.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.288,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.121,
+    0.0
+   ],
+   "evenness": 6.3,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 95.1,
+    "p99_mT": 156.3,
+    "over_160_mT_pct": 0.5
+   }
+  },
+  {
+   "gap": 0.85,
+   "magnet": [
+    1.5,
+    1.0
+   ],
+   "rest_mT": 47.0,
+   "peak_mT": 64.8,
+   "noise_mN_1_frame": [
+    411.0,
+    176.0,
+    212.0
+   ],
+   "noise_mN_8_frames": [
+    145.0,
+    62.0,
+    75.0
+   ],
+   "noise_mN_30_frames": [
+    75.0,
+    32.0,
+    39.0
+   ],
+   "noise_mNmm_8_frames": [
+    655.0,
+    866.0,
+    220.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.337,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.127,
+    0.0
+   ],
+   "evenness": 6.2,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 74.6,
+    "p99_mT": 119.5,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 1.0,
+   "magnet": [
+    1.5,
+    1.0
+   ],
+   "rest_mT": 38.2,
+   "peak_mT": 51.9,
+   "noise_mN_1_frame": [
+    525.0,
+    227.0,
+    272.0
+   ],
+   "noise_mN_8_frames": [
+    186.0,
+    80.0,
+    96.0
+   ],
+   "noise_mN_30_frames": [
+    96.0,
+    41.0,
+    50.0
+   ],
+   "noise_mNmm_8_frames": [
+    845.0,
+    1100.0,
+    284.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.39,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.133,
+    0.0
+   ],
+   "evenness": 6.1,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 59.4,
+    "p99_mT": 92.6,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.5,
+   "magnet": [
+    2.0,
+    0.5
+   ],
+   "rest_mT": 75.6,
+   "peak_mT": 103.9,
+   "noise_mN_1_frame": [
+    253.0,
+    109.0,
+    131.0
+   ],
+   "noise_mN_8_frames": [
+    90.0,
+    38.0,
+    46.0
+   ],
+   "noise_mN_30_frames": [
+    46.0,
+    20.0,
+    24.0
+   ],
+   "noise_mNmm_8_frames": [
+    404.0,
+    548.0,
+    136.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.272,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.126,
+    0.0
+   ],
+   "evenness": 6.2,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 119.7,
+    "p99_mT": 180.4,
+    "over_160_mT_pct": 5.5
+   }
+  },
+  {
+   "gap": 0.55,
+   "magnet": [
+    2.0,
+    0.5
+   ],
+   "rest_mT": 70.4,
+   "peak_mT": 96.6,
+   "noise_mN_1_frame": [
+    274.0,
+    118.0,
+    141.0
+   ],
+   "noise_mN_8_frames": [
+    97.0,
+    42.0,
+    50.0
+   ],
+   "noise_mN_30_frames": [
+    50.0,
+    22.0,
+    26.0
+   ],
+   "noise_mNmm_8_frames": [
+    438.0,
+    592.0,
+    147.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.284,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.127,
+    0.0
+   ],
+   "evenness": 6.2,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 111.1,
+    "p99_mT": 168.0,
+    "over_160_mT_pct": 2.0
+   }
+  },
+  {
+   "gap": 0.6,
+   "magnet": [
+    2.0,
+    0.5
+   ],
+   "rest_mT": 65.7,
+   "peak_mT": 89.8,
+   "noise_mN_1_frame": [
+    296.0,
+    128.0,
+    153.0
+   ],
+   "noise_mN_8_frames": [
+    105.0,
+    45.0,
+    54.0
+   ],
+   "noise_mN_30_frames": [
+    54.0,
+    23.0,
+    28.0
+   ],
+   "noise_mNmm_8_frames": [
+    475.0,
+    639.0,
+    159.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.296,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.128,
+    0.0
+   ],
+   "evenness": 6.1,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 103.2,
+    "p99_mT": 156.3,
+    "over_160_mT_pct": 0.5
+   }
+  },
+  {
+   "gap": 0.7,
+   "magnet": [
+    2.0,
+    0.5
+   ],
+   "rest_mT": 57.2,
+   "peak_mT": 77.8,
+   "noise_mN_1_frame": [
+    346.0,
+    150.0,
+    179.0
+   ],
+   "noise_mN_8_frames": [
+    122.0,
+    53.0,
+    63.0
+   ],
+   "noise_mN_30_frames": [
+    63.0,
+    27.0,
+    33.0
+   ],
+   "noise_mNmm_8_frames": [
+    556.0,
+    743.0,
+    187.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.323,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.131,
+    0.0
+   ],
+   "evenness": 6.1,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 89.1,
+    "p99_mT": 135.0,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.85,
+   "magnet": [
+    2.0,
+    0.5
+   ],
+   "rest_mT": 46.7,
+   "peak_mT": 63.0,
+   "noise_mN_1_frame": [
+    435.0,
+    189.0,
+    225.0
+   ],
+   "noise_mN_8_frames": [
+    154.0,
+    67.0,
+    79.0
+   ],
+   "noise_mN_30_frames": [
+    79.0,
+    34.0,
+    41.0
+   ],
+   "noise_mNmm_8_frames": [
+    703.0,
+    928.0,
+    237.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.366,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.135,
+    0.0
+   ],
+   "evenness": 6.0,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 71.8,
+    "p99_mT": 108.1,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 1.0,
+   "magnet": [
+    2.0,
+    0.5
+   ],
+   "rest_mT": 38.4,
+   "peak_mT": 51.3,
+   "noise_mN_1_frame": [
+    544.0,
+    237.0,
+    281.0
+   ],
+   "noise_mN_8_frames": [
+    192.0,
+    84.0,
+    99.0
+   ],
+   "noise_mN_30_frames": [
+    99.0,
+    43.0,
+    51.0
+   ],
+   "noise_mNmm_8_frames": [
+    883.0,
+    1149.0,
+    298.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.412,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.139,
+    0.0
+   ],
+   "evenness": 6.0,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 58.2,
+    "p99_mT": 86.6,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.5,
+   "magnet": [
+    2.0,
+    1.0
+   ],
+   "rest_mT": 114.0,
+   "peak_mT": 155.3,
+   "noise_mN_1_frame": [
+    173.0,
+    75.0,
+    89.0
+   ],
+   "noise_mN_8_frames": [
+    61.0,
+    26.0,
+    32.0
+   ],
+   "noise_mN_30_frames": [
+    32.0,
+    14.0,
+    16.0
+   ],
+   "noise_mNmm_8_frames": [
+    277.0,
+    371.0,
+    93.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.316,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.13,
+    0.0
+   ],
+   "evenness": 6.1,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 177.9,
+    "p99_mT": 266.9,
+    "over_160_mT_pct": 78.5
+   }
+  },
+  {
+   "gap": 0.55,
+   "magnet": [
+    2.0,
+    1.0
+   ],
+   "rest_mT": 106.4,
+   "peak_mT": 144.6,
+   "noise_mN_1_frame": [
+    187.0,
+    81.0,
+    96.0
+   ],
+   "noise_mN_8_frames": [
+    66.0,
+    29.0,
+    34.0
+   ],
+   "noise_mN_30_frames": [
+    34.0,
+    15.0,
+    18.0
+   ],
+   "noise_mNmm_8_frames": [
+    300.0,
+    400.0,
+    101.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.33,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.131,
+    0.0
+   ],
+   "evenness": 6.1,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 165.5,
+    "p99_mT": 248.5,
+    "over_160_mT_pct": 57.0
+   }
+  },
+  {
+   "gap": 0.6,
+   "magnet": [
+    2.0,
+    1.0
+   ],
+   "rest_mT": 99.5,
+   "peak_mT": 134.8,
+   "noise_mN_1_frame": [
+    201.0,
+    87.0,
+    104.0
+   ],
+   "noise_mN_8_frames": [
+    71.0,
+    31.0,
+    37.0
+   ],
+   "noise_mN_30_frames": [
+    37.0,
+    16.0,
+    19.0
+   ],
+   "noise_mNmm_8_frames": [
+    324.0,
+    430.0,
+    109.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.344,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.133,
+    0.0
+   ],
+   "evenness": 6.1,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 154.0,
+    "p99_mT": 231.1,
+    "over_160_mT_pct": 42.5
+   }
+  },
+  {
+   "gap": 0.7,
+   "magnet": [
+    2.0,
+    1.0
+   ],
+   "rest_mT": 87.0,
+   "peak_mT": 117.2,
+   "noise_mN_1_frame": [
+    234.0,
+    102.0,
+    121.0
+   ],
+   "noise_mN_8_frames": [
+    83.0,
+    36.0,
+    43.0
+   ],
+   "noise_mN_30_frames": [
+    43.0,
+    19.0,
+    22.0
+   ],
+   "noise_mNmm_8_frames": [
+    378.0,
+    498.0,
+    128.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.373,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.135,
+    0.0
+   ],
+   "evenness": 6.0,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 133.5,
+    "p99_mT": 199.8,
+    "over_160_mT_pct": 15.5
+   }
+  },
+  {
+   "gap": 0.85,
+   "magnet": [
+    2.0,
+    1.0
+   ],
+   "rest_mT": 71.5,
+   "peak_mT": 95.6,
+   "noise_mN_1_frame": [
+    292.0,
+    128.0,
+    151.0
+   ],
+   "noise_mN_8_frames": [
+    103.0,
+    45.0,
+    53.0
+   ],
+   "noise_mN_30_frames": [
+    53.0,
+    23.0,
+    28.0
+   ],
+   "noise_mNmm_8_frames": [
+    475.0,
+    616.0,
+    160.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.419,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.139,
+    0.0
+   ],
+   "evenness": 6.0,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 108.4,
+    "p99_mT": 160.6,
+    "over_160_mT_pct": 1.5
+   }
+  },
+  {
+   "gap": 1.0,
+   "magnet": [
+    2.0,
+    1.0
+   ],
+   "rest_mT": 59.1,
+   "peak_mT": 78.4,
+   "noise_mN_1_frame": [
+    363.0,
+    159.0,
+    187.0
+   ],
+   "noise_mN_8_frames": [
+    128.0,
+    56.0,
+    66.0
+   ],
+   "noise_mN_30_frames": [
+    66.0,
+    29.0,
+    34.0
+   ],
+   "noise_mNmm_8_frames": [
+    591.0,
+    756.0,
+    200.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.468,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.05,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.144,
+    0.0
+   ],
+   "evenness": 5.9,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 88.6,
+    "p99_mT": 129.3,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.5,
+   "magnet": [
+    1.0,
+    1.0
+   ],
+   "rest_mT": 42.3,
+   "peak_mT": 64.2,
+   "noise_mN_1_frame": [
+    369.0,
+    152.0,
+    191.0
+   ],
+   "noise_mN_8_frames": [
+    130.0,
+    54.0,
+    68.0
+   ],
+   "noise_mN_30_frames": [
+    67.0,
+    28.0,
+    35.0
+   ],
+   "noise_mNmm_8_frames": [
+    566.0,
+    778.0,
+    187.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.171,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.099,
+    0.0
+   ],
+   "evenness": 6.7,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 77.2,
+    "p99_mT": 149.2,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.55,
+   "magnet": [
+    1.0,
+    1.0
+   ],
+   "rest_mT": 38.6,
+   "peak_mT": 58.0,
+   "noise_mN_1_frame": [
+    412.0,
+    171.0,
+    214.0
+   ],
+   "noise_mN_8_frames": [
+    146.0,
+    60.0,
+    76.0
+   ],
+   "noise_mN_30_frames": [
+    75.0,
+    31.0,
+    39.0
+   ],
+   "noise_mNmm_8_frames": [
+    636.0,
+    871.0,
+    210.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.185,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.101,
+    0.0
+   ],
+   "evenness": 6.6,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 69.5,
+    "p99_mT": 131.6,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.6,
+   "magnet": [
+    1.0,
+    1.0
+   ],
+   "rest_mT": 35.4,
+   "peak_mT": 52.6,
+   "noise_mN_1_frame": [
+    460.0,
+    191.0,
+    238.0
+   ],
+   "noise_mN_8_frames": [
+    163.0,
+    68.0,
+    84.0
+   ],
+   "noise_mN_30_frames": [
+    84.0,
+    35.0,
+    44.0
+   ],
+   "noise_mNmm_8_frames": [
+    712.0,
+    972.0,
+    236.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.2,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.104,
+    0.0
+   ],
+   "evenness": 6.6,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 62.7,
+    "p99_mT": 116.5,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.7,
+   "magnet": [
+    1.0,
+    1.0
+   ],
+   "rest_mT": 29.9,
+   "peak_mT": 43.6,
+   "noise_mN_1_frame": [
+    568.0,
+    238.0,
+    294.0
+   ],
+   "noise_mN_8_frames": [
+    201.0,
+    84.0,
+    104.0
+   ],
+   "noise_mN_30_frames": [
+    104.0,
+    43.0,
+    54.0
+   ],
+   "noise_mNmm_8_frames": [
+    885.0,
+    1199.0,
+    294.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.231,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.02,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.109,
+    0.0
+   ],
+   "evenness": 6.5,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 51.6,
+    "p99_mT": 92.5,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 0.85,
+   "magnet": [
+    1.0,
+    1.0
+   ],
+   "rest_mT": 23.6,
+   "peak_mT": 33.6,
+   "noise_mN_1_frame": [
+    763.0,
+    323.0,
+    395.0
+   ],
+   "noise_mN_8_frames": [
+    270.0,
+    114.0,
+    140.0
+   ],
+   "noise_mN_30_frames": [
+    139.0,
+    59.0,
+    72.0
+   ],
+   "noise_mNmm_8_frames": [
+    1202.0,
+    1608.0,
+    400.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.282,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.03,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.117,
+    0.0
+   ],
+   "evenness": 6.3,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 39.2,
+    "p99_mT": 67.1,
+    "over_160_mT_pct": 0.0
+   }
+  },
+  {
+   "gap": 1.0,
+   "magnet": [
+    1.0,
+    1.0
+   ],
+   "rest_mT": 18.9,
+   "peak_mT": 26.3,
+   "noise_mN_1_frame": [
+    1004.0,
+    429.0,
+    520.0
+   ],
+   "noise_mN_8_frames": [
+    355.0,
+    152.0,
+    184.0
+   ],
+   "noise_mN_30_frames": [
+    183.0,
+    78.0,
+    95.0
+   ],
+   "noise_mNmm_8_frames": [
+    1596.0,
+    2105.0,
+    534.0
+   ],
+   "steel_N": [
+    -0.0,
+    0.336,
+    0.0
+   ],
+   "steel_Nmm": [
+    -0.04,
+    -0.0,
+    -0.0
+   ],
+   "warm_N_per_K": [
+    -0.0,
+    -0.124,
+    0.0
+   ],
+   "evenness": 6.2,
+   "move_mm": {
+    "pad 20 N": 0.174,
+    "pad near the joint 20 N": 0.302,
+    "pad end 20 N": 0.311,
+    "tip 15 N": 0.177,
+    "side 10 N": 0.119,
+    "nail tip 10 N": 0.276,
+    "pull off 5 N": 0.102,
+    "shear along 10 N": 0.206,
+    "shear across 10 N": 0.276,
+    "20 N + 12 N shear": 0.388
+   },
+   "k_N_per_mm": [
+    191.0,
+    149.0,
+    90.0
+   ],
+   "builds": {
+    "n": 200,
+    "median_mT": 30.4,
+    "p99_mT": 49.9,
+    "over_160_mT_pct": 0.0
+   }
+  }
+ ]
+}

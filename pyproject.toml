@@ -20,6 +20,7 @@ teleop = [
     "fast-simplification>=0.2.0",
     "mediapipe>=1.0.1",
 ]
+# train, arm and gpu belong to the archived grasping/AI code (archive/); not installed by default.
 train = [
     "torch>=2.5",  # CPU build from PyPI on Windows; for a CUDA GPU see pytorch.org
 ]
@@ -41,9 +42,8 @@ gpu = [
 ]
 
 [tool.uv]
-# `uv run` / `uv sync` install these groups by default (teleop: webcam hand tracking,
-# train: PyTorch for sim/train_grasp.py, arm: the OpenArm model).
-default-groups = ["dev", "teleop", "train", "arm"]
+# `uv run` / `uv sync` install these groups by default (teleop: webcam hand tracking).
+default-groups = ["dev", "teleop"]
 
 [build-system]
 requires = ["hatchling"]
@@ -54,6 +54,7 @@ build-backend = "hatchling.build"
 packages = ["software/tendra"]
 
 [tool.pytest.ini_options]
+norecursedirs = ["archive", ".*"]
 testpaths = ["sim/tests", "software/tests", "hardware/cad/tests"]
 cache_dir = ".venv/.pytest_cache"  # keep the repo root tidy
 # The GPU env's tests take ~45 min on the CPU; they only run when asked for: `-m gpu`.
@@ -64,3 +65,4 @@ markers = ["gpu: the GPU training env (needs the `gpu` dependency group; run wit
 line-length = 100
 target-version = "py312"
 cache-dir = ".venv/.ruff_cache"  # keep the repo root tidy
+extend-exclude = ["archive"]

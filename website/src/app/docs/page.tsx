@@ -8,7 +8,7 @@ import { getDocsTree } from "@/lib/docs";
 
 export const metadata: Metadata = socialMeta({
   title: "Docs: Build an Open-Source Robotic Hand",
-  description: "Guides for Tendra Hand, an open-source robotic hand: run the code, build the thumb and index prototype, wire the electronics and use the MuJoCo simulation.",
+  description: "Guides for Tendra Hand, an open-source robotic hand: run the code, see how the hand is built and wired and use the MuJoCo simulation.",
   url: docsLoc("/docs"),
 });
 
@@ -34,7 +34,7 @@ export default async function DocsHome() {
         <p className="kicker">Docs</p>
         <h1 className="docs-article__title">Build it, run it, understand it.</h1>
         <p className="lead">
-          Everything you need to get the software running, build the thumb and index prototype, and find your way around the project. The docs grow with the hand, so some
+          Everything you need to get the software running, see how the hand is built, and find your way around the project. The docs grow with the hand, so some
           pages are still short. We say so where that&apos;s the case.
         </p>
         {first && (

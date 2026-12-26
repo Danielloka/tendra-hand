@@ -1,7 +1,7 @@
 {
   "groups": [
     { "title": "Start here", "pages": ["getting-started", "specs"] },
-    { "title": "Build", "pages": ["build-guide", "assembly", "electronics"] },
+    { "title": "Build", "pages": ["build-guide", "electronics"] },
     { "title": "Software", "pages": ["simulation-setup"] },
     { "title": "Help", "pages": ["faq"] },
     { "title": "More", "pages": ["resources"] }

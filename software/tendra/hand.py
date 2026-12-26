@@ -1,10 +1,9 @@
 """The `Hand` interface: the same API for the real hand and the simulation.
 
 Code written against `Hand` (teleoperation, grasp scripts, AI policies) runs unchanged on
-`SimHand` (MuJoCo) or `RealHand` (ESP32 over USB). This is the PC-side counterpart of the
-firmware's MotorDriver HAL.
+`SimHand` (MuJoCo) and later on the real hand (its serial backend comes with the new firmware).
 
-Each hand object has a `spec` (a `HandSpec`: v0 with 8 joints, or v1 with 16 servo joints), which
+Each hand object has a `spec` (a `HandSpec`: 16 servo joints), which
 fixes the number, order, names and limits of its joints.
 """
 
@@ -13,7 +12,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from tendra.joints import V0, HandSpec
+from tendra.joints import V1, HandSpec
 
 
 class HandError(RuntimeError):
@@ -21,7 +20,7 @@ class HandError(RuntimeError):
 
 
 class Hand(ABC):
-    spec: HandSpec = V0  # subclasses set this per instance
+    spec: HandSpec = V1  # subclasses set this per instance
 
     @property
     def joint_names(self) -> tuple[str, ...]:

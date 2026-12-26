@@ -1,0 +1,7 @@
+(version 1)
+(rule "nail screw holes: copper keeps 0.25 from the brass M1.6"
+  (condition "A.Type == 'Pad' && A.Pad_Type == 'NPTH, mechanical' && A.Parent.Reference == 'H*'")
+  (constraint hole_clearance (min 0.25mm)))
+(rule "vias keep clear of other nets' pads: 0.2 coverlay web + 0.05 mask expansion"
+  (condition "A.Type == 'Via' && B.Type == 'Pad'")
+  (constraint clearance (min 0.25mm)))

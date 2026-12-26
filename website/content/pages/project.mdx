@@ -33,9 +33,25 @@ Tendra Hand is aiming for the whole thing: a robot that can do what people do, j
   </Card>
 </CardGrid>
 
+## The hand today
+
+This is the hand we are working on now: a full forearm, palm, four fingers and a thumb, about 45 cm from fingertip to elbow.
+
+<Figure src="/media/screenshots/2026-12-26-tendra-hand-studio-forearm.jpg" alt="Close-up of the see-through forearm: two columns of motors with spools, and tendons gathering into one bundle towards the wrist." caption="The forearm with a see-through shell. All sixteen motors sit here, and each one pulls two tendons." width={960} height={1200} />
+
+- **20 joints.** Four in each finger and four in the thumb, which swings across the palm to meet the fingers.
+- **16 motors, all in the forearm.** The fingers hold no motors at all, so they stay slim and light.
+- **32 tendons.** Two for every motor, each in its own low-friction tube: one closes the joint, one opens it.
+- **Up to 94 N on one tendon.** About the weight of 9 kg. Calculated from the motor's data sheet, not measured on the hand yet.
+- **Printed parts.** Made for an ordinary 3D printer, so a broken part is a new print, not a new hand.
+
+All the numbers are in the [specifications](/docs/specs).
+
 ## Where we are
 
-It's early, and we'd rather say so. A thumb and index finger prototype is built and being brought to life. The full five-finger hand, with 20 joints, is designed and moves in simulation, where it is also learning to pick things up. Nothing has been tested on the full real hand yet. Follow each step in the [build log](/docs/log).
+It's early, and we'd rather say so. The first prototype, a thumb and an index finger, is built. The full hand is designed and moves in simulation, but it is not built yet. That comes next.
+
+It won't be the final hand. A hand as capable as yours will take many versions: build one, test it, find out what is wrong, and make the next one better. Follow along on the [journey](/journey).
 
 ## Roadmap
 
@@ -43,11 +59,11 @@ It's early, and we'd rather say so. A thumb and index finger prototype is built 
 
 ## Powered by Feetech
 
-A hand is only as good as the motors that move it. Tendra Hand V1 runs on the **Feetech HLS3606M**, and Feetech is sponsoring the servos for the full hand.
+A hand is only as good as the motors that move it. Tendra Hand runs on the **Feetech HLS3606M**, and Feetech is sponsoring the servos for the full hand.
 
 It is an amazing motor for this kind of project. Small enough that sixteen fit in a forearm, it can grip with a set force instead of only moving to a position, so a finger can hold an egg as gently as it holds a tool. Every servo also reports where it is, how hard it is pulling and how warm it is, over one shared cable. That is the start of a hand that can feel what it holds.
 
-<Figure src="/media/photos/2026-12-14-feetech-hls3606m-servo.jpg" alt="A black and red Feetech HLS3606M servo with its output shaft on top and a thin cable." caption="The Feetech HLS3606M, the servo behind every joint of Tendra Hand V1. Photo: Feetech." width={1199} height={800} />
+<Figure src="/media/photos/2026-12-14-feetech-hls3606m-servo.jpg" alt="A black and red Feetech HLS3606M servo with its output shaft on top and a thin cable." caption="The Feetech HLS3606M, the servo behind every joint of Tendra Hand. Photo: Feetech." width={1199} height={800} />
 
 Want to build one too? [Get the HLS3606M from Feetech](https://www.feetechrc.com/720955). Thank you, Feetech, for believing in an open hand.
 
@@ -59,7 +75,7 @@ Have an idea or a question? [Get in touch](/contact).
 
 ## Dig deeper
 
-- [Specifications](/docs/specs): the key numbers, V0 vs V1, joints and tendons in tables.
+- [Specifications](/docs/specs): the key numbers, joints and tendons in tables.
 - [Hardware](/docs/hardware): how the hand is built.
 - [Software](/docs/software): the simulation, the control library and the AI.
 - [FAQ](/docs/faq): honest answers to common questions.

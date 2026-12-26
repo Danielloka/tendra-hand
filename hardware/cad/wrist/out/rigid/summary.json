@@ -2,17 +2,26 @@
   "wrist_spacer": {
     "valid": true,
     "volume_mm3": 43384.5,
-    "mass_g_petg": 55.1
+    "mass_g_petg": 55.1,
+    "sheath_gap_mm": 0.15
   },
   "side_plug_R": {
     "valid": true,
-    "volume_mm3": 11119.3,
-    "mass_g_petg": 14.1
+    "volume_mm3": 11756.8,
+    "mass_g_petg": 14.9,
+    "sheath_gap_mm": 9.21
   },
   "side_plug_L": {
     "valid": true,
-    "volume_mm3": 11119.3,
-    "mass_g_petg": 14.1
+    "volume_mm3": 11756.8,
+    "mass_g_petg": 14.9,
+    "sheath_gap_mm": 9.21
   },
-  "clashes": {}
+  "clashes": {},
+  "wrist_spacer_palm_v2": {
+    "valid": true,
+    "volume_mm3": 43381.2,
+    "mass_g_petg": 55.1,
+    "sheath_gap_mm": 0.15
+  }
 }

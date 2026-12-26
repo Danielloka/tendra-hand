@@ -1,0 +1,4647 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-24T14:24:07",
+    "ignored_checks": [
+        {
+            "description": "Courtyards overlap",
+            "key": "courtyards_overlap"
+        },
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "key": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "key": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "key": "silk_edge_clearance"
+        },
+        {
+            "description": "Text height out of range",
+            "key": "text_height"
+        },
+        {
+            "description": "Text thickness out of range",
+            "key": "text_thickness"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        },
+        {
+            "description": "Footprint doesn't match copy in library",
+            "key": "lib_footprint_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "v3_flex.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [SCL] av U2 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 101.075
+                    },
+                    "uuid": "8bdab940-d106-4537-9d84-5f2af2b955f7"
+                },
+                {
+                    "description": "Pad 2 [GND] av U2 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 101.075
+                    },
+                    "uuid": "52fa27e3-20b9-48d5-b371-c5ac28e1eb52"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [SCL] av U2 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 101.075
+                    },
+                    "uuid": "8bdab940-d106-4537-9d84-5f2af2b955f7"
+                },
+                {
+                    "description": "Pad 5 [GND] av U4 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 100.055
+                    },
+                    "uuid": "29f5f3c2-9c3f-4356-9bef-1e5ad82a0862"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [SCL] av U2 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 101.075
+                    },
+                    "uuid": "8bdab940-d106-4537-9d84-5f2af2b955f7"
+                },
+                {
+                    "description": "Pad 6 [SDA] av U4 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 100.055
+                    },
+                    "uuid": "042dc9aa-3b84-4b5c-838a-d6c3f8e73725"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] av U2 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 101.075
+                    },
+                    "uuid": "52fa27e3-20b9-48d5-b371-c5ac28e1eb52"
+                },
+                {
+                    "description": "Pad 4 [+3V3] av U4 på F.Cu",
+                    "pos": {
+                        "x": 97.47,
+                        "y": 100.055
+                    },
+                    "uuid": "0643ba2b-0717-467a-a71f-112d9a99c376"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] av U2 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 101.075
+                    },
+                    "uuid": "52fa27e3-20b9-48d5-b371-c5ac28e1eb52"
+                },
+                {
+                    "description": "Pad 6 [SDA] av U4 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 100.055
+                    },
+                    "uuid": "042dc9aa-3b84-4b5c-838a-d6c3f8e73725"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [GND] av U2 på F.Cu",
+                    "pos": {
+                        "x": 97.47,
+                        "y": 101.075
+                    },
+                    "uuid": "2b3991f7-1256-4917-93dd-4e8a51964ca9"
+                },
+                {
+                    "description": "Pad 4 [+3V3] av U4 på F.Cu",
+                    "pos": {
+                        "x": 97.47,
+                        "y": 100.055
+                    },
+                    "uuid": "0643ba2b-0717-467a-a71f-112d9a99c376"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [+3V3] av U2 på F.Cu",
+                    "pos": {
+                        "x": 97.47,
+                        "y": 103.725
+                    },
+                    "uuid": "ac345980-6021-456e-acf6-770ca9c10fc6"
+                },
+                {
+                    "description": "Pad 5 [GND] av U2 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 103.725
+                    },
+                    "uuid": "5f1efefa-e6b0-431c-806f-62b76224a83e"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [GND] av U2 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 103.725
+                    },
+                    "uuid": "5f1efefa-e6b0-431c-806f-62b76224a83e"
+                },
+                {
+                    "description": "Pad 6 [SDA] av U2 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 103.725
+                    },
+                    "uuid": "470fa201-5227-45e7-9109-20d4e994cefa"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [+3V3] av J2 på F.Cu",
+                    "pos": {
+                        "x": 121.95,
+                        "y": 92.0
+                    },
+                    "uuid": "418b5a46-ba70-41c7-b627-a1ec9a1f0679"
+                },
+                {
+                    "description": "Pad 2 [GND] av J2 på F.Cu",
+                    "pos": {
+                        "x": 122.95,
+                        "y": 92.0
+                    },
+                    "uuid": "e23b79c9-fb80-49ee-b69b-0c4098d92e36"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] av J2 på F.Cu",
+                    "pos": {
+                        "x": 122.95,
+                        "y": 92.0
+                    },
+                    "uuid": "e23b79c9-fb80-49ee-b69b-0c4098d92e36"
+                },
+                {
+                    "description": "Pad 3 [TX_OUT] av J2 på F.Cu",
+                    "pos": {
+                        "x": 123.95,
+                        "y": 92.0
+                    },
+                    "uuid": "f542be62-7504-433c-90a4-e0f6b5d5bd06"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] av J2 på F.Cu",
+                    "pos": {
+                        "x": 122.95,
+                        "y": 92.0
+                    },
+                    "uuid": "e23b79c9-fb80-49ee-b69b-0c4098d92e36"
+                },
+                {
+                    "description": "Pad 1 [TX_OUT] av R3 på F.Cu",
+                    "pos": {
+                        "x": 123.95,
+                        "y": 91.01
+                    },
+                    "uuid": "bd117909-f17b-461b-bd60-3885d185beaf"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [TX_OUT] av J2 på F.Cu",
+                    "pos": {
+                        "x": 123.95,
+                        "y": 92.0
+                    },
+                    "uuid": "f542be62-7504-433c-90a4-e0f6b5d5bd06"
+                },
+                {
+                    "description": "Pad 4 [RX] av J2 på F.Cu",
+                    "pos": {
+                        "x": 124.95,
+                        "y": 92.0
+                    },
+                    "uuid": "41fcad6a-32eb-46db-a2e6-5ff838439c81"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [RX] av J2 på F.Cu",
+                    "pos": {
+                        "x": 124.95,
+                        "y": 92.0
+                    },
+                    "uuid": "41fcad6a-32eb-46db-a2e6-5ff838439c81"
+                },
+                {
+                    "description": "Pad 1 [TX_OUT] av R3 på F.Cu",
+                    "pos": {
+                        "x": 123.95,
+                        "y": 91.01
+                    },
+                    "uuid": "bd117909-f17b-461b-bd60-3885d185beaf"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [INT_IMU] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.85,
+                        "y": 84.2025
+                    },
+                    "uuid": "956d970a-998a-4841-ab34-1cb6c5405b2a"
+                },
+                {
+                    "description": "Pad 2 [unconnected-(U5-Pad2)] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "f885cdeb-391d-4828-89b5-8af85abc4d48"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [INT_IMU] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.85,
+                        "y": 84.2025
+                    },
+                    "uuid": "956d970a-998a-4841-ab34-1cb6c5405b2a"
+                },
+                {
+                    "description": "Pad 27 [SDA] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 85.2
+                    },
+                    "uuid": "233b5918-7139-4733-81cd-1e834614060f"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [INT_IMU] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.85,
+                        "y": 84.2025
+                    },
+                    "uuid": "956d970a-998a-4841-ab34-1cb6c5405b2a"
+                },
+                {
+                    "description": "Pad 28 [SCL] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.3475,
+                        "y": 84.7
+                    },
+                    "uuid": "f7c64761-1365-40e2-8986-2b1f53ceef7f"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [unconnected-(U5-Pad2)] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "f885cdeb-391d-4828-89b5-8af85abc4d48"
+                },
+                {
+                    "description": "Pad 3 [+3V3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.85,
+                        "y": 84.2625
+                    },
+                    "uuid": "133aeef4-2f8a-464f-a2e5-d4b7911b6f92"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [unconnected-(U5-Pad2)] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "f885cdeb-391d-4828-89b5-8af85abc4d48"
+                },
+                {
+                    "description": "Pad 27 [SDA] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 85.2
+                    },
+                    "uuid": "233b5918-7139-4733-81cd-1e834614060f"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [unconnected-(U5-Pad2)] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "f885cdeb-391d-4828-89b5-8af85abc4d48"
+                },
+                {
+                    "description": "Pad 28 [SCL] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.3475,
+                        "y": 84.7
+                    },
+                    "uuid": "f7c64761-1365-40e2-8986-2b1f53ceef7f"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [+3V3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.85,
+                        "y": 84.2625
+                    },
+                    "uuid": "133aeef4-2f8a-464f-a2e5-d4b7911b6f92"
+                },
+                {
+                    "description": "Pad 4 [GND] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "f77e40f3-ded6-4e39-9f05-889f74dbdebe"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [GND] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "f77e40f3-ded6-4e39-9f05-889f74dbdebe"
+                },
+                {
+                    "description": "Pad 5 [NRST] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.85,
+                        "y": 84.2625
+                    },
+                    "uuid": "592626cc-4065-43f0-9a79-0285ad45816a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [NRST] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.85,
+                        "y": 84.2625
+                    },
+                    "uuid": "592626cc-4065-43f0-9a79-0285ad45816a"
+                },
+                {
+                    "description": "Pad 6 [C7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "558941b5-b9d7-4d8e-9315-c8c912b3226b"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6 [C7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "558941b5-b9d7-4d8e-9315-c8c912b3226b"
+                },
+                {
+                    "description": "Pad 7 [C6] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.85,
+                        "y": 84.2025
+                    },
+                    "uuid": "14adffa4-ab38-4070-b6ac-ea114b295680"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6 [C7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "558941b5-b9d7-4d8e-9315-c8c912b3226b"
+                },
+                {
+                    "description": "Pad 8 [C5] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.3525,
+                        "y": 84.7
+                    },
+                    "uuid": "ff7e5704-c57f-49e9-a330-90b592f9a958"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6 [C7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 84.2625
+                    },
+                    "uuid": "558941b5-b9d7-4d8e-9315-c8c912b3226b"
+                },
+                {
+                    "description": "Pad 9 [R3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 85.2
+                    },
+                    "uuid": "364d6c67-4977-418a-914a-7de8e3937ef7"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7 [C6] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.85,
+                        "y": 84.2025
+                    },
+                    "uuid": "14adffa4-ab38-4070-b6ac-ea114b295680"
+                },
+                {
+                    "description": "Pad 8 [C5] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.3525,
+                        "y": 84.7
+                    },
+                    "uuid": "ff7e5704-c57f-49e9-a330-90b592f9a958"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7 [C6] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.85,
+                        "y": 84.2025
+                    },
+                    "uuid": "14adffa4-ab38-4070-b6ac-ea114b295680"
+                },
+                {
+                    "description": "Pad 9 [R3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 85.2
+                    },
+                    "uuid": "364d6c67-4977-418a-914a-7de8e3937ef7"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8 [C5] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.3525,
+                        "y": 84.7
+                    },
+                    "uuid": "ff7e5704-c57f-49e9-a330-90b592f9a958"
+                },
+                {
+                    "description": "Pad 9 [R3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 85.2
+                    },
+                    "uuid": "364d6c67-4977-418a-914a-7de8e3937ef7"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9 [R3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 85.2
+                    },
+                    "uuid": "364d6c67-4977-418a-914a-7de8e3937ef7"
+                },
+                {
+                    "description": "Pad 10 [C4] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 85.7
+                    },
+                    "uuid": "cd71edcb-57aa-4686-a7d5-c69ee7388842"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10 [C4] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 85.7
+                    },
+                    "uuid": "cd71edcb-57aa-4686-a7d5-c69ee7388842"
+                },
+                {
+                    "description": "Pad 11 [C3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 86.2
+                    },
+                    "uuid": "ccdb2d78-f4ac-4891-816e-fca09d1a2089"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 11 [C3] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 86.2
+                    },
+                    "uuid": "ccdb2d78-f4ac-4891-816e-fca09d1a2089"
+                },
+                {
+                    "description": "Pad 12 [C2] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 86.7
+                    },
+                    "uuid": "fceeeaab-6f4d-4ddc-9b94-1ae9d3458cc0"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 12 [C2] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 86.7
+                    },
+                    "uuid": "fceeeaab-6f4d-4ddc-9b94-1ae9d3458cc0"
+                },
+                {
+                    "description": "Pad 13 [C1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 87.2
+                    },
+                    "uuid": "f7324fc9-2c57-490e-a65e-9b4e0743a857"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 13 [C1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 87.2
+                    },
+                    "uuid": "f7324fc9-2c57-490e-a65e-9b4e0743a857"
+                },
+                {
+                    "description": "Pad 14 [C0] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.3525,
+                        "y": 87.7
+                    },
+                    "uuid": "6ed4bb72-94ef-4c6d-a6da-b1fd3829403e"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 13 [C1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 87.2
+                    },
+                    "uuid": "f7324fc9-2c57-490e-a65e-9b4e0743a857"
+                },
+                {
+                    "description": "Pad 15 [R2] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.85,
+                        "y": 88.1975
+                    },
+                    "uuid": "2476eecc-35f4-4f63-b694-281f1b928d53"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 13 [C1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.4125,
+                        "y": 87.2
+                    },
+                    "uuid": "f7324fc9-2c57-490e-a65e-9b4e0743a857"
+                },
+                {
+                    "description": "Pad 16 [R1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "32aa338f-e130-4b07-8d2e-97c3cd97e5a5"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 14 [C0] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.3525,
+                        "y": 87.7
+                    },
+                    "uuid": "6ed4bb72-94ef-4c6d-a6da-b1fd3829403e"
+                },
+                {
+                    "description": "Pad 15 [R2] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.85,
+                        "y": 88.1975
+                    },
+                    "uuid": "2476eecc-35f4-4f63-b694-281f1b928d53"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 14 [C0] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.3525,
+                        "y": 87.7
+                    },
+                    "uuid": "6ed4bb72-94ef-4c6d-a6da-b1fd3829403e"
+                },
+                {
+                    "description": "Pad 16 [R1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "32aa338f-e130-4b07-8d2e-97c3cd97e5a5"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 15 [R2] av U5 på F.Cu",
+                    "pos": {
+                        "x": 120.85,
+                        "y": 88.1975
+                    },
+                    "uuid": "2476eecc-35f4-4f63-b694-281f1b928d53"
+                },
+                {
+                    "description": "Pad 16 [R1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "32aa338f-e130-4b07-8d2e-97c3cd97e5a5"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 16 [R1] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "32aa338f-e130-4b07-8d2e-97c3cd97e5a5"
+                },
+                {
+                    "description": "Pad 17 [R0] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.85,
+                        "y": 88.1375
+                    },
+                    "uuid": "4d48e379-b18c-4e0d-a635-4b3625f01bf8"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 17 [R0] av U5 på F.Cu",
+                    "pos": {
+                        "x": 121.85,
+                        "y": 88.1375
+                    },
+                    "uuid": "4d48e379-b18c-4e0d-a635-4b3625f01bf8"
+                },
+                {
+                    "description": "Pad 18 [TX] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "5cdeccda-4e3d-4292-ba2c-6e2c7e168b67"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 18 [TX] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "5cdeccda-4e3d-4292-ba2c-6e2c7e168b67"
+                },
+                {
+                    "description": "Pad 19 [RX] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.85,
+                        "y": 88.1375
+                    },
+                    "uuid": "053bb7f8-a86e-4c11-a4c2-d5625bf46a46"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 19 [RX] av U5 på F.Cu",
+                    "pos": {
+                        "x": 122.85,
+                        "y": 88.1375
+                    },
+                    "uuid": "053bb7f8-a86e-4c11-a4c2-d5625bf46a46"
+                },
+                {
+                    "description": "Pad 20 [R4] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "a7f7e1c4-e8e2-4ab1-aae8-3eec298a0eda"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 20 [R4] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "a7f7e1c4-e8e2-4ab1-aae8-3eec298a0eda"
+                },
+                {
+                    "description": "Pad 21 [R5] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.85,
+                        "y": 88.1975
+                    },
+                    "uuid": "8d9e7a76-ed91-4b78-ad9d-01bfeeb35567"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 20 [R4] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "a7f7e1c4-e8e2-4ab1-aae8-3eec298a0eda"
+                },
+                {
+                    "description": "Pad 22 [R6] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.3475,
+                        "y": 87.7
+                    },
+                    "uuid": "121e56a0-a6f4-4e0e-8ecd-064e49620e7c"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 20 [R4] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.35,
+                        "y": 88.1375
+                    },
+                    "uuid": "a7f7e1c4-e8e2-4ab1-aae8-3eec298a0eda"
+                },
+                {
+                    "description": "Pad 23 [R7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 87.2
+                    },
+                    "uuid": "705e5e82-ee4d-486d-98ae-52a132f07b69"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 21 [R5] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.85,
+                        "y": 88.1975
+                    },
+                    "uuid": "8d9e7a76-ed91-4b78-ad9d-01bfeeb35567"
+                },
+                {
+                    "description": "Pad 22 [R6] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.3475,
+                        "y": 87.7
+                    },
+                    "uuid": "121e56a0-a6f4-4e0e-8ecd-064e49620e7c"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 21 [R5] av U5 på F.Cu",
+                    "pos": {
+                        "x": 123.85,
+                        "y": 88.1975
+                    },
+                    "uuid": "8d9e7a76-ed91-4b78-ad9d-01bfeeb35567"
+                },
+                {
+                    "description": "Pad 23 [R7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 87.2
+                    },
+                    "uuid": "705e5e82-ee4d-486d-98ae-52a132f07b69"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 22 [R6] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.3475,
+                        "y": 87.7
+                    },
+                    "uuid": "121e56a0-a6f4-4e0e-8ecd-064e49620e7c"
+                },
+                {
+                    "description": "Pad 23 [R7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 87.2
+                    },
+                    "uuid": "705e5e82-ee4d-486d-98ae-52a132f07b69"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 23 [R7] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 87.2
+                    },
+                    "uuid": "705e5e82-ee4d-486d-98ae-52a132f07b69"
+                },
+                {
+                    "description": "Pad 24 [R8] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 86.7
+                    },
+                    "uuid": "dcc50a13-d514-4f4b-a764-c9dad369cd9b"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 24 [R8] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 86.7
+                    },
+                    "uuid": "dcc50a13-d514-4f4b-a764-c9dad369cd9b"
+                },
+                {
+                    "description": "Pad 25 [R9] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 86.2
+                    },
+                    "uuid": "4926af61-e82d-4ef5-b209-dd15edb23b52"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 25 [R9] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 86.2
+                    },
+                    "uuid": "4926af61-e82d-4ef5-b209-dd15edb23b52"
+                },
+                {
+                    "description": "Pad 26 [R10] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 85.7
+                    },
+                    "uuid": "e9004611-873c-4b82-80f9-ed874fcaa823"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 26 [R10] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 85.7
+                    },
+                    "uuid": "e9004611-873c-4b82-80f9-ed874fcaa823"
+                },
+                {
+                    "description": "Pad 27 [SDA] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 85.2
+                    },
+                    "uuid": "233b5918-7139-4733-81cd-1e834614060f"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 27 [SDA] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.2875,
+                        "y": 85.2
+                    },
+                    "uuid": "233b5918-7139-4733-81cd-1e834614060f"
+                },
+                {
+                    "description": "Pad 28 [SCL] av U5 på F.Cu",
+                    "pos": {
+                        "x": 124.3475,
+                        "y": 84.7
+                    },
+                    "uuid": "f7c64761-1365-40e2-8986-2b1f53ceef7f"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [NRST] av TP1 på F.Cu",
+                    "pos": {
+                        "x": 120.75,
+                        "y": 77.8
+                    },
+                    "uuid": "36b82f42-beec-4406-91af-5bdc9d0a062b"
+                },
+                {
+                    "description": "Pad 1 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 78.63
+                    },
+                    "uuid": "f660487e-4b55-46ad-b33c-e0adee45bf87"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [NRST] av TP1 på F.Cu",
+                    "pos": {
+                        "x": 120.75,
+                        "y": 77.8
+                    },
+                    "uuid": "36b82f42-beec-4406-91af-5bdc9d0a062b"
+                },
+                {
+                    "description": "Pad 14 [SDA] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.75,
+                        "y": 78.4675
+                    },
+                    "uuid": "700e5d1a-6c97-4442-afb2-3cf618e1eea2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [NRST] av TP1 på F.Cu",
+                    "pos": {
+                        "x": 120.75,
+                        "y": 77.8
+                    },
+                    "uuid": "36b82f42-beec-4406-91af-5bdc9d0a062b"
+                },
+                {
+                    "description": "Pad 2 [GND] av C8 på F.Cu",
+                    "pos": {
+                        "x": 119.7,
+                        "y": 77.87
+                    },
+                    "uuid": "40fbddd1-aaea-439b-b520-2edb231c7806"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [SCL] av U4 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 97.405
+                    },
+                    "uuid": "8bb6c0ef-7594-4d38-9cc3-d9b84c25145c"
+                },
+                {
+                    "description": "Pad 2 [GND] av U4 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 97.405
+                    },
+                    "uuid": "2cb31cf7-8b65-4724-8da7-d437aed3740e"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [GND] av U4 på F.Cu",
+                    "pos": {
+                        "x": 97.47,
+                        "y": 97.405
+                    },
+                    "uuid": "ed4a68bf-7079-4f15-aee8-d22bf3ac5b4e"
+                },
+                {
+                    "description": "Pad 2 [+3V3] av R2 på F.Cu",
+                    "pos": {
+                        "x": 96.56,
+                        "y": 96.86
+                    },
+                    "uuid": "9d96b985-9d85-42de-86d4-cdf6ca94c466"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [+3V3] av U4 på F.Cu",
+                    "pos": {
+                        "x": 97.47,
+                        "y": 100.055
+                    },
+                    "uuid": "0643ba2b-0717-467a-a71f-112d9a99c376"
+                },
+                {
+                    "description": "Pad 5 [GND] av U4 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 100.055
+                    },
+                    "uuid": "29f5f3c2-9c3f-4356-9bef-1e5ad82a0862"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [GND] av U4 på F.Cu",
+                    "pos": {
+                        "x": 98.42,
+                        "y": 100.055
+                    },
+                    "uuid": "29f5f3c2-9c3f-4356-9bef-1e5ad82a0862"
+                },
+                {
+                    "description": "Pad 6 [SDA] av U4 på F.Cu",
+                    "pos": {
+                        "x": 99.37,
+                        "y": 100.055
+                    },
+                    "uuid": "042dc9aa-3b84-4b5c-838a-d6c3f8e73725"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 0_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 88.8
+                    },
+                    "uuid": "420bb552-03a6-46e8-8683-6a49151e1f74"
+                },
+                {
+                    "description": "Pad 0_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 88.8
+                    },
+                    "uuid": "ee96f36a-93c6-4fa0-8af0-49bed9432f39"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 0_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 88.8
+                    },
+                    "uuid": "ee96f36a-93c6-4fa0-8af0-49bed9432f39"
+                },
+                {
+                    "description": "Pad 0_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 88.8
+                    },
+                    "uuid": "614d2df7-805b-4ac1-bfb5-04691d31674a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 0_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 88.8
+                    },
+                    "uuid": "614d2df7-805b-4ac1-bfb5-04691d31674a"
+                },
+                {
+                    "description": "Pad 0_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 88.8
+                    },
+                    "uuid": "4283b0d8-7d81-488a-a7e8-e1e57f32ba35"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 0_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 88.8
+                    },
+                    "uuid": "4283b0d8-7d81-488a-a7e8-e1e57f32ba35"
+                },
+                {
+                    "description": "Pad 0_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 88.8
+                    },
+                    "uuid": "94ca7ed6-d592-474f-b7df-25daa7459f48"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 0_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 88.8
+                    },
+                    "uuid": "94ca7ed6-d592-474f-b7df-25daa7459f48"
+                },
+                {
+                    "description": "Pad 0_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 88.8
+                    },
+                    "uuid": "278fd8ef-8e7a-4da8-82cc-b910b9a09275"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 0_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 88.8
+                    },
+                    "uuid": "278fd8ef-8e7a-4da8-82cc-b910b9a09275"
+                },
+                {
+                    "description": "Pad 0_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 88.8
+                    },
+                    "uuid": "57ec4399-377c-4d60-8e59-7c32f421ec96"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 0_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 88.8
+                    },
+                    "uuid": "57ec4399-377c-4d60-8e59-7c32f421ec96"
+                },
+                {
+                    "description": "Pad 0_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 88.8
+                    },
+                    "uuid": "16e7b801-e587-47bd-9f10-9712ae04ef42"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 87.3
+                    },
+                    "uuid": "55c35d68-47a9-471a-a2a8-b24233a19da7"
+                },
+                {
+                    "description": "Pad 1_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 87.3
+                    },
+                    "uuid": "1e0300da-8e40-434d-8923-3e5a8820b576"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 87.3
+                    },
+                    "uuid": "1e0300da-8e40-434d-8923-3e5a8820b576"
+                },
+                {
+                    "description": "Pad 1_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 87.3
+                    },
+                    "uuid": "fa044361-1ff2-46c7-86b6-8fc72636b86e"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 87.3
+                    },
+                    "uuid": "fa044361-1ff2-46c7-86b6-8fc72636b86e"
+                },
+                {
+                    "description": "Pad 1_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 87.3
+                    },
+                    "uuid": "610cda17-b438-4f7f-95b9-f0ba20da84c7"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 87.3
+                    },
+                    "uuid": "610cda17-b438-4f7f-95b9-f0ba20da84c7"
+                },
+                {
+                    "description": "Pad 1_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 87.3
+                    },
+                    "uuid": "c3d1fac1-bf24-4959-9b9e-d23f6ae32043"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 87.3
+                    },
+                    "uuid": "c3d1fac1-bf24-4959-9b9e-d23f6ae32043"
+                },
+                {
+                    "description": "Pad 1_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 87.3
+                    },
+                    "uuid": "eee0fe60-33be-487e-9c9c-245b959970b6"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 87.3
+                    },
+                    "uuid": "eee0fe60-33be-487e-9c9c-245b959970b6"
+                },
+                {
+                    "description": "Pad 1_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 87.3
+                    },
+                    "uuid": "ffb78790-4993-4339-aecf-d4d69e5a09d7"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 87.3
+                    },
+                    "uuid": "ffb78790-4993-4339-aecf-d4d69e5a09d7"
+                },
+                {
+                    "description": "Pad 1_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 87.3
+                    },
+                    "uuid": "6c7f962c-42d3-43d9-8909-eec7bae477cc"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 85.8
+                    },
+                    "uuid": "c9ff8620-2362-4942-84dd-3fc7a57d4e13"
+                },
+                {
+                    "description": "Pad 2_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 85.8
+                    },
+                    "uuid": "e9ee81fe-69bc-49b9-802d-635d1512bb62"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 85.8
+                    },
+                    "uuid": "e9ee81fe-69bc-49b9-802d-635d1512bb62"
+                },
+                {
+                    "description": "Pad 2_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 85.8
+                    },
+                    "uuid": "74f7ba19-171a-4a9b-afd0-cc052a16a7f6"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 85.8
+                    },
+                    "uuid": "74f7ba19-171a-4a9b-afd0-cc052a16a7f6"
+                },
+                {
+                    "description": "Pad 2_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 85.8
+                    },
+                    "uuid": "a3f44d89-8a71-45f7-9c1e-a991bea51521"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 85.8
+                    },
+                    "uuid": "a3f44d89-8a71-45f7-9c1e-a991bea51521"
+                },
+                {
+                    "description": "Pad 2_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 85.8
+                    },
+                    "uuid": "90fb609f-12ac-4fe1-a12e-bacb1d0a99b9"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 85.8
+                    },
+                    "uuid": "90fb609f-12ac-4fe1-a12e-bacb1d0a99b9"
+                },
+                {
+                    "description": "Pad 2_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 85.8
+                    },
+                    "uuid": "2cfa9141-ebc6-4dcf-9bd9-cc753123380a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 85.8
+                    },
+                    "uuid": "2cfa9141-ebc6-4dcf-9bd9-cc753123380a"
+                },
+                {
+                    "description": "Pad 2_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 85.8
+                    },
+                    "uuid": "bd3265aa-9085-41b6-ab1d-5c590a821b6f"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 85.8
+                    },
+                    "uuid": "bd3265aa-9085-41b6-ab1d-5c590a821b6f"
+                },
+                {
+                    "description": "Pad 2_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 85.8
+                    },
+                    "uuid": "9979f099-4190-4bb8-830a-fa216b8f7440"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 84.3
+                    },
+                    "uuid": "64bcee01-ba63-4a2e-917f-43ef56412a2d"
+                },
+                {
+                    "description": "Pad 3_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 84.3
+                    },
+                    "uuid": "cde8a143-91cc-4b50-b651-a4378b8bcd23"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 84.3
+                    },
+                    "uuid": "cde8a143-91cc-4b50-b651-a4378b8bcd23"
+                },
+                {
+                    "description": "Pad 3_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 84.3
+                    },
+                    "uuid": "2a9dd76a-3409-4a74-a03c-3eadd77f5f5b"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 84.3
+                    },
+                    "uuid": "2a9dd76a-3409-4a74-a03c-3eadd77f5f5b"
+                },
+                {
+                    "description": "Pad 3_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 84.3
+                    },
+                    "uuid": "67746d78-bfd7-4319-86ec-56bbc53b45a2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 84.3
+                    },
+                    "uuid": "67746d78-bfd7-4319-86ec-56bbc53b45a2"
+                },
+                {
+                    "description": "Pad 3_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 84.3
+                    },
+                    "uuid": "2ae30ce5-8d40-4df8-83ed-3125909843d4"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 84.3
+                    },
+                    "uuid": "2ae30ce5-8d40-4df8-83ed-3125909843d4"
+                },
+                {
+                    "description": "Pad 3_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 84.3
+                    },
+                    "uuid": "3d079853-245d-4b29-90ff-5aa819d5f1f0"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 84.3
+                    },
+                    "uuid": "3d079853-245d-4b29-90ff-5aa819d5f1f0"
+                },
+                {
+                    "description": "Pad 3_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 84.3
+                    },
+                    "uuid": "9fb6c1e7-586a-4ffa-b7a4-c5e3ecf54009"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 84.3
+                    },
+                    "uuid": "9fb6c1e7-586a-4ffa-b7a4-c5e3ecf54009"
+                },
+                {
+                    "description": "Pad 3_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 84.3
+                    },
+                    "uuid": "41a479f4-4af2-43f4-976d-26c63692f019"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 82.8
+                    },
+                    "uuid": "5c937508-2bdb-4e78-b063-dc01b1d98197"
+                },
+                {
+                    "description": "Pad 4_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 82.8
+                    },
+                    "uuid": "a6dca869-4920-4dd6-9495-3ee47d135952"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 82.8
+                    },
+                    "uuid": "a6dca869-4920-4dd6-9495-3ee47d135952"
+                },
+                {
+                    "description": "Pad 4_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 82.8
+                    },
+                    "uuid": "951173d3-eea7-448e-9b40-9bd480391110"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 82.8
+                    },
+                    "uuid": "951173d3-eea7-448e-9b40-9bd480391110"
+                },
+                {
+                    "description": "Pad 4_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 82.8
+                    },
+                    "uuid": "b7bae551-efc6-40a6-86c7-2681d4635156"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 82.8
+                    },
+                    "uuid": "b7bae551-efc6-40a6-86c7-2681d4635156"
+                },
+                {
+                    "description": "Pad 4_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 82.8
+                    },
+                    "uuid": "bbf500f7-b6b5-4888-ae17-b69cf19f47fa"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 82.8
+                    },
+                    "uuid": "bbf500f7-b6b5-4888-ae17-b69cf19f47fa"
+                },
+                {
+                    "description": "Pad 4_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 82.8
+                    },
+                    "uuid": "3cc44e18-8b16-4907-a20e-e5454247d15c"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 82.8
+                    },
+                    "uuid": "3cc44e18-8b16-4907-a20e-e5454247d15c"
+                },
+                {
+                    "description": "Pad 4_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 82.8
+                    },
+                    "uuid": "0f99e0e2-21a6-4b0b-bfe3-cb9eacf4d6b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 82.8
+                    },
+                    "uuid": "0f99e0e2-21a6-4b0b-bfe3-cb9eacf4d6b0"
+                },
+                {
+                    "description": "Pad 4_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 82.8
+                    },
+                    "uuid": "07d29dd8-044c-4cfb-90b8-b3de75729337"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 81.3
+                    },
+                    "uuid": "c66cb1e7-04d2-4040-b18c-e6cbcc3de139"
+                },
+                {
+                    "description": "Pad 5_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 81.3
+                    },
+                    "uuid": "13898958-f6b1-487c-bae3-1dd58b7c4b88"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 81.3
+                    },
+                    "uuid": "13898958-f6b1-487c-bae3-1dd58b7c4b88"
+                },
+                {
+                    "description": "Pad 5_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 81.3
+                    },
+                    "uuid": "d94228bf-65e5-4c70-99f8-e53851383526"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 81.3
+                    },
+                    "uuid": "d94228bf-65e5-4c70-99f8-e53851383526"
+                },
+                {
+                    "description": "Pad 5_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 81.3
+                    },
+                    "uuid": "702ce249-c995-459a-b335-0576339e1972"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 81.3
+                    },
+                    "uuid": "702ce249-c995-459a-b335-0576339e1972"
+                },
+                {
+                    "description": "Pad 5_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 81.3
+                    },
+                    "uuid": "cf708af9-1eca-4a6f-83e8-35430bd1ffdc"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 81.3
+                    },
+                    "uuid": "cf708af9-1eca-4a6f-83e8-35430bd1ffdc"
+                },
+                {
+                    "description": "Pad 5_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 81.3
+                    },
+                    "uuid": "b66bef8b-e8b4-47ed-88fa-0bb5d7d74827"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 81.3
+                    },
+                    "uuid": "b66bef8b-e8b4-47ed-88fa-0bb5d7d74827"
+                },
+                {
+                    "description": "Pad 5_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 81.3
+                    },
+                    "uuid": "34e2c05a-39a8-4682-b1d3-c65ae72670f0"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 81.3
+                    },
+                    "uuid": "34e2c05a-39a8-4682-b1d3-c65ae72670f0"
+                },
+                {
+                    "description": "Pad 5_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 81.3
+                    },
+                    "uuid": "21c3d366-5f9f-46ca-8f24-9d069135d3ab"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 79.8
+                    },
+                    "uuid": "d8012071-8ca3-48aa-aff2-715404027e79"
+                },
+                {
+                    "description": "Pad 6_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 79.8
+                    },
+                    "uuid": "2ff80bb5-7457-48b9-a934-30481ea04a33"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 79.8
+                    },
+                    "uuid": "2ff80bb5-7457-48b9-a934-30481ea04a33"
+                },
+                {
+                    "description": "Pad 6_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 79.8
+                    },
+                    "uuid": "7c0dd1ff-3320-4d07-b174-adbc7e1fb038"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 79.8
+                    },
+                    "uuid": "7c0dd1ff-3320-4d07-b174-adbc7e1fb038"
+                },
+                {
+                    "description": "Pad 6_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 79.8
+                    },
+                    "uuid": "ed6891a4-1fcd-41e1-b196-906f71fb98a3"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 79.8
+                    },
+                    "uuid": "ed6891a4-1fcd-41e1-b196-906f71fb98a3"
+                },
+                {
+                    "description": "Pad 6_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 79.8
+                    },
+                    "uuid": "901d32cc-175f-4ce7-86a2-49bf8f768dd9"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 79.8
+                    },
+                    "uuid": "901d32cc-175f-4ce7-86a2-49bf8f768dd9"
+                },
+                {
+                    "description": "Pad 6_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 79.8
+                    },
+                    "uuid": "f4375329-93bf-4b5d-9cd2-d352e7cba11c"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 79.8
+                    },
+                    "uuid": "f4375329-93bf-4b5d-9cd2-d352e7cba11c"
+                },
+                {
+                    "description": "Pad 6_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 79.8
+                    },
+                    "uuid": "8998e087-64ed-4ec0-8b98-e072dbd6ea9d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 79.8
+                    },
+                    "uuid": "8998e087-64ed-4ec0-8b98-e072dbd6ea9d"
+                },
+                {
+                    "description": "Pad 6_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 79.8
+                    },
+                    "uuid": "cfa933e8-37bf-4ef2-9251-8bdb4b7291ad"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 78.3
+                    },
+                    "uuid": "d52aa9c4-a400-4d84-af6b-1f7c072aa2e0"
+                },
+                {
+                    "description": "Pad 7_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 78.3
+                    },
+                    "uuid": "625f9202-e1b2-4f34-b84a-88ed169f31a2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 78.3
+                    },
+                    "uuid": "625f9202-e1b2-4f34-b84a-88ed169f31a2"
+                },
+                {
+                    "description": "Pad 7_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 78.3
+                    },
+                    "uuid": "11cef73b-e2c5-490a-af24-da687afbc2de"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 78.3
+                    },
+                    "uuid": "11cef73b-e2c5-490a-af24-da687afbc2de"
+                },
+                {
+                    "description": "Pad 7_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 78.3
+                    },
+                    "uuid": "99cde417-5673-4c6f-b51d-ebf0fa429f4d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 78.3
+                    },
+                    "uuid": "99cde417-5673-4c6f-b51d-ebf0fa429f4d"
+                },
+                {
+                    "description": "Pad 7_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 78.3
+                    },
+                    "uuid": "d5d22712-db13-465e-95a5-fd63922e2731"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 78.3
+                    },
+                    "uuid": "d5d22712-db13-465e-95a5-fd63922e2731"
+                },
+                {
+                    "description": "Pad 7_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 78.3
+                    },
+                    "uuid": "4773b19e-0ecc-45ae-9b39-7239422816c3"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 78.3
+                    },
+                    "uuid": "4773b19e-0ecc-45ae-9b39-7239422816c3"
+                },
+                {
+                    "description": "Pad 7_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 78.3
+                    },
+                    "uuid": "26d9a14a-c872-4118-af20-09de223f22a0"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 78.3
+                    },
+                    "uuid": "26d9a14a-c872-4118-af20-09de223f22a0"
+                },
+                {
+                    "description": "Pad 7_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 78.3
+                    },
+                    "uuid": "2c442fd1-81af-4ccf-be6e-09cc097d8ad3"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 76.8
+                    },
+                    "uuid": "a4f37eac-e504-4178-8a0b-1b520ebbf05c"
+                },
+                {
+                    "description": "Pad 8_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 76.8
+                    },
+                    "uuid": "7a5ca89e-d215-4b0d-8268-647e2b8f016b"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 76.8
+                    },
+                    "uuid": "7a5ca89e-d215-4b0d-8268-647e2b8f016b"
+                },
+                {
+                    "description": "Pad 8_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 76.8
+                    },
+                    "uuid": "0b90f26e-a780-4d37-ae0c-9fce0e7c361d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 76.8
+                    },
+                    "uuid": "0b90f26e-a780-4d37-ae0c-9fce0e7c361d"
+                },
+                {
+                    "description": "Pad 8_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 76.8
+                    },
+                    "uuid": "2af63a4b-d4e3-4e7a-ba8a-cd0f2d48101e"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 76.8
+                    },
+                    "uuid": "2af63a4b-d4e3-4e7a-ba8a-cd0f2d48101e"
+                },
+                {
+                    "description": "Pad 8_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 76.8
+                    },
+                    "uuid": "fb65f35d-d59d-4ead-8e4c-f8723b927908"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 76.8
+                    },
+                    "uuid": "fb65f35d-d59d-4ead-8e4c-f8723b927908"
+                },
+                {
+                    "description": "Pad 8_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 76.8
+                    },
+                    "uuid": "7f7494eb-2a70-4414-8e90-7905952ed7dd"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 76.8
+                    },
+                    "uuid": "7f7494eb-2a70-4414-8e90-7905952ed7dd"
+                },
+                {
+                    "description": "Pad 8_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 76.8
+                    },
+                    "uuid": "dd378287-310a-4626-b9fa-d8565588e605"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 76.8
+                    },
+                    "uuid": "dd378287-310a-4626-b9fa-d8565588e605"
+                },
+                {
+                    "description": "Pad 8_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 76.8
+                    },
+                    "uuid": "e468a24c-d8c0-4139-931c-93e52225f844"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 75.3
+                    },
+                    "uuid": "793d0dd0-9c27-4923-89f9-f4c5a2b3ba98"
+                },
+                {
+                    "description": "Pad 9_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 75.3
+                    },
+                    "uuid": "767a85c2-42ac-44a8-965a-ba998b5912c9"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 75.3
+                    },
+                    "uuid": "767a85c2-42ac-44a8-965a-ba998b5912c9"
+                },
+                {
+                    "description": "Pad 9_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 75.3
+                    },
+                    "uuid": "90bb0719-6417-4895-b593-266505ab0858"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 75.3
+                    },
+                    "uuid": "90bb0719-6417-4895-b593-266505ab0858"
+                },
+                {
+                    "description": "Pad 9_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 75.3
+                    },
+                    "uuid": "ee4d8cbd-9f0d-4e8a-8bfe-e601e1447d10"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 75.3
+                    },
+                    "uuid": "ee4d8cbd-9f0d-4e8a-8bfe-e601e1447d10"
+                },
+                {
+                    "description": "Pad 9_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 75.3
+                    },
+                    "uuid": "fb573a00-8db2-448c-9677-71fc855c2335"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 75.3
+                    },
+                    "uuid": "fb573a00-8db2-448c-9677-71fc855c2335"
+                },
+                {
+                    "description": "Pad 9_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 75.3
+                    },
+                    "uuid": "04ac99a4-1b5b-409d-9bc0-593a84dc8964"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 75.3
+                    },
+                    "uuid": "04ac99a4-1b5b-409d-9bc0-593a84dc8964"
+                },
+                {
+                    "description": "Pad 9_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 75.3
+                    },
+                    "uuid": "ca3d5f07-fcdf-4911-8cee-ca5f25d63914"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 9_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 75.3
+                    },
+                    "uuid": "ca3d5f07-fcdf-4911-8cee-ca5f25d63914"
+                },
+                {
+                    "description": "Pad 9_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 75.3
+                    },
+                    "uuid": "4909e819-f60a-42cb-9c10-ac463e398be6"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10_0 [C0] av GRID på F.Cu",
+                    "pos": {
+                        "x": 95.975,
+                        "y": 73.8
+                    },
+                    "uuid": "62a7cf28-2adb-46dd-924f-f60aa9bd31e7"
+                },
+                {
+                    "description": "Pad 10_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 73.8
+                    },
+                    "uuid": "96be5700-6365-4e12-abb0-96f761902e4b"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10_1 [C1] av GRID på F.Cu",
+                    "pos": {
+                        "x": 97.125,
+                        "y": 73.8
+                    },
+                    "uuid": "96be5700-6365-4e12-abb0-96f761902e4b"
+                },
+                {
+                    "description": "Pad 10_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 73.8
+                    },
+                    "uuid": "ad91c72a-3f0c-49f7-9eb6-213034e3ab5e"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10_2 [C2] av GRID på F.Cu",
+                    "pos": {
+                        "x": 98.275,
+                        "y": 73.8
+                    },
+                    "uuid": "ad91c72a-3f0c-49f7-9eb6-213034e3ab5e"
+                },
+                {
+                    "description": "Pad 10_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 73.8
+                    },
+                    "uuid": "15624177-e77f-4113-ab40-324031ba2a81"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10_3 [C3] av GRID på F.Cu",
+                    "pos": {
+                        "x": 99.425,
+                        "y": 73.8
+                    },
+                    "uuid": "15624177-e77f-4113-ab40-324031ba2a81"
+                },
+                {
+                    "description": "Pad 10_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 73.8
+                    },
+                    "uuid": "208171b2-9546-462b-9d31-a30a205fd923"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10_4 [C4] av GRID på F.Cu",
+                    "pos": {
+                        "x": 100.575,
+                        "y": 73.8
+                    },
+                    "uuid": "208171b2-9546-462b-9d31-a30a205fd923"
+                },
+                {
+                    "description": "Pad 10_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 73.8
+                    },
+                    "uuid": "b59c3132-4594-4be1-bc83-37b6ecc7ad17"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10_5 [C5] av GRID på F.Cu",
+                    "pos": {
+                        "x": 101.725,
+                        "y": 73.8
+                    },
+                    "uuid": "b59c3132-4594-4be1-bc83-37b6ecc7ad17"
+                },
+                {
+                    "description": "Pad 10_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 73.8
+                    },
+                    "uuid": "3576f2a1-fbe0-4e96-8249-3bd1c4941fde"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 10_6 [C6] av GRID på F.Cu",
+                    "pos": {
+                        "x": 102.875,
+                        "y": 73.8
+                    },
+                    "uuid": "3576f2a1-fbe0-4e96-8249-3bd1c4941fde"
+                },
+                {
+                    "description": "Pad 10_7 [C7] av GRID på F.Cu",
+                    "pos": {
+                        "x": 104.025,
+                        "y": 73.8
+                    },
+                    "uuid": "12f28b44-9082-4993-ad48-4ab9c41f646a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [SCL] av U1 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 103.725
+                    },
+                    "uuid": "83a0ba70-235f-414d-8f45-120625f25f59"
+                },
+                {
+                    "description": "Pad 2 [GND] av U1 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 103.725
+                    },
+                    "uuid": "a88b6b3b-da18-40d1-b92b-3cc78b0ec5f1"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [+3V3] av U1 på F.Cu",
+                    "pos": {
+                        "x": 102.53,
+                        "y": 101.075
+                    },
+                    "uuid": "7ce08d98-12fe-4b62-a751-5cca26f6a94d"
+                },
+                {
+                    "description": "Pad 5 [GND] av U1 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 101.075
+                    },
+                    "uuid": "4d914811-9710-46a6-8727-a33837a268af"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [+3V3] av U1 på F.Cu",
+                    "pos": {
+                        "x": 102.53,
+                        "y": 101.075
+                    },
+                    "uuid": "7ce08d98-12fe-4b62-a751-5cca26f6a94d"
+                },
+                {
+                    "description": "Pad 2 [GND] av U3 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 100.055
+                    },
+                    "uuid": "2e454cae-ea30-463e-90b5-833408bd0722"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [+3V3] av U1 på F.Cu",
+                    "pos": {
+                        "x": 102.53,
+                        "y": 101.075
+                    },
+                    "uuid": "7ce08d98-12fe-4b62-a751-5cca26f6a94d"
+                },
+                {
+                    "description": "Pad 3 [GND] av U3 på F.Cu",
+                    "pos": {
+                        "x": 102.53,
+                        "y": 100.055
+                    },
+                    "uuid": "f173328a-b79f-4074-be80-404293e530f6"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [GND] av U1 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 101.075
+                    },
+                    "uuid": "4d914811-9710-46a6-8727-a33837a268af"
+                },
+                {
+                    "description": "Pad 6 [SDA] av U1 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 101.075
+                    },
+                    "uuid": "2396f753-4646-4d55-be45-d1baaca186e3"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [GND] av U1 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 101.075
+                    },
+                    "uuid": "4d914811-9710-46a6-8727-a33837a268af"
+                },
+                {
+                    "description": "Pad 1 [SCL] av U3 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 100.055
+                    },
+                    "uuid": "c1a902d1-41a0-4c8c-9c5e-924f97c0c2be"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6 [SDA] av U1 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 101.075
+                    },
+                    "uuid": "2396f753-4646-4d55-be45-d1baaca186e3"
+                },
+                {
+                    "description": "Pad 1 [SCL] av U3 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 100.055
+                    },
+                    "uuid": "c1a902d1-41a0-4c8c-9c5e-924f97c0c2be"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6 [SDA] av U1 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 101.075
+                    },
+                    "uuid": "2396f753-4646-4d55-be45-d1baaca186e3"
+                },
+                {
+                    "description": "Pad 2 [GND] av U3 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 100.055
+                    },
+                    "uuid": "2e454cae-ea30-463e-90b5-833408bd0722"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [SCL] av U3 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 100.055
+                    },
+                    "uuid": "c1a902d1-41a0-4c8c-9c5e-924f97c0c2be"
+                },
+                {
+                    "description": "Pad 2 [GND] av U3 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 100.055
+                    },
+                    "uuid": "2e454cae-ea30-463e-90b5-833408bd0722"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [+3V3] av U3 på F.Cu",
+                    "pos": {
+                        "x": 102.53,
+                        "y": 97.405
+                    },
+                    "uuid": "10c31d16-c1b2-47d7-b4eb-c8ab64215463"
+                },
+                {
+                    "description": "Pad 5 [GND] av U3 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 97.405
+                    },
+                    "uuid": "1754c71e-bd1e-4b55-a8ca-b69419b0b7b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [GND] av U3 på F.Cu",
+                    "pos": {
+                        "x": 101.58,
+                        "y": 97.405
+                    },
+                    "uuid": "1754c71e-bd1e-4b55-a8ca-b69419b0b7b5"
+                },
+                {
+                    "description": "Pad 6 [SDA] av U3 på F.Cu",
+                    "pos": {
+                        "x": 100.63,
+                        "y": 97.405
+                    },
+                    "uuid": "cf8f55cf-3cc9-4f13-bcdd-89ecbaf20ff7"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C3] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 82.65
+                    },
+                    "uuid": "8f93ee5a-67ee-4f66-ba32-b4371ea3e225"
+                },
+                {
+                    "description": "Pad 2 [C2] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 82.65
+                    },
+                    "uuid": "43a007cd-e9de-411c-93c8-be1109e114b7"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C3] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 82.65
+                    },
+                    "uuid": "8f93ee5a-67ee-4f66-ba32-b4371ea3e225"
+                },
+                {
+                    "description": "Pad 3 [C1] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 82.65
+                    },
+                    "uuid": "91d3ece0-71a4-4b18-bd33-d5df579d8b8c"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C3] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 82.65
+                    },
+                    "uuid": "8f93ee5a-67ee-4f66-ba32-b4371ea3e225"
+                },
+                {
+                    "description": "Pad 7 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 81.65
+                    },
+                    "uuid": "577f476c-5072-4b17-bad0-d237bb1b2d18"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C3] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 82.65
+                    },
+                    "uuid": "8f93ee5a-67ee-4f66-ba32-b4371ea3e225"
+                },
+                {
+                    "description": "Pad 8 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 81.65
+                    },
+                    "uuid": "40b4c61f-8ff6-4f3b-85ef-bf65321ad678"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C3] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 82.65
+                    },
+                    "uuid": "8f93ee5a-67ee-4f66-ba32-b4371ea3e225"
+                },
+                {
+                    "description": "Pad 4 [C4] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 82.65
+                    },
+                    "uuid": "47436eb2-c59b-4d1d-b8a7-51cf6b8c550a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C3] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 82.65
+                    },
+                    "uuid": "8f93ee5a-67ee-4f66-ba32-b4371ea3e225"
+                },
+                {
+                    "description": "Pad 5 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 81.65
+                    },
+                    "uuid": "e7de5f63-8a07-4f43-b9bf-307f204fa87d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C2] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 82.65
+                    },
+                    "uuid": "43a007cd-e9de-411c-93c8-be1109e114b7"
+                },
+                {
+                    "description": "Pad 3 [C1] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 82.65
+                    },
+                    "uuid": "91d3ece0-71a4-4b18-bd33-d5df579d8b8c"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C2] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 82.65
+                    },
+                    "uuid": "43a007cd-e9de-411c-93c8-be1109e114b7"
+                },
+                {
+                    "description": "Pad 4 [C0] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 123.1,
+                        "y": 82.65
+                    },
+                    "uuid": "d12983f9-9e33-4e8d-869d-43610bcc24d8"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C2] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 82.65
+                    },
+                    "uuid": "43a007cd-e9de-411c-93c8-be1109e114b7"
+                },
+                {
+                    "description": "Pad 6 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 81.65
+                    },
+                    "uuid": "59703ac8-de27-4d0f-925d-a9e694a3ee16"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C2] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 82.65
+                    },
+                    "uuid": "43a007cd-e9de-411c-93c8-be1109e114b7"
+                },
+                {
+                    "description": "Pad 7 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 81.65
+                    },
+                    "uuid": "577f476c-5072-4b17-bad0-d237bb1b2d18"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C2] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 82.65
+                    },
+                    "uuid": "43a007cd-e9de-411c-93c8-be1109e114b7"
+                },
+                {
+                    "description": "Pad 8 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 81.65
+                    },
+                    "uuid": "40b4c61f-8ff6-4f3b-85ef-bf65321ad678"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C1] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 82.65
+                    },
+                    "uuid": "91d3ece0-71a4-4b18-bd33-d5df579d8b8c"
+                },
+                {
+                    "description": "Pad 4 [C0] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 123.1,
+                        "y": 82.65
+                    },
+                    "uuid": "d12983f9-9e33-4e8d-869d-43610bcc24d8"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C1] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 82.65
+                    },
+                    "uuid": "91d3ece0-71a4-4b18-bd33-d5df579d8b8c"
+                },
+                {
+                    "description": "Pad 5 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 123.1,
+                        "y": 81.65
+                    },
+                    "uuid": "4f784e9e-0f9c-43de-b39f-45f9bc1c5eeb"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C1] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 82.65
+                    },
+                    "uuid": "91d3ece0-71a4-4b18-bd33-d5df579d8b8c"
+                },
+                {
+                    "description": "Pad 6 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 81.65
+                    },
+                    "uuid": "59703ac8-de27-4d0f-925d-a9e694a3ee16"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C1] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 82.65
+                    },
+                    "uuid": "91d3ece0-71a4-4b18-bd33-d5df579d8b8c"
+                },
+                {
+                    "description": "Pad 7 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.1,
+                        "y": 81.65
+                    },
+                    "uuid": "577f476c-5072-4b17-bad0-d237bb1b2d18"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [C0] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 123.1,
+                        "y": 82.65
+                    },
+                    "uuid": "d12983f9-9e33-4e8d-869d-43610bcc24d8"
+                },
+                {
+                    "description": "Pad 5 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 123.1,
+                        "y": 81.65
+                    },
+                    "uuid": "4f784e9e-0f9c-43de-b39f-45f9bc1c5eeb"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [C0] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 123.1,
+                        "y": 82.65
+                    },
+                    "uuid": "d12983f9-9e33-4e8d-869d-43610bcc24d8"
+                },
+                {
+                    "description": "Pad 6 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 122.6,
+                        "y": 81.65
+                    },
+                    "uuid": "59703ac8-de27-4d0f-925d-a9e694a3ee16"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8 [GND] av RN2 på F.Cu",
+                    "pos": {
+                        "x": 121.6,
+                        "y": 81.65
+                    },
+                    "uuid": "40b4c61f-8ff6-4f3b-85ef-bf65321ad678"
+                },
+                {
+                    "description": "Pad 4 [C4] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 82.65
+                    },
+                    "uuid": "47436eb2-c59b-4d1d-b8a7-51cf6b8c550a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [+3V3] av C3 på F.Cu",
+                    "pos": {
+                        "x": 103.44,
+                        "y": 97.95
+                    },
+                    "uuid": "ffd4b47c-7503-4d4b-b55f-0fdc849ca657"
+                },
+                {
+                    "description": "Pad 2 [GND] av C3 på F.Cu",
+                    "pos": {
+                        "x": 103.44,
+                        "y": 98.91
+                    },
+                    "uuid": "ad94b8ac-1d8c-4e70-92ac-a964fffab6d9"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [+3V3] av C6 på F.Cu",
+                    "pos": {
+                        "x": 124.6,
+                        "y": 82.63
+                    },
+                    "uuid": "9c37d38c-331b-4cb0-90cf-c795e3ebcf4a"
+                },
+                {
+                    "description": "Pad 2 [GND] av C6 på F.Cu",
+                    "pos": {
+                        "x": 124.6,
+                        "y": 81.67
+                    },
+                    "uuid": "f7064711-46aa-44cb-acd4-2247b0fa7ba9"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] av C6 på F.Cu",
+                    "pos": {
+                        "x": 124.6,
+                        "y": 81.67
+                    },
+                    "uuid": "f7064711-46aa-44cb-acd4-2247b0fa7ba9"
+                },
+                {
+                    "description": "Pad 1 [+3V3] av C7 på F.Cu",
+                    "pos": {
+                        "x": 124.8,
+                        "y": 80.83
+                    },
+                    "uuid": "d7fd1456-7d46-4927-9bc6-53abd93fdc93"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C7] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.4,
+                        "y": 82.65
+                    },
+                    "uuid": "5f1bec83-c3bf-4a37-8461-0b5a4c046bc6"
+                },
+                {
+                    "description": "Pad 2 [C6] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 82.65
+                    },
+                    "uuid": "6e0a2177-d2ee-4968-b8b4-923df31f4539"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C7] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.4,
+                        "y": 82.65
+                    },
+                    "uuid": "5f1bec83-c3bf-4a37-8461-0b5a4c046bc6"
+                },
+                {
+                    "description": "Pad 7 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 81.65
+                    },
+                    "uuid": "cc295382-266a-4af2-a9eb-232a938b84b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C7] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.4,
+                        "y": 82.65
+                    },
+                    "uuid": "5f1bec83-c3bf-4a37-8461-0b5a4c046bc6"
+                },
+                {
+                    "description": "Pad 8 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.4,
+                        "y": 81.65
+                    },
+                    "uuid": "dfdd5eb9-08a6-48c9-9696-6d753b50c38d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [C7] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.4,
+                        "y": 82.65
+                    },
+                    "uuid": "5f1bec83-c3bf-4a37-8461-0b5a4c046bc6"
+                },
+                {
+                    "description": "Pad 3 [C5] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 82.65
+                    },
+                    "uuid": "d2212bbd-ffba-4f98-b0f3-4ad6f9ebe9d9"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C6] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 82.65
+                    },
+                    "uuid": "6e0a2177-d2ee-4968-b8b4-923df31f4539"
+                },
+                {
+                    "description": "Pad 7 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 81.65
+                    },
+                    "uuid": "cc295382-266a-4af2-a9eb-232a938b84b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C6] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 82.65
+                    },
+                    "uuid": "6e0a2177-d2ee-4968-b8b4-923df31f4539"
+                },
+                {
+                    "description": "Pad 8 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.4,
+                        "y": 81.65
+                    },
+                    "uuid": "dfdd5eb9-08a6-48c9-9696-6d753b50c38d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C6] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 82.65
+                    },
+                    "uuid": "6e0a2177-d2ee-4968-b8b4-923df31f4539"
+                },
+                {
+                    "description": "Pad 3 [C5] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 82.65
+                    },
+                    "uuid": "d2212bbd-ffba-4f98-b0f3-4ad6f9ebe9d9"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C6] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 82.65
+                    },
+                    "uuid": "6e0a2177-d2ee-4968-b8b4-923df31f4539"
+                },
+                {
+                    "description": "Pad 4 [C4] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 82.65
+                    },
+                    "uuid": "47436eb2-c59b-4d1d-b8a7-51cf6b8c550a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [C6] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 82.65
+                    },
+                    "uuid": "6e0a2177-d2ee-4968-b8b4-923df31f4539"
+                },
+                {
+                    "description": "Pad 6 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 81.65
+                    },
+                    "uuid": "58787557-e0e4-4c03-bee8-270ed5fb9c49"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C5] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 82.65
+                    },
+                    "uuid": "d2212bbd-ffba-4f98-b0f3-4ad6f9ebe9d9"
+                },
+                {
+                    "description": "Pad 7 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 81.65
+                    },
+                    "uuid": "cc295382-266a-4af2-a9eb-232a938b84b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C5] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 82.65
+                    },
+                    "uuid": "d2212bbd-ffba-4f98-b0f3-4ad6f9ebe9d9"
+                },
+                {
+                    "description": "Pad 4 [C4] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 82.65
+                    },
+                    "uuid": "47436eb2-c59b-4d1d-b8a7-51cf6b8c550a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C5] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 82.65
+                    },
+                    "uuid": "d2212bbd-ffba-4f98-b0f3-4ad6f9ebe9d9"
+                },
+                {
+                    "description": "Pad 5 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 81.65
+                    },
+                    "uuid": "e7de5f63-8a07-4f43-b9bf-307f204fa87d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [C5] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 82.65
+                    },
+                    "uuid": "d2212bbd-ffba-4f98-b0f3-4ad6f9ebe9d9"
+                },
+                {
+                    "description": "Pad 6 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 81.65
+                    },
+                    "uuid": "58787557-e0e4-4c03-bee8-270ed5fb9c49"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [C4] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 82.65
+                    },
+                    "uuid": "47436eb2-c59b-4d1d-b8a7-51cf6b8c550a"
+                },
+                {
+                    "description": "Pad 5 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 81.65
+                    },
+                    "uuid": "e7de5f63-8a07-4f43-b9bf-307f204fa87d"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [C4] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 82.65
+                    },
+                    "uuid": "47436eb2-c59b-4d1d-b8a7-51cf6b8c550a"
+                },
+                {
+                    "description": "Pad 6 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 81.65
+                    },
+                    "uuid": "58787557-e0e4-4c03-bee8-270ed5fb9c49"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 120.4,
+                        "y": 81.65
+                    },
+                    "uuid": "58787557-e0e4-4c03-bee8-270ed5fb9c49"
+                },
+                {
+                    "description": "Pad 1 [+3V3] av C5 på F.Cu",
+                    "pos": {
+                        "x": 119.7,
+                        "y": 80.58
+                    },
+                    "uuid": "615af6c8-b44d-48fa-8d87-b3208a453264"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.9,
+                        "y": 81.65
+                    },
+                    "uuid": "cc295382-266a-4af2-a9eb-232a938b84b2"
+                },
+                {
+                    "description": "Pad 1 [+3V3] av C5 på F.Cu",
+                    "pos": {
+                        "x": 119.7,
+                        "y": 80.58
+                    },
+                    "uuid": "615af6c8-b44d-48fa-8d87-b3208a453264"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 8 [GND] av RN1 på F.Cu",
+                    "pos": {
+                        "x": 119.4,
+                        "y": 81.65
+                    },
+                    "uuid": "dfdd5eb9-08a6-48c9-9696-6d753b50c38d"
+                },
+                {
+                    "description": "Pad 1 [+3V3] av C5 på F.Cu",
+                    "pos": {
+                        "x": 119.7,
+                        "y": 80.58
+                    },
+                    "uuid": "615af6c8-b44d-48fa-8d87-b3208a453264"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 78.63
+                    },
+                    "uuid": "f660487e-4b55-46ad-b33c-e0adee45bf87"
+                },
+                {
+                    "description": "Pad 14 [SDA] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.75,
+                        "y": 78.4675
+                    },
+                    "uuid": "700e5d1a-6c97-4442-afb2-3cf618e1eea2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 1 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 78.63
+                    },
+                    "uuid": "f660487e-4b55-46ad-b33c-e0adee45bf87"
+                },
+                {
+                    "description": "Pad 13 [SCL] av U6 på F.Cu",
+                    "pos": {
+                        "x": 122.25,
+                        "y": 78.4675
+                    },
+                    "uuid": "c984f78f-19f8-4581-9b94-89111c6cede3"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 79.13
+                    },
+                    "uuid": "3d2f66ae-3aff-418c-8063-b097aadb60b4"
+                },
+                {
+                    "description": "Pad 4 [INT_IMU] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 80.13
+                    },
+                    "uuid": "d3166819-cc16-4992-aa37-c8d7f0bd7b18"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 79.13
+                    },
+                    "uuid": "3d2f66ae-3aff-418c-8063-b097aadb60b4"
+                },
+                {
+                    "description": "Pad 14 [SDA] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.75,
+                        "y": 78.4675
+                    },
+                    "uuid": "700e5d1a-6c97-4442-afb2-3cf618e1eea2"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 79.63
+                    },
+                    "uuid": "7a8658f0-951c-4e05-ac60-dd4127b4d75d"
+                },
+                {
+                    "description": "Pad 4 [INT_IMU] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 80.13
+                    },
+                    "uuid": "d3166819-cc16-4992-aa37-c8d7f0bd7b18"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 3 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 79.63
+                    },
+                    "uuid": "7a8658f0-951c-4e05-ac60-dd4127b4d75d"
+                },
+                {
+                    "description": "Pad 5 [+3V3] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.75,
+                        "y": 80.2925
+                    },
+                    "uuid": "273b7cb2-2f44-4d6d-be61-cfeaf301fc1a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [INT_IMU] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 80.13
+                    },
+                    "uuid": "d3166819-cc16-4992-aa37-c8d7f0bd7b18"
+                },
+                {
+                    "description": "Pad 5 [+3V3] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.75,
+                        "y": 80.2925
+                    },
+                    "uuid": "273b7cb2-2f44-4d6d-be61-cfeaf301fc1a"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 4 [INT_IMU] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.0875,
+                        "y": 80.13
+                    },
+                    "uuid": "d3166819-cc16-4992-aa37-c8d7f0bd7b18"
+                },
+                {
+                    "description": "Pad 6 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 122.25,
+                        "y": 80.2925
+                    },
+                    "uuid": "8b45806c-6551-4a4c-a980-bc95f9c906a1"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [+3V3] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.75,
+                        "y": 80.2925
+                    },
+                    "uuid": "273b7cb2-2f44-4d6d-be61-cfeaf301fc1a"
+                },
+                {
+                    "description": "Pad 6 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 122.25,
+                        "y": 80.2925
+                    },
+                    "uuid": "8b45806c-6551-4a4c-a980-bc95f9c906a1"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 5 [+3V3] av U6 på F.Cu",
+                    "pos": {
+                        "x": 121.75,
+                        "y": 80.2925
+                    },
+                    "uuid": "273b7cb2-2f44-4d6d-be61-cfeaf301fc1a"
+                },
+                {
+                    "description": "Pad 7 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 122.75,
+                        "y": 80.2925
+                    },
+                    "uuid": "e7e32971-450a-488f-9001-e1a11799bc24"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 6 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 122.25,
+                        "y": 80.2925
+                    },
+                    "uuid": "8b45806c-6551-4a4c-a980-bc95f9c906a1"
+                },
+                {
+                    "description": "Pad 8 [+3V3] av U6 på F.Cu",
+                    "pos": {
+                        "x": 123.4125,
+                        "y": 80.13
+                    },
+                    "uuid": "df7f1481-1902-4939-bdd8-a0cc43f3b4fc"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Forsidelagets loddemaskeåpning bygger bro mellom elementer med forskjellige nett",
+            "items": [
+                {
+                    "description": "Pad 7 [GND] av U6 på F.Cu",
+                    "pos": {
+                        "x": 122.75,
+                        "y": 80.2925
+                    },
+                    "uuid": "e7e32971-450a-488f-9001-e1a11799bc24"
+                },
+                {
+                    "description": "Pad 8 [+3V3] av U6 på F.Cu",
+                    "pos": {
+                        "x": 123.4125,
+                        "y": 80.13
+                    },
+                    "uuid": "df7f1481-1902-4939-bdd8-a0cc43f3b4fc"
+                }
+            ],
+            "severity": "warning",
+            "type": "solder_mask_bridge"
+        }
+    ]
+}

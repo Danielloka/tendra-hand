@@ -5,18 +5,19 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type Group,
-  type Mesh,
   NeutralToneMapping,
   PMREMGenerator,
+  Quaternion,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { JOINT_IDS, RELAXED } from "@/lib/handState";
+import { rigFromGltf } from "./gltfRig";
 import { HandMaterials, readPalette } from "./materials";
-
-/** Static model of the full 5-finger Tendra Hand V1 (made by scripts/v1-to-glb.py). */
-export const HAND_V1_URL = "/models/hand-v1.glb";
+import { HAND_MODEL_URL } from "./model";
+import { JOINT_RANGE } from "./rig";
 
 const SPIN = 0.5; // rad/s
-const HEIGHT = 0.2055; // model height in metres
+const VIEW = { fov: 30, height: 0.6, y: -0.17 }; // the whole arm in frame (metres, scaled as on the homepage)
 
 /** Pointer-drag state shared between the DOM handlers and the render loop. */
 class Drag {
@@ -46,7 +47,7 @@ class Drag {
 type Props = { spin?: boolean; className?: string };
 
 /**
- * The full Tendra Hand V1 turning slowly on its own, like the homepage hand.
+ * Tendra Hand, the whole arm, turning slowly on its own, like the homepage hand.
  * Drag sideways to turn it by hand. Client-only (load with next/dynamic, ssr: false);
  * stops rendering while off-screen. `spin={false}` = one still render (reduced motion).
  */
@@ -89,7 +90,7 @@ export default function SpinHand({ spin = true, className }: Props) {
         frameloop={spin ? (visible ? "always" : "never") : "demand"}
         dpr={[1, 1.75]}
         gl={{ antialias: true, alpha: true }}
-        camera={{ fov: 30, near: 0.01, far: 10, position: [0, 0, 0.5] }}
+        camera={{ fov: VIEW.fov, near: 0.01, far: 10, position: [0, 0, VIEW.height * 1.08 / (2 * Math.tan((VIEW.fov * Math.PI) / 360))] }}
         onCreated={({ gl }) => {
           gl.toneMapping = NeutralToneMapping;
         }}
@@ -102,7 +103,7 @@ export default function SpinHand({ spin = true, className }: Props) {
 }
 
 function Scene({ spin, drag }: { spin: boolean; drag: Drag }) {
-  const { scene } = useGLTF(HAND_V1_URL);
+  const { scene } = useGLTF(HAND_MODEL_URL!);
   const turn = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const mats = useMemo(() => {
@@ -117,14 +118,16 @@ function Scene({ spin, drag }: { spin: boolean; drag: Drag }) {
     invalidate();
   }, [mats, invalidate]);
 
-  // Same white-PLA material as the homepage hand on every part.
-  const model = useMemo(() => {
-    const copy = scene.clone(true);
-    copy.traverse((o) => {
-      if ((o as Mesh).isMesh) (o as Mesh).material = mats.real;
-    });
-    return copy;
+  // The same rig as the homepage hand, resting with slightly bent fingers.
+  const rig = useMemo(() => {
+    const r = rigFromGltf(scene, mats);
+    for (const id of JOINT_IDS) {
+      const j = r.joints[id];
+      if (j) j.node.quaternion.copy(j.rest).multiply(new Quaternion().setFromAxisAngle(j.axis, (RELAXED[id] ?? 0) * JOINT_RANGE[id]));
+    }
+    return r;
   }, [scene, mats]);
+  useEffect(() => rig.dispose, [rig]);
 
   // Soft studio reflections, no HDR download.
   const get = useThree((s) => s.get);
@@ -163,10 +166,10 @@ function Scene({ spin, drag }: { spin: boolean; drag: Drag }) {
       />
       <group
         ref={turn}
-        rotation={[0, spin ? 0 : -0.6, 0]}
-        position={[0, -HEIGHT / 2, 0]}
+        rotation={[0, Math.PI + 0.45, 0]}
+        position={[0, -VIEW.y, 0]}
       >
-        <primitive object={model} />
+        <primitive object={rig.root} />
       </group>
     </>
   );

@@ -1,34 +1,24 @@
 import type { BufferGeometry, Object3D, Quaternion, Vector3 } from "three";
 import { EdgesGeometry, LineSegments, MathUtils, Mesh } from "three";
-import type { JointId } from "@/lib/handState";
+import { JOINT_IDS, type JointId } from "@/lib/handState";
 import type { HandMaterials } from "./materials";
 import { onIdle } from "./idle";
 
 const deg = MathUtils.degToRad;
 
 /**
- * How far each joint turns at `handState.joints[id] = 1`. Roughly human
- * ranges; positive = closing the hand (CLAUDE.md sign convention).
+ * How far each joint turns at `handState.joints[id] = 1`: the closing limits in
+ * software/tendra/joints.py. Positive = closing the hand.
  */
-export const JOINT_RANGE: Record<JointId, number> = {
-  thumb_cmc_rot: deg(40), // opposition: thumb swings across the palm (real limit +40°)
-  thumb_cmc_flex: deg(40),
-  thumb_mcp: deg(55),
-  thumb_ip: deg(75),
-  index_mcp_abd: deg(15), // toward the thumb
-  index_mcp_flex: deg(90),
-  index_pip: deg(100),
-  index_dip: deg(80),
-  middle_mcp_flex: deg(90),
-  middle_pip: deg(100),
-  middle_dip: deg(80),
-  ring_mcp_flex: deg(90),
-  ring_pip: deg(100),
-  ring_dip: deg(80),
-  little_mcp_flex: deg(90),
-  little_pip: deg(100),
-  little_dip: deg(80),
-};
+export const JOINT_RANGE: Record<JointId, number> = Object.fromEntries(
+  JOINT_IDS.map((id) => {
+    if (id === "thumb_cmc_rot") return [id, deg(40)];
+    if (id === "little_mcp_abd") return [id, deg(20)];
+    if (id.endsWith("_abd")) return [id, deg(15)];
+    if (id.endsWith("_dip")) return [id, deg(67.5)]; // follows the middle joint at 0.75
+    return [id, deg(90)];
+  }),
+) as Record<JointId, number>;
 
 export type RigJoint = {
   node: Object3D;
@@ -41,57 +31,68 @@ export type RigJoint = {
 /** A point fixed to a node, e.g. the back of a finger segment. */
 export type Anchor = { node: Object3D; offset: Vector3 };
 
-export type RigLabel = {
-  text: string;
-  /** The label shows while any of these joints is bent. */
-  ids: JointId[];
-  anchor: Object3D;
-  /** Which side of the joint the pill sits on (screen space): 1 = right, -1 = left. */
-  side: 1 | -1;
+/** The line drawing's overlays: made a little at a time, because finding the edges is slow. */
+export type LineWork = {
+  /** Works in idle time. Returns a function that pauses it; start() again carries on where it stopped. */
+  start: () => () => void;
+  /** Works for at most `ms` now. True once every part has its lines. */
+  finish: (ms: number) => boolean;
+  dispose: () => void;
 };
 
 /** Everything the scene needs to animate a hand model, procedural or GLB. */
 export type Rig = {
   /** Model root, already offset so the hand's centre is at the origin. */
   root: Object3D;
-  /** Bounding-box size of the assembled hand (for camera framing). */
+  /** Bounding-box size of the hand itself (for camera framing); its centre is the origin. */
   size: Vector3;
+  /** The whole arm: its height and how far its centre sits above the hand's (negative = below). */
+  arm?: { height: number; centreY: number };
   joints: Partial<Record<JointId, RigJoint>>;
-  /** Exploded view: position = rest * (1 + explode * factor). */
-  explode: { node: Object3D; rest: Vector3; factor: number }[];
-  /** One anchor chain per finger, wrist → fingertip, along the back of the hand. */
+  /** Exploded view: position = rest + explode * offset. */
+  explode: { node: Object3D; rest: Vector3; offset: Vector3 }[];
+  /** One anchor chain per tendon, motor → joint. */
   tendons: Anchor[][];
-  labels: RigLabel[];
+  lines: LineWork;
   dispose: () => void;
 };
 
 /**
  * Wireframe-view overlays for each mesh (hidden until wireframe > 0): an
  * outline shell for the silhouette plus sharp feature edges.
- * Returns a function that frees the generated geometry.
  */
-export function addLineOverlays(meshes: Mesh[], mats: HandMaterials, thresholdDeg = 40): () => void {
+export function lineOverlays(meshes: Mesh[], mats: HandMaterials, thresholdDeg = 40): LineWork {
   const cache = new Map<BufferGeometry, EdgesGeometry>();
-  // Built in idle time: edge extraction is slow and the overlays are only
-  // needed once the wireframe view is reached, well after the first frame.
-  const cancel = onIdle(() => {
-    for (const mesh of meshes) {
-      let edges = cache.get(mesh.geometry);
-      if (!edges) {
-        edges = new EdgesGeometry(mesh.geometry, thresholdDeg);
-        cache.set(mesh.geometry, edges);
-      }
-      const lines = new LineSegments(edges, mats.line);
-      const shell = new Mesh(mesh.geometry, mats.outline);
-      for (const o of [lines, shell]) {
-        o.renderOrder = 1; // after the (depth-writing) solids
-        o.raycast = () => {};
-        mesh.add(o);
-      }
+  const queue = [...meshes];
+  const addLines = (mesh: Mesh) => {
+    let edges = cache.get(mesh.geometry);
+    if (!edges) {
+      edges = new EdgesGeometry(mesh.geometry, thresholdDeg);
+      cache.set(mesh.geometry, edges);
     }
-  }, 3000);
-  return () => {
-    cancel();
-    cache.forEach((g) => g.dispose());
+    const lines = new LineSegments(edges, mats.line);
+    const shell = new Mesh(mesh.geometry, mats.outline);
+    for (const o of [lines, shell]) {
+      o.renderOrder = 1; // after the (depth-writing) solids
+      o.raycast = () => {};
+      mesh.add(o);
+    }
+  };
+  const finish = (ms: number) => {
+    const until = performance.now() + ms;
+    while (queue.length && performance.now() < until) addLines(queue.shift()!);
+    return queue.length === 0;
+  };
+  return {
+    start: () => {
+      let cancel = () => {};
+      const work = () => {
+        if (!finish(8)) cancel = onIdle(work, 120);
+      };
+      cancel = onIdle(work, 2000);
+      return () => cancel();
+    },
+    finish,
+    dispose: () => cache.forEach((g) => g.dispose()), // only frees GPU memory; three uploads it again if the hand comes back
   };
 }

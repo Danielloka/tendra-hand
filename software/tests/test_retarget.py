@@ -109,7 +109,7 @@ def test_limits_are_respected(v1):
     assert (q >= v1.spec.lower - 1e-9).all() and (q <= v1.spec.upper + 1e-9).all()
 
 
-@pytest.mark.parametrize("hand", ["v0", "v1"])
+@pytest.mark.parametrize("hand", ["v1"])
 def test_thumb_reproduces_a_robot_thumb_pose(hand):
     """A 'human' hand with the robot's own thumb geometry must be solved back to that pose."""
     rt = Retargeter(hand, smoothing=False)
@@ -135,8 +135,12 @@ def test_thumb_reproduces_a_robot_thumb_pose(hand):
         assert err < 1e-3, f"{key} off by {err * 1000:.1f} mm"
 
 
-@pytest.mark.parametrize("hand", ["v0", "v1"])
-@pytest.mark.parametrize("index_deg", [(47, 60, 70, 5), (60, 50, 60, 5)])
+# V1's longer thumb (2026-12-26) meets the index in a band of poses, about mcp + pip = 90 deg (0/90 to 90/0);
+# with the index bent further the two tips can't touch.
+@pytest.mark.parametrize(
+    ("hand", "index_deg"),
+    [("v1", (45, 45, 34, 5)), ("v1", (30, 60, 45, 5))],
+)
 def test_pinch_brings_thumb_to_index(hand, index_deg):
     # Tendra can only pinch with a curled index (an "O" pinch); a straight human index is out of
     # the robot thumb's reach, and the solver then gets as close as it can.

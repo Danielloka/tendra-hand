@@ -1,0 +1,49 @@
+{
+ "valid": true,
+ "solids": 1,
+ "length_mm": 83.0,
+ "volume_mm3": 54011.6,
+ "mass_g_pla_solid": 67.0,
+ "palm_moved_up_from_its_file_mm": 20.02,
+ "insert_wall_min_mm": {
+  "palm": 3.85,
+  "forearm": 2.5
+ },
+ "palm_hole_d_mm": 2.8,
+ "palm_screw_thread_mm": 8.0,
+ "palm_hole_solid_mm": 9.0,
+ "tube_gap_min_mm": 0.24,
+ "overlap_mm3": {
+  "palm": 0,
+  "transition": 0,
+  "tube_guide": 0,
+  "palm_screws_and_key_x_palm": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "forearm_screws_and_key_x_transition": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "forearm_screws_x_guide": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "contact_mm2": {
+  "palm": 845,
+  "transition": 695
+ },
+ "fusion_shift_xyz": [
+  -27.5306,
+  26.25,
+  -12.0236
+ ],
+ "control_palm_turned_overlap": 2.878
+}

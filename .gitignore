@@ -50,6 +50,8 @@ firmware/**/build/
 *.gcode
 *.bgcode
 hardware/cad/fusion_scripts/**/*_output.txt
+# 219 MB display mesh (GitHub allows 100 MB); build.py makes it again
+archive/hardware/cad/forearm_outside/out/display/tubes.stl
 
 # ---------- Media ----------
 # Raw drops (may contain GPS data); media/process_inbox.py files them into media/
@@ -68,3 +70,6 @@ media/inbox/*
 Thumbs.db
 desktop.ini
 $RECYCLE.BIN/
+
+# Full-detail Fusion export (ExportFullHand.py); hardware/cad/full_hand.py makes the committed v1_export/ from it
+hardware/robot_description/full_hand_raw/

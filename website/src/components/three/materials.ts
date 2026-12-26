@@ -29,7 +29,7 @@ function setColor(color: Color, value: string) {
   if (value) color.setStyle(value);
 }
 
-type Solid = { material: Material; base: number };
+type Solid = { material: Material; base: number; glass: boolean };
 
 /** Outline thickness as a fraction of the camera distance (≈ constant on screen). */
 const OUTLINE_WIDTH = 0.0016;
@@ -47,7 +47,7 @@ export class HandMaterials {
   };
   readonly accent = new Color();
 
-  /** Parts that exist on the real prototype (palm, thumb, index). */
+  /** Placeholder hand: palm, thumb and index. */
   readonly real = new MeshStandardMaterial({ roughness: 0.62, metalness: 0 });
   /** Planned fingers: a touch see-through. */
   readonly planned = new MeshStandardMaterial({ roughness: 0.7, metalness: 0, transparent: true, opacity: 0.7 });
@@ -57,11 +57,14 @@ export class HandMaterials {
   readonly line = new LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, visible: false });
   /** Wireframe view: silhouettes, drawn as an inflated back-face shell ("inverted hull"). */
   readonly outline = new MeshBasicMaterial({ side: BackSide, transparent: true, opacity: 0, depthWrite: false, visible: false });
-  readonly tendonCore = new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
-  readonly tendonHalo = new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
+  // Drawn on top of the parts (no depth test): the cords run inside the hand and glow through it.
+  readonly tendonCore = new MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false });
+  readonly tendonHalo = new MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false });
 
   private readonly solids: Solid[] = [];
   private wireframe = -1;
+  private xray = 0;
+  private readonly glassUniform = { uGlass: { value: 0 } };
 
   constructor() {
     for (const m of [this.real, this.planned, this.pin]) this.addSolid(m);
@@ -76,28 +79,28 @@ export class HandMaterials {
   }
 
   /** Registers a body material: rim glow + wireframe fade. Returns it for chaining. */
-  addSolid<T extends Material>(material: T): T {
+  addSolid<T extends Material>(material: T, glass = false): T {
     material.polygonOffset = true; // push faces back so edge lines don't z-fight
     material.polygonOffsetFactor = 1;
     material.polygonOffsetUnits = 1;
-    if (material instanceof MeshStandardMaterial) this.patchRim(material);
-    this.solids.push({ material, base: material.transparent ? material.opacity : 1 });
+    if (material instanceof MeshStandardMaterial) this.patchRim(material, glass);
+    this.solids.push({ material, base: material.transparent ? material.opacity : 1, glass });
     return material;
   }
 
-  private patchRim(material: MeshStandardMaterial) {
+  private patchRim(material: MeshStandardMaterial, glass: boolean) {
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.rimUniforms);
+      Object.assign(shader.uniforms, this.rimUniforms, this.glassUniform);
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;")
+        .replace("#include <common>", "#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;\nuniform float uGlass;")
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
           float rimF = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
-          totalEmissiveRadiance += uRimColor * uRimStrength * pow(rimF, 2.6);`,
+          totalEmissiveRadiance += uRimColor * uRimStrength * pow(rimF, 2.6);${glass ? "\n          diffuseColor.a = mix(diffuseColor.a, max(diffuseColor.a, 0.7), uGlass * pow(rimF, 2.0));" : ""}`,
         );
     };
-    material.customProgramCacheKey = () => "tendra-rim";
+    material.customProgramCacheKey = () => (glass ? "tendra-rim-glass" : "tendra-rim");
     material.needsUpdate = true;
   }
 
@@ -121,6 +124,13 @@ export class HandMaterials {
     this.rimUniforms.uRimStrength.value = rim * 0.85;
   }
 
+  /** 0 = solid, 1 = the arm's shell is glass and shows the motors, tubes and tendons inside. */
+  setXray(x: number) {
+    if (x === this.xray) return;
+    this.xray = this.glassUniform.uGlass.value = x;
+    this.applyWireframe(Math.max(this.wireframe, 0));
+  }
+
   /** 0 = solid, 1 = line drawing. */
   setWireframe(w: number) {
     if (w !== this.wireframe) this.applyWireframe(w);
@@ -128,14 +138,15 @@ export class HandMaterials {
 
   private applyWireframe(w: number) {
     this.wireframe = w;
-    for (const { material, base } of this.solids) {
-      const opacity = base * (1 - w);
+    for (const { material, base, glass } of this.solids) {
+      const opacity = base * (1 - w) * (glass ? 1 - 0.88 * this.xray : 1);
       const transparent = opacity < 0.999;
       if (material.transparent !== transparent) {
         material.transparent = transparent;
         material.needsUpdate = true;
       }
       material.opacity = opacity;
+      material.depthWrite = !(glass && this.xray > 0.05);
       material.colorWrite = opacity > 0.001; // still writes depth: hides back lines
     }
     for (const m of [this.line, this.outline]) {

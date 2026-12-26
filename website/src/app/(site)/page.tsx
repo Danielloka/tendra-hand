@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ClosingCta } from "@/components/home/ClosingCta";
 import { home } from "@/components/home/content";
 import { ElectronicsDiagram } from "@/components/home/ElectronicsDiagram";
+import { HandToday } from "@/components/home/HandToday";
 import { Hero } from "@/components/home/Hero";
 import { HomeRoadmap } from "@/components/home/HomeRoadmap";
 import { ScrollStory } from "@/components/home/ScrollStory";
@@ -16,7 +17,7 @@ import "@/components/home/home.css";
 export const metadata: Metadata = socialMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, url: "/", absoluteTitle: true });
 
 /*
- * Homepage: hero → scroll story (sticky 3D hand + five chapters) → stats →
+ * Homepage: hero → scroll story (sticky 3D hand + five chapters) → the hand today → stats →
  * roadmap → closing CTA. The waitlist card opens the story, right under the hero. All text is server-rendered from content/home.json;
  * the client parts (ScrollStory, HandStage) only add motion and the canvas.
  */
@@ -38,6 +39,7 @@ export default function Home() {
           </StorySection>
         ))}
       </ScrollStory>
+      <HandToday />
       <Stats />
       <HomeRoadmap />
       <ClosingCta />

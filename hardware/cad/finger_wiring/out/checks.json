@@ -1,0 +1,155 @@
+{
+ "one_piece": {
+  "top_tip": 1,
+  "top_finger_2": 1,
+  "base_finger_2": 1,
+  "top_finger_3": 1,
+  "base_finger_3": 1,
+  "top_finger_end": 1,
+  "base_finger_end": 1
+ },
+ "overlap_mm3": {
+  "tip: plate in its own bone": 0.0,
+  "finger_2: top in base": 0.0,
+  "finger_2: plate in its own bone": 0.0,
+  "finger_3: top in base": 0.0,
+  "finger_3: plate in its own bone": 0.0,
+  "finger_end: top in base": 0.0,
+  "finger_end: plate in its own bone": 0.0,
+  "tip plate against the moving shell (0, 0, 0)": 0.0,
+  "tip plate against the moving shell (0.3, 0, 0)": 0.0,
+  "tip plate against the moving shell (0, -0.3, 0)": 0.0,
+  "tip plate against the moving shell (0, 0.3, 0)": 0.0,
+  "tip plate against the moving shell (0, 0, -0.3)": 0.0,
+  "dip: plates while bending (worst at 85 deg)": 0.0,
+  "pip: plates while bending (worst at 95 deg)": 0.0,
+  "mcp: plates while bending (worst at 90 deg)": 0.0
+ },
+ "pins against the owner's parts": {
+  "dip": "free to 85 deg",
+  "pip": "touches from 90 deg",
+  "mcp": "touches from 90 deg"
+ },
+ "pins_mm3": {
+  "finger_3: in bone, cover, screws": 0.0,
+  "finger_3: pushed in from the open side": 0.0,
+  "finger_end: in bone, cover, screws": 0.0,
+  "finger_end: pushed in from the open side": 0.0,
+  "dip: covers while bending": 0,
+  "pip: covers while bending": 0,
+  "mcp: covers while bending": 0
+ },
+ "pin_stop_share": {
+  "finger_3 (-2.0, -36.52)": 1.0,
+  "finger_3 (2.0, -36.52)": 1.0,
+  "finger_end (-2.0, -70.52)": 1.0,
+  "finger_end (2.0, -70.52)": 1.0
+ },
+ "screw_wall_mm": {
+  "tip (7.2, 6.05)": 0.45,
+  "finger_2 (4.4, -11.0)": 1.5,
+  "finger_2 (-4.0, -17.0)": 1.5,
+  "finger_3 (4.0, -40.5)": 1.5,
+  "finger_3 (-3.6, -51.0)": 1.5,
+  "finger_end (4.5, -69.75)": 0.55,
+  "finger_end (-4.5, -69.75)": 0.6
+ },
+ "check can fail": true,
+ "wire": {
+  "dip": {
+   "smallest_bend_radius": 3.15,
+   "end_gap": 0.0,
+   "nearest_to_wall": 0.3
+  },
+  "pip": {
+   "smallest_bend_radius": 2.71,
+   "end_gap": 0.0,
+   "nearest_to_wall": 0.85
+  },
+  "mcp": {
+   "smallest_bend_radius": 2.8,
+   "end_gap": 0.0,
+   "nearest_to_wall": 0.85
+  }
+ },
+ "channel_bend_radius": {
+  "finger_2": 6.24,
+  "finger_3": 9.06,
+  "finger_end3": 1.5
+ },
+ "palm": {
+  "index": {
+   "palm_chassis": 0,
+   "palm_chassis, clip": 0.0,
+   "palm_cover_hub": 0,
+   "palm_cover_hub, clip": 0.0,
+   "free wire": 0
+  },
+  "middle": {
+   "palm_chassis": 0,
+   "palm_chassis, clip": 0.0,
+   "palm_cover_hub": 0,
+   "palm_cover_hub, clip": 0.0,
+   "free wire": 0
+  },
+  "ring": {
+   "palm_chassis": 0,
+   "palm_chassis, clip": 0.0,
+   "palm_cover_hub": 0,
+   "palm_cover_hub, clip": 0.0,
+   "free wire": 0
+  },
+  "little": {
+   "palm_chassis": 0,
+   "palm_chassis, clip": 0.0,
+   "palm_cover_hub": 0,
+   "palm_cover_hub, clip": 0.0,
+   "free wire": 0
+  }
+ },
+ "palm_run": {
+  "index": {
+   "length": 29.6,
+   "to_tube": 2.83,
+   "in_solid": 0.0011
+  },
+  "middle": {
+   "length": 25.7,
+   "to_tube": 1.02,
+   "in_solid": 0.0005
+  },
+  "ring": {
+   "length": 23.7,
+   "to_tube": 1.23,
+   "in_solid": 0.0004
+  },
+  "little": {
+   "length": 30.5,
+   "to_tube": 0.89,
+   "in_solid": 0.0029
+  }
+ },
+ "sideways: clamp to clamp_mm": [
+  13.39,
+  13.5
+ ],
+ "PASS": true,
+ "wire_length_mm": {
+  "index": {
+   "path": 157,
+   "cut": 205
+  },
+  "middle": {
+   "path": 153,
+   "cut": 200
+  },
+  "ring": {
+   "path": 151,
+   "cut": 200
+  },
+  "little": {
+   "path": 158,
+   "cut": 205
+  }
+ }
+}

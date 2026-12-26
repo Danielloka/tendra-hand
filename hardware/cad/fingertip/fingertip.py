@@ -10,10 +10,17 @@ Parts (fingertip frame, mm; see README.md):
 - moulds        mould_pad_half + mould_back_half (outer, used for both casts), mould_insert_cast1,
                 mould_dummy_core_cast2
 
-Run (about 2-4 min):
+v2 (TENDRA_TIP=v2, params.py section 10): the core gets the MCU pocket under the nail and grooves / slots for the flex
+arms; the nail gets a boss that fills the pocket; the skin becomes skin_soft (cast A, onto the core with the flex),
+skin_cover (ground 0.2 + dielectric 0.4, laminated) and skin_sleeve (0.6, the replaceable grip sleeve, with the
+flange); envelopes add the sensing sheet (comb + tongue + arms), the MCU tab and its chips; moulds = the sleeve's
+outer halves + its former, and the two halves of cast A.
+
+Run (TT5 ~25 min, v2 longer; stages are cached in out*/.cache, so a stopped run continues):
     uv run --no-project --with cadquery --with numpy --with matplotlib python \
         hardware/cad/fingertip/fingertip.py [--no-views]
-Outputs: hardware/cad/fingertip/out/ (*.step, *.stl, fingertip_assembly.step, views_*.png, summary.json)
+    (prefix TENDRA_TIP=v2 for v2)
+Outputs: hardware/cad/fingertip/out/ (v2: out_v2/) (*.step, *.stl, fingertip_assembly.step, views_*.png, summary.json)
 """
 
 from __future__ import annotations
@@ -34,7 +41,8 @@ import geom as G  # noqa: E402
 
 P = G.P
 
-OUT = HERE / "out"
+OUT = HERE / ("out_v2" if P.V2 else "out")
+SKIN_OUTER = "skin_sleeve" if P.V2 else "skin_shell"  # the outer silicone part
 XB = 20.0  # "infinite" half width for YZ extrusions
 BIG = 60.0
 
@@ -80,6 +88,8 @@ def cyl(p0, d, dia, length) -> cq.Solid:
 
 def fuse(*shapes):
     shapes = [s for s in shapes if s is not None]
+    if not shapes:
+        return None
     out = shapes[0]
     for s in shapes[1:]:  # one at a time: a multi-argument fuse can silently drop a compound
         out = out.fuse(s)
@@ -200,6 +210,9 @@ def back_zones() -> dict:
     band = prof_prism(P.NAIL_T).cut(prof_prism(P.NAIL_T + P.FLANGE_T)).intersect(fp)
     flange_zone = band.cut(middle).clean()
     squeeze = prof_prism(P.NAIL_T - P.FLANGE_SQUEEZE).cut(prof_prism(P.NAIL_T)).intersect(fp).cut(middle).clean()
+    if P.V2:  # no flange over the MCU pocket: the nail's boss fills it
+        flange_zone = flange_zone.cut(mcu_pocket()).cut(notch_boxes()).clean()
+        squeeze = squeeze.cut(mcu_pocket()).cut(notch_boxes()).clean()
     zones = dict(fp=fp, middle=middle, nail_zone=nail_zone, flange_zone=flange_zone, squeeze=squeeze)
     if P.FLANGE_LIP > 0:
         # the core steps back to the flange's depth over the lip band below the nail edge, so the skin there
@@ -280,6 +293,18 @@ def nail_screw_solids() -> dict:
         d = G.unit(d)
         heads.append(cq.Solid.makeCone(sc["head_d"] / 2, sc["clear"] / 2, h_csk, v3(p), v3(d)))
         shanks.append(cyl(p, d, sc["pilot"], sc["length"]))
+        if P.V2:  # straight down through the nail's boss: countersink, counterbore above it, clearance to the tab
+            reach = float(p[1]) - (G.MCU_TAB_TOP - 0.1)
+            nail_holes.append(
+                fuse(
+                    cq.Solid.makeCone(sc["head_d"] / 2 + 0.2, sc["clear"] / 2 + P.HOLE_ALLOW / 2, h_csk + 0.2,
+                                      v3(p - 0.2 * d), v3(d)),
+                    cyl(p, -d, sc["head_d"] + 0.4, 4.0),
+                    cyl(p, d, sc["clear"] + P.HOLE_ALLOW, reach),
+                )
+            )
+            pilots.append(cyl(p, d, sc["pilot"], sc["length"]))
+            continue
         nail_holes.append(
             fuse(
                 cq.Solid.makeCone(
@@ -302,6 +327,7 @@ def nail_screw_solids() -> dict:
 
 
 def reg_pin_solids() -> dict:
+    """Flange registration pins (TT5; v2 has none: the nail's boss locates the nail). Values are None when empty."""
     pins, nail_holes, mould_pins = [], [], []
     for base, n in G.reg_pins():
         pins.append(cyl(base - 0.3 * n, n, P.REG_PIN_D, 0.3 + P.FLANGE_T + P.REG_PIN_INTO_NAIL))
@@ -313,24 +339,140 @@ def reg_pin_solids() -> dict:
     return dict(pins=fuse(*pins), nail_holes=fuse(*nail_holes), mould_pins=fuse(*mould_pins))
 
 
+def mcu_pocket() -> cq.Solid:
+    """v2: the MCU tab's pocket, open to the back (the nail's boss fills it above the tab)."""
+    h = G.MCU_POCKET_HALF_X
+    return box(-h, h, P.MCU_TAB_Y, BIG, *G.MCU_POCKET_Z)
+
+
+def pocket_fins() -> cq.Shape:
+    """v2: above the nail edge the core beside the pocket is cut back to the nail + flange depth, leaving a
+    0..0.16 mm fin. Cut off the FINISHED core (fusing this into the pocket made the core cut fail) and kept as air.
+    The boxes overlap the pocket by 0.1 so no side face is shared."""
+    h, w = G.MCU_POCKET_HALF_X, P.POCKET_TOP_WIDEN
+    return fuse(*[box(lo, hi, G.NAIL_EDGE_Y, BIG, *G.MCU_POCKET_Z) for lo, hi in ((-h - w, -h + 0.1), (h - 0.1, h + w))])
+
+
+_SEC_CACHE: dict[float, cq.Face] = {}
+
+
+def section_face(d: float) -> cq.Face:
+    """v2: the round shape's cross-section in the prism zone (z < Z_ARC0), offset inward by d, as a face at z = 0
+    (the same spline through the same points as round_solid's prism, so it matches the core's sides)."""
+    if d not in _SEC_CACHE:
+        pts = G.round_grid(d)[0][0]
+        e = cq.Edge.makeSpline([Vector(float(p[0]), float(p[1]), 0.0) for p in pts], periodic=True)
+        _SEC_CACHE[d] = cq.Face.makeFromWires(cq.Wire.assembleEdges([e]))
+    return _SEC_CACHE[d]
+
+
+def ring_band(d0: float, d1: float, z0: float, z1: float) -> cq.Solid:
+    """v2: the band between depths d0 < d1 under the round surface, z0..z1 (prism zone only)."""
+    f = section_face(d0).cut(section_face(d1))
+    f = f.Faces()[0] if not isinstance(f, cq.Face) else f
+    return cq.Solid.extrudeLinear(f.translate(Vector(0, 0, z0)), Vector(0, 0, z1 - z0))
+
+
+def arm_notch_z(side: int) -> tuple[float, float]:
+    """v2: z range of an arm's groove and notch (arm + ARM_CLR); side -1 = -x arm, +1 = +x arm."""
+    z = P.ARM_Z if side < 0 else P.ARM_Z_POS
+    return z[0] - P.ARM_CLR, z[1] + P.ARM_CLR
+
+
+def arm_cuts() -> dict:
+    """v2: grooves in the core's side walls (the arms lie flush in them), one z range per arm."""
+    y_top = G.MCU_FLEX_Y[1] + P.ARM_CLR
+    out = []
+    for sx in (-1, 1):
+        z0, z1 = arm_notch_z(sx)
+        band = ring_band(P.CORE_SKIN_T - 0.2, P.CORE_SKIN_T + P.ARM_GROOVE, z0, z1)  # starts outside the core
+        side = box(-BIG, -3.0, -4.0, y_top, -BIG, BIG) if sx < 0 else box(3.0, BIG, -4.0, y_top, -BIG, BIG)
+        out.append(band.intersect(side))
+    return dict(arm_grooves=fuse(*out))
+
+
+def notch_boxes() -> cq.Shape:
+    """v2 (TT6 rev 2): open-top notches, one per arm: from the notch floor (= the arm's underside, level with the
+    MCU tab's flex) up through the back and out through the side, from 0.2 inside the MCU pocket. A one-piece flex
+    can't be threaded through closed slots; the nail boss's tongues fill the notches again and clamp the arms."""
+    x_in, yf = G.MCU_POCKET_HALF_X - 0.2, G.MCU_FLEX_Y[0]
+    return fuse(box(-BIG, -x_in, yf, BIG, *arm_notch_z(-1)), box(x_in, BIG, yf, BIG, *arm_notch_z(1)))
+
+
+def corner_tool(p, d1, d2, r: float, z0: float, z1: float, sx: int = 1) -> cq.Shape:
+    """v2: the material outside a radius-r round on a convex corner at p (|x|, y) between faces along the unit
+    directions d1, d2 (away from p), z0..z1; mirrored to -x when sx < 0. Cut it to round the corner."""
+    p, d1, d2 = (np.asarray(v, float) for v in (p, d1, d2))
+    th = math.acos(float(np.clip(d1 @ d2, -1.0, 1.0)))
+    t = r / math.tan(th / 2)
+    c = p + r / math.sin(th / 2) * (d1 + d2) / np.linalg.norm(d1 + d2)
+    pts = [(sx * float(q[0]), float(q[1])) for q in (p, p + t * d1, c, p + t * d2)]
+    quad = cq.Workplane("XY", origin=(0, 0, z0)).polyline(pts).close().extrude(z1 - z0).val()
+    return quad.cut(cyl((sx * float(c[0]), float(c[1]), z0 - 0.1), (0, 0, 1), 2 * r, z1 - z0 + 0.2))
+
+
+def lip_round_tools() -> cq.Shape:
+    """v2: rounds on the notch floors' outer lips, where the arms bend from the side wall into the notch (flex
+    bend radius ARM_LIP_R; the corner is ~103 deg, the side wall leans)."""
+    yf, d = G.MCU_FLEX_Y[0], P.CORE_SKIN_T + P.ARM_GROOVE
+    xg = G.side_x(yf, d)
+    d1 = np.array([G.side_x(yf - 0.5, d) - xg, -0.5])
+    d1 /= np.linalg.norm(d1)
+    tools = [corner_tool((xg, yf), d1, (-1.0, 0.0), r, *arm_notch_z(sx), sx) for sx, r in zip((-1, 1), P.ARM_LIP_R)]
+    return fuse(*tools)
+
+
+def pad_band() -> cq.Shape:
+    """v2: +x arm: a raised band (stiffener + adhesive thick) on the pad pocket floor from the stiffener's edge
+    (PAD_STIFF_X_AT_ARM) to the side wall's groove, so the flex runs on flat and bends up round ARM_PAD_R."""
+    z0, z1 = arm_notch_z(1)
+    yb, d = G.PAD_FLEX_Y[1], P.CORE_SKIN_T + P.ARM_GROOVE
+    xg = G.side_x(yb, d)
+    inside = cq.Solid.extrudeLinear(section_face(d).translate(Vector(0, 0, z0)), Vector(0, 0, z1 - z0))
+    band = box(P.PAD_STIFF_X_AT_ARM, xg + 0.5, yb, G.Y_FLOOR + 0.05, z0, z1).intersect(inside)
+    d1 = np.array([G.side_x(yb + 0.5, d) - xg, 0.5])
+    d1 /= np.linalg.norm(d1)
+    return band.cut(corner_tool((xg, yb), d1, (-1.0, 0.0), P.ARM_PAD_R, z0 - 0.1, z1 + 0.1))
+
+
+def lip_refill_z() -> tuple[float, float]:
+    """z range of the shallow lip: the MCU pocket plus MIN_WALL past each end (else its corners stay thin)."""
+    return max(G.MCU_POCKET_Z[0] - P.MIN_WALL, P.Z_SKIN_START), G.MCU_POCKET_Z[1] + P.MIN_WALL
+
+
+def lip_refill() -> cq.Solid:
+    """v2: core material put back under the sleeve's lip groove beside the MCU pocket (depth LIP_DEPTH_AT_POCKET to
+    the groove's floor, 0.05 into the core so the fuse meets no coincident face), so the pocket's side walls stay
+    >= MIN_WALL. (Cutting a shallower lip zone instead left an invalid core.)"""
+    band = box(-XB, XB, G.NAIL_EDGE_Y - P.FLANGE_LIP, G.NAIL_EDGE_Y, *lip_refill_z())
+    return prof_prism(P.LIP_DEPTH_AT_POCKET).cut(prof_prism(P.NAIL_T + P.FLANGE_T + 0.05)).intersect(band)
+
+
 def build_core(dist: cq.Solid, zones: dict, nail: dict, reg: dict):
     low = dist.intersect(box(-XB, XB, -XB, XB, -XB, P.Z_KEEP))
     z_grow = 8.0  # above this the core fills the whole inner offset (grows the top / back under the nail)
     hi0 = dist.intersect(box(-XB, XB, -XB, XB, P.Z_KEEP, z_grow))
-    env = outer_solid(P.SHELL_T)
+    env = outer_solid(P.CORE_SKIN_T)
     grow = env.intersect(box(-XB, XB, -XB, BIG, z_grow, BIG))
     # = (distal + grow) & env, written so that no boolean meets two coincident curved surfaces (that one
     # returned an empty solid with the round, lofted shape): the two pieces only touch on the plane z_grow
-    hi = hi0.intersect(env).fuse(grow)
+    if P.CORE_SKIN_T == P.SHELL_T:
+        hi = hi0.intersect(env).fuse(grow)
+    else:  # v2: the core steps 0.2 deeper at the skin's lower edge (below it the reference stays as it is)
+        lo = hi0.intersect(box(-XB, XB, -XB, XB, P.Z_KEEP, P.Z_SKIN_START)).intersect(outer_solid(P.SHELL_T))
+        mid = hi0.intersect(box(-XB, XB, -XB, XB, P.Z_SKIN_START, z_grow)).intersect(env)
+        hi = lo.fuse(mid).fuse(grow)
     core = low.fuse(hi)
     # .copy(): OpenCascade's clean() further down can change sub-shapes shared with the tools in place,
     # which silently broke the flange zone used later for the skin
     core = core.cut(zones["nail_zone"].copy()).cut(zones["flange_zone"].copy())
     if "lip_zone" in zones:
         core = core.cut(zones["lip_zone"].copy())
+        if P.V2:
+            core = core.fuse(lip_refill())
     core = core.cut(pad_tip_cut()).fuse(neck_band()).clean()
     sc = P.BOARD_SCREW
-    board_pilot = cyl(
+    board_pilot = None if P.V2 else cyl(  # v2: no pad board screw (the cast-on soft layer holds the section)
         (0, G.Y_FLOOR - 0.5, P.PAD_GRID_Z),
         (0, 1, 0),
         sc["pilot"],
@@ -347,17 +489,42 @@ def build_core(dist: cq.Solid, zones: dict, nail: dict, reg: dict):
     tools = dict(
         conduit=fuse(wire_channel(), conduit_cuts(), stub),
         tail_pocket=tail_pocket,
-        board_pilot=board_pilot,
     )
+    if P.V2:
+        tools["mcu_pocket"] = mcu_pocket()
+        tools.update(arm_cuts())
+    else:
+        tools["board_pilot"] = board_pilot
     tools.update({f"nail_pilot_{i + 1}": p for i, p in enumerate(nail["pilot_list"])})
     voids = fuse(*tools.values())
     if P.FILL_TENDON_SLOT:  # unused V1 flexor slot around the axis on the tube side (see params)
         sx = P.TUBE_SIDE
         fill = cyl((sx * 0.2, 0, 0), (sx, 0, 0), 2 * P.TENDON_FILL_R, P.STUB_X[0] - 0.2)
         core = core.fuse(fill).clean()
+    removed = core.intersect(notch_boxes()) if P.V2 else None  # the notches' core, before the cut
     core = core.cut(voids)
-    core = core.fuse(reg["pins"].copy()).clean()
+    if reg["pins"] is not None:
+        core = core.fuse(reg["pins"].copy()).clean()
     # holes inside the core / boards: the skin must not fill them (only the part behind the pad floor)
+    if P.V2:  # the arm grooves are filled (arm + soft layer); the notches (boss tongues) and the pocket stay empty
+        fins = pocket_fins()
+        # cut / fused one by one on the finished core (fusing tools first broke the cut before)
+        core = core.cut(notch_boxes()).cut(lip_round_tools()).cut(fins).fuse(pad_band()).clean()
+        if not core.isValid():
+            raise RuntimeError("core is invalid after the notches / rounds / pad band")
+        tools["arm_notches"] = removed
+        # boss tongues: the notches' core, down to the arms' tops (-x: + the cover's ground tongue), 0.05 off the ends
+        yt = G.MCU_FLEX_Y[1]
+        x_in = G.MCU_POCKET_HALF_X - 0.2
+        tb = []
+        for sx, y0 in ((-1, yt + P.GND_TONGUE_T), (1, yt)):
+            z0, z1 = arm_notch_z(sx)
+            tb.append(box(-BIG, -x_in, y0, BIG, z0 + 0.05, z1 - 0.05) if sx < 0 else box(x_in, BIG, y0, BIG, z0 + 0.05, z1 - 0.05))
+        tools["boss_tongues"] = removed.intersect(fuse(*tb)).clean()
+        # the lip rounds stay empty too: under the flex's bend (glue), the cast can't reach them
+        keep = [v for k, v in tools.items() if k not in ("arm_grooves", "boss_tongues")] + [fins, lip_round_tools()]
+        voids = fuse(*keep).intersect(box(-XB, XB, G.Y_FLOOR, BIG, -XB, BIG))
+        return core, voids, tools
     board_hole = cyl((0, G.Y_BOARD_TOP - 0.01, P.PAD_GRID_Z), (0, 1, 0), sc["board_hole"], P.PAD_BOARD[2] + 0.02)
     voids = fuse(voids.intersect(box(-XB, XB, G.Y_FLOOR, BIG, -XB, BIG)), board_hole)
     return core, voids, tools
@@ -368,15 +535,66 @@ def build_core(dist: cq.Solid, zones: dict, nail: dict, reg: dict):
 # --------------------------------------------------------------------------------------------------
 
 
+def build_sheet() -> cq.Shape:
+    """v2: the sensing sheet's flex at depth SHEET_DEPTH..+SHEET_T under the surface: comb (plain base + 8 fingers),
+    the tongue to the tip magnet, the -x arm (sheet -> MCU tab) and the +x arm (MCU tab -> MLX pad section), with
+    their flat runs through the pocket slots and the +x arm's joint at the pad board's edge. Two solids: the flex is
+    one piece, but the MCU tab between the arms is its own envelope."""
+    shell = outer_solid(P.SHEET_DEPTH).cut(outer_solid(P.SHEET_DEPTH + P.SHEET_T))
+    xe = G.sheet_x(P.SHEET_HALF_ARC)
+    ypad = P.Y_EQUATOR - 1.0  # keeps the footprints on the pad half
+    z0, zs, z1 = P.SHEET_Z
+    feet = [box(-xe, xe, -BIG, ypad, z0, zs + 0.05)]
+    feet += [box(a, b, -BIG, ypad, zs, z1) for a, b in G.comb_fingers()]
+    # tongue: palm side of the line (along N_TIP) past the tip magnet, from the fingers' end up
+    a = G.line_x_line(G.QB + G.S_TONGUE_END * G.T_TIP, G.N_TIP, (0.0, z1 - 0.05), (1.0, 0.0))
+    far = a + 40.0 * G.N_TIP
+    tx = G.sheet_x(P.TONGUE_W / 2)
+    feet.append(ext_x(yz_poly([(-30.0, z1 - 0.05), a, far, (-30.0, float(far[1]))]), -tx, tx))
+    ytop = G.MCU_FLEX_Y[1]
+    # -x arm: continues the base round the side; wide at the sheet's edge, tapering to ARM_Z in the soft layer
+    yf, yt = G.Y_FLOOR, G.Y_FLOOR - P.ARM_TAPER_Y
+    (a0, a1), (s0, s1) = P.ARM_Z, P.ARM_Z_SHEET
+    arm = [(ytop, a0), (ytop, a1), (yf, a1), (yt, s1), (-30.0, s1), (-30.0, s0), (yt, s0), (yf, a0)]
+    feet.append(ext_x(yz_poly(arm), -BIG, -1.0))
+    feet.append(box(5.0, BIG, G.PAD_FLEX_Y[0], ytop, *P.ARM_Z_POS))  # +x arm: down the side
+    sheet = shell.intersect(fuse(*feet))
+    dm = P.SHEET_DEPTH + P.SHEET_T / 2
+    xa = G.side_x(G.MCU_FLEX_Y[0], dm)
+    xj = G.side_x(G.PAD_FLEX_Y[0], dm)
+    flat = [
+        box(-xa, -P.MCU_TAB[0] / 2, *G.MCU_FLEX_Y, *P.ARM_Z),
+        box(P.MCU_TAB[0] / 2, xa, *G.MCU_FLEX_Y, *P.ARM_Z_POS),
+        box(P.PAD_BOARD[0] / 2, xj, *G.PAD_FLEX_Y, *P.ARM_Z_POS),
+    ]
+    return fuse(sheet, *flat)
+
+
+def build_mcu() -> dict:
+    """v2: the MCU tab (holes for the nail screws) and its two chips."""
+    tw, _, tt = P.MCU_TAB
+    tab = box(-tw / 2, tw / 2, P.MCU_TAB_Y, G.MCU_TAB_TOP, P.MCU_TAB_Z0, G.MCU_TAB_Z1)
+    for p, _d in G.nail_screws():
+        tab = tab.cut(cyl((0, P.MCU_TAB_Y - 0.1, float(p[2])), (0, 1, 0), P.MCU_SCREW_HOLE, tt + 0.2))
+    chips = [
+        box(x - sx / 2, x + sx / 2, G.MCU_TAB_TOP, G.MCU_TAB_TOP + h, z - sz / 2, z + sz / 2)
+        for x, z, sx, sz, h in P.MCU_CHIPS.values()
+    ]
+    return dict(mcu_tab=tab, mcu_chips=fuse(*chips))
+
+
 def build_envelopes() -> dict:
     bx, bz, bt = P.PAD_BOARD
     sc = P.BOARD_SCREW
-    pad_board = box(-bx / 2, bx / 2, G.Y_BOARD_TOP, G.Y_FLOOR, P.PAD_BOARD_Z0, G.PAD_BOARD_Z1).cut(
-        cyl((0, G.Y_BOARD_TOP - 1, P.PAD_GRID_Z), (0, 1, 0), sc["board_hole"], 3)
-    )
+    pad_board = box(-bx / 2, bx / 2, G.Y_BOARD_TOP, G.Y_FLOOR, P.PAD_BOARD_Z0, G.PAD_BOARD_Z1)
+    if not P.V2:  # v2 has no board screw
+        pad_board = pad_board.cut(cyl((0, G.Y_BOARD_TOP - 1, P.PAD_GRID_Z), (0, 1, 0), sc["board_hole"], 3))
+    else:  # the stiffener stops at PAD_STIFF_X_AT_ARM in the +x arm's z range (the flex goes on over a band)
+        pad_board = pad_board.cut(box(P.PAD_STIFF_X_AT_ARM, BIG, G.PAD_FLEX_Y[1], BIG, *arm_notch_z(1)))
     tw, tl, tt = P.TIP_BOARD
     tip_board = tip_box(-tw / 2, tw / 2, G.S_TIP_BOARD0, G.S_TIP_BOARD1, 0, tt)
     chips, magnets, bosses, marks = [], [], [], []
+    mags = {n: (c, a) for n, c, a in G.magnets()}
     for t in G.taxels():
         cx, cl, ch = t.chip
         if t.name == "tip":
@@ -388,7 +606,9 @@ def build_envelopes() -> dict:
             chips.append(
                 box(x - cx / 2, x + cx / 2, G.Y_CHIP_TOP, G.Y_BOARD_TOP, z - cl / 2, z + cl / 2)
             )
-        magnets.append(cyl(t.mag_in, t.normal, P.MAG_D, P.MAG_T))
+        magnets.append(cyl(*mags[t.name], P.MAG_D, P.MAG_T))
+        if P.V2:  # glued under the sheet: no shell boss; polarity marked on the flex
+            continue
         bosses.append(cyl(t.mag_in, t.normal, P.MAG_D + 2 * P.BOSS_WALL, P.MAG_T + 0.5))
         if t.polarity > 0:  # dimple beside each N-out pocket in the shell's inner face
             off = P.MAG_D / 2 + P.BOSS_WALL + 0.2 + P.POLARITY_MARK_D / 2
@@ -401,6 +621,9 @@ def build_envelopes() -> dict:
                     P.POLARITY_MARK_H + 0.4,
                 )
             )
+    if P.V2:  # the accelerometer on the pad section's centre (TT6 rev 2), where TT5's board screw was
+        x, z, sx_, sz_, h = P.IMU_ON_PAD
+        chips.append(box(x - sx_ / 2, x + sx_ / 2, G.Y_BOARD_TOP - h, G.Y_BOARD_TOP, z - sz_ / 2, z + sz_ / 2))
     cl, cs, ch = P.CAP_0402  # long, short, height
     caps = []
     for ref, c, long_dir, along in G.caps():
@@ -419,7 +642,7 @@ def build_envelopes() -> dict:
     )
     tail = box(-P.TAIL_W / 2, P.TAIL_W / 2, *G.TAIL_Y, P.TAIL_PADS_Z[0], P.PAD_BOARD_Z0)
     bp, bd = G.board_screw()
-    board_screw = fuse(
+    board_screw = None if P.V2 else fuse(
         cyl(bp, -bd, sc["head_d"], sc["head_h"]), cyl(bp, bd, sc["pilot"], sc["length"])
     )
     sx = P.TUBE_SIDE
@@ -433,7 +656,7 @@ def build_envelopes() -> dict:
             P.TUBE_OUTER_X - P.TUBE_INNER_X + 0.2,
         )
     )
-    return dict(
+    out = dict(
         pad_board=pad_board,
         tip_board=tip_board,
         chips=fuse(*chips),
@@ -448,6 +671,10 @@ def build_envelopes() -> dict:
         board_screw=board_screw,
         tube=tube,
     )
+    if P.V2:
+        out["sheet"] = build_sheet()
+        out.update(build_mcu())
+    return out
 
 
 # --------------------------------------------------------------------------------------------------
@@ -463,9 +690,13 @@ def build_skin_volume(core, voids, env: dict, zones: dict) -> cq.Shape:
     skin = capz.cut(zones["nail_zone"])
     for part in (core, voids):
         skin = skin.cut(part.intersect(box(-XB, XB, -XB, BIG, P.Z_SKIN_START - 0.5, BIG)))
-    for k in ("pad_board", "tip_board", "chips", "caps", "flex", "tail", "board_screw", "magnets"):
-        skin = skin.cut(env[k])
-    return skin.clean()
+    for k in ("pad_board", "tip_board", "chips", "caps", "flex", "tail", "board_screw", "magnets", "sheet"):
+        if env.get(k) is not None:
+            skin = skin.cut(env[k])
+    skin = skin.clean()
+    if not skin.isValid() or skin.Volume() < 500:  # a failed cut can silently leave (almost) nothing
+        raise RuntimeError(f"silicone volume is broken: valid {skin.isValid()}, {skin.Volume():.1f} mm3")
+    return skin
 
 
 def build_skin(skin, env: dict, zones: dict) -> dict:
@@ -493,13 +724,61 @@ def build_skin(skin, env: dict, zones: dict) -> dict:
     return dict(shell=shell, soft=soft)
 
 
-def build_nail(zones: dict, nail_hw: dict, reg: dict, outer) -> cq.Solid:
-    return (
-        outer.intersect(zones["nail_zone"])
-        .cut(nail_hw["nail_holes"])
-        .cut(reg["nail_holes"])
-        .clean()
-    )
+def flange_tool(zones: dict) -> cq.Shape:
+    """Everything under the nail and its lip that belongs to the flange (outside the flange's inner offset)."""
+    fp_lip = box(-XB, XB, G.NAIL_EDGE_Y - P.FLANGE_LIP, BIG, P.Z_SKIN_START, BIG)
+    tool = fp_lip.cut(zones["middle"]).cut(prof_prism(P.NAIL_T + P.FLANGE_T))
+    if P.V2:  # the lip band (below the nail edge) beside the MCU pocket is only LIP_DEPTH_AT_POCKET deep (back_zones)
+        lip_band = box(-XB, XB, G.NAIL_EDGE_Y - P.FLANGE_LIP, G.NAIL_EDGE_Y, *lip_refill_z())
+        tool = tool.cut(prof_prism(P.LIP_DEPTH_AT_POCKET).intersect(lip_band))
+    return tool
+
+
+def build_skin_v2(skin, zones: dict, log=print) -> dict:
+    """v2: split the silicone into the grip sleeve (outer SLEEVE_T + the flange, replaceable), the cover (ground +
+    dielectric, down to the sheet's top) and the soft layer (cast A, onto the core, from the sheet's top in)."""
+    inner = skin.intersect(outer_solid(P.SLEEVE_T)).cut(flange_tool(zones))
+    sleeve = skin.cut(inner, tol=1e-4).clean()  # fuzzy: inner's faces lie on the skin's
+    soft = inner.intersect(outer_solid(P.SHEET_DEPTH)).clean()
+    # this cut left the cover's shell open (an invalid solid with the same volume); ShapeFix closes it
+    cover = inner.cut(outer_solid(P.SHEET_DEPTH)).clean().fix()
+    for n, x in (("sleeve", sleeve), ("cover", cover), ("soft", soft)):
+        if not x.isValid():
+            raise RuntimeError(f"skin_{n} is not a valid solid")
+    if (
+        len(sleeve.Solids()) != 1
+    ):  # the sleeve is one cast: a loose piece (e.g. the flange) means a gap
+        vols = [round(x.Volume(), 1) for x in sleeve.Solids()]
+        raise RuntimeError(f"grip sleeve is {len(vols)} pieces (mm3: {vols})")
+    for n, x in (("cover", cover), ("soft", soft)):
+        if len(x.Solids()) != 1:
+            log(f"  note: skin_{n} is {len(x.Solids())} pieces (mm3: {[round(v.Volume(), 2) for v in x.Solids()]})")
+    return dict(sleeve=sleeve, cover=cover, soft=soft)
+
+
+def nail_boss(tongues=None) -> cq.Solid:
+    """v2: the nail's boss that fills the MCU pocket over the tab: it presses the tab's ends (round the screws),
+    has an open-sided recess over the MCU and pockets for the passives, and tongues that fill the arm notches
+    (they clamp the arms' flat runs). Its top reaches into the nail plate (depth SLEEVE_T) so the two fuse."""
+    h = G.MCU_POCKET_HALF_X - P.NAIL_BOSS_CLR
+    z0, z1 = G.MCU_POCKET_Z[0] + P.NAIL_BOSS_CLR_Z, G.MCU_POCKET_Z[1] - P.NAIL_BOSS_CLR_Z
+    boss = box(-h, h, G.MCU_TAB_TOP, BIG, z0, z1).intersect(outer_solid(P.SLEEVE_T))
+    if tongues is not None:
+        boss = boss.fuse(tongues)
+    rx, rz0, rz1, rh = P.NAIL_BOSS_RECESS
+    y0, y1 = G.MCU_TAB_TOP - 0.1, G.MCU_TAB_TOP + rh
+    cuts = [box(-rx, rx, y0, y1, rz0, rz1)] + [box(a, b, y0, y1, c, d) for a, b, c, d in P.NAIL_BOSS_POCKETS]
+    return boss.cut(fuse(*cuts)).clean()
+
+
+def build_nail(zones: dict, nail_hw: dict, reg: dict, outer, tongues=None) -> cq.Solid:
+    nail = outer.intersect(zones["nail_zone"])
+    if P.V2:
+        nail = nail.fuse(nail_boss(tongues))
+    nail = nail.cut(nail_hw["nail_holes"])
+    if reg["nail_holes"] is not None:
+        nail = nail.cut(reg["nail_holes"])
+    return nail.clean()
 
 
 def cap_envelope(skin: dict, zones: dict) -> cq.Shape:
@@ -597,6 +876,124 @@ def build_moulds(core, voids, skin: dict, zones: dict, env: dict, reg: dict, log
     return out
 
 
+def mould_handle(core, w: float):
+    """The core's section at the skin's lower edge, extruded down out of the mould block (outer outline only: the
+    wire channel crosses this plane and must not leave a loose pin in the mould)."""
+    sl = core.intersect(box(-XB, XB, -XB, BIG, P.Z_SKIN_START, P.Z_SKIN_START + 0.05))
+    faces = [
+        f
+        for f in sl.Faces()
+        if abs(f.Center().z - P.Z_SKIN_START) < 1e-4 and abs(f.normalAt().z) > 0.99
+    ]
+    faces = [cq.Face.makeFromWires(f.outerWire()) for f in faces]
+    return fuse(*[cq.Solid.extrudeLinear(f, Vector(0, 0, -(w + P.HANDLE_LEN))) for f in faces])
+
+
+def core_shadow(core, w: float) -> cq.Shape:
+    """v2 cast A sits on the REAL core, which below the skin's lower edge is the reference phalanx (back to y 8.5,
+    sides x +-6.5): wider than its section at Z_SKIN_START. The mould's bottom wall gets the union of the core's
+    outlines at several heights, extruded through it (the halves part along y, so this has no undercut)."""
+    zb = P.Z_SKIN_START - w - P.HANDLE_LEN
+    prisms = []
+    # every 0.1 mm + both sides of the skin line, each outline grown 0.1 mm: 0.2 mm steps still missed a sloped bit
+    # of the reference's back (z 4.8..5); 0.1 mm of growth covers slopes up to 45 deg between slices and gives the
+    # cast core a little clearance
+    zs = [P.Z_SKIN_START + 0.005, P.Z_SKIN_START - 0.002, *np.arange(P.Z_SKIN_START - 0.1, P.Z_SKIN_START - w - 0.01, -0.1)]
+    for z in zs:
+        sl = core.intersect(box(-XB, XB, -XB, BIG, z, z + 0.01))
+        for f in sl.Faces():
+            if abs(f.Center().z - z) < 1e-4 and abs(f.normalAt().z) > 0.99:
+                face = cq.Face.makeFromWires(f.outerWire().offset2D(0.1)[0]).translate(Vector(0, 0, P.Z_SKIN_START - z))
+                prisms.append(cq.Solid.extrudeLinear(face, Vector(0, 0, zb - P.Z_SKIN_START)))
+    return fuse(*prisms)
+
+
+def build_moulds_v2(core, voids, skin: dict, zones: dict, env: dict, log=print) -> dict:
+    """v2 moulds. Cast A (skin_soft): two outer halves round the real core with its flex, sheet and magnets; the
+    cavity ends at the sheet's top (depth SHEET_DEPTH), bottom-filled from the +x side, vented at the tip. Cast B
+    (skin_sleeve, replaceable): the same two-half outer mould as TT5's cast 1 plus a printed former (everything inside
+    the sleeve). The cover (ground + dielectric) is laminated, not cast."""
+    cap_env = cap_envelope(skin, zones)
+    bb = cap_env.BoundingBox()
+    w = P.MOULD_WALL
+    z0 = P.Z_SKIN_START - w
+    blk = box(bb.xmin - w, bb.xmax + w, bb.ymin - w, bb.ymax + w, z0, bb.zmax + w)
+    handle = mould_handle(core, w)
+    ys = G.NAIL_EDGE_Y
+    xc = bb.xmax + w / 2
+    zl, zh, zm = z0 + 3.0, bb.zmax + w - 3.0, 0.5 * (z0 + bb.zmax + w)
+    bolts = fuse(
+        *[
+            cyl((x, -BIG, z), (0, 1, 0), P.MOULD_BOLT_D, 2 * BIG)
+            for x, z in ((xc, zl), (-xc, zh), (xc, zm), (-xc, zm))
+        ]
+    )
+
+    def halves(cavity, hole):
+        mould = blk.cut(cavity).cut(hole)
+        pad = mould.intersect(box(-BIG, BIG, -BIG, ys, -BIG, BIG))
+        back = mould.intersect(box(-BIG, BIG, ys, BIG, -BIG, BIG))
+        for x, z in ((-xc, zl), (xc, zh)):  # alignment pins (pad half) / holes (back half)
+            pad = pad.fuse(cyl((x, ys - 0.5, z), (0, 1, 0), P.MOULD_PIN_D, P.MOULD_PIN_H + 0.5))
+            back = back.cut(
+                cyl((x, ys - 0.1, z), (0, 1, 0), P.MOULD_PIN_D + 2 * P.HOLE_ALLOW / 1.5, P.MOULD_PIN_H + 0.4)
+            )
+        return pad.cut(bolts), back.cut(bolts)
+
+    # each mould is its own cached sub-stage: this stage is the most memory-hungry, so a run stopped part way keeps
+    # what it finished
+    funcs = _SKIN_FUNCS + ("cap_envelope", "flange_tool", "mould_handle", "core_shadow", "build_moulds_v2")
+
+    def cast_b():  # the sleeve (thicker flange = squeeze; fill port + vents through the back half)
+        pad, back = halves(cap_env, handle)
+        back = back.cut(zones["squeeze"])
+        ports = [(6.0, 14.5, P.POUR_D)] + [(sx * 6.0, z, P.VENT_D) for sx in (-1, 1) for z in (9.0, 21.0)]
+        back = back.cut(fuse(*[cyl((x, BIG, z), (0, -1, 0), d, BIG - ys + 0.5) for x, z, d in ports]))
+        return dict(pad=pad.clean(), back=back.clean())
+
+    b = cached("mould_b", funcs, ["pad", "back"], cast_b, log)
+    pad_half, back_half = b["pad"], b["back"]
+    inside = cached(
+        "mbase", _SKIN_FUNCS + ("cap_envelope",), ["inside"], lambda: dict(inside=cap_env.cut(skin["sleeve"])), log
+    )["inside"]
+    former = inside.cut(zones["squeeze"]).fuse(handle).clean()
+
+    def cast_a():  # the soft layer
+        capbox = box(-XB, XB, -XB, BIG, P.Z_SKIN_START, BIG)
+        cap_a = outer_solid(P.SHEET_DEPTH).intersect(capbox).cut(flange_tool(zones))
+        if P.LIP_DEPTH_AT_POCKET < P.SHEET_DEPTH:  # the core's lip refill beside the pocket reaches out past the
+            # cavity's skin (depth 1.1 < 1.2): add that strip (overlapping by 0.1, no shared face) so the mould clears it
+            band = box(-XB, XB, G.NAIL_EDGE_Y - P.FLANGE_LIP, G.NAIL_EDGE_Y, *lip_refill_z())
+            strip = prof_prism(P.LIP_DEPTH_AT_POCKET).cut(prof_prism(P.SHEET_DEPTH + 0.1)).intersect(band)
+            cap_a = cap_a.fuse(strip).clean()
+        a_pad, a_back = halves(cap_a, core_shadow(core, w))
+        py, pz = P.SOFT_POUR
+        x_in = G.side_x(py, P.SHEET_DEPTH) - 1.0
+        pour = cyl((BIG, py, pz), (-1, 0, 0), P.POUR_D, BIG - x_in)
+        q = G.QB + (G.S_TONGUE_END + 0.6) * G.T_TIP + (G.STACK_DEPTH_TIP - 2.2) * G.N_TIP  # in the soft, past the tongue
+        vents = fuse(*[cyl((x, float(q[0]), float(q[1])), (0, 0, 1), P.VENT_D, BIG) for x in P.SOFT_VENTS_X])
+        channels = fuse(pour, vents)
+        return dict(pad=a_pad.cut(channels).clean(), back=a_back.cut(channels).clean(), cap_a=cap_a, channels=channels)
+
+    a = cached("mould_a", funcs, ["pad", "back", "cap_a", "channels"], cast_a, log)
+    a_pad, a_back, cap_a, channels = a["pad"], a["back"], a["cap_a"], a["channels"]
+    out = dict(
+        mould_pad_half=pad_half.clean(),
+        mould_back_half=back_half.clean(),
+        mould_insert_sleeve=former,
+        mould_soft_pad_half=a_pad,
+        mould_soft_back_half=a_back,
+        _cap_env=cap_env,
+        _cap_a=cap_a,
+        _channels=channels,
+        _handle=handle,
+    )
+    for k, v in out.items():  # a failed boolean can return an empty or split part: stop before caching it
+        if not k.startswith("_") and (len(v.Solids()) != 1 or v.Volume() < 100):
+            raise RuntimeError(f"{k} is broken: {len(v.Solids())} solids, {v.Volume():.0f} mm3")
+    return out
+
+
 # --------------------------------------------------------------------------------------------------
 # build everything
 # --------------------------------------------------------------------------------------------------
@@ -620,6 +1017,7 @@ def _snapshot_sources() -> dict[str, bytes]:
     out["params.py"] = Path(P.__file__).read_bytes()
     out["geom.py"] = Path(G.__file__).read_bytes()
     out["ref"] = Path(P.REF_DISTAL).read_bytes()
+    out["version"] = P.VERSION.encode()
     return out
 
 
@@ -628,9 +1026,11 @@ _HELPERS = ("v3", "yzv", "yz_wire", "yz_poly", "ext_x", "box", "cyl", "fuse", "t
 _CORE_FUNCS = _HELPERS + (
     "round_solid", "outer_solid", "prof_wire", "prof_prism", "back_zones", "pad_tip_cut", "corner_band",
     "neck_band", "wire_channel", "conduit_cuts", "nail_screw_solids", "reg_pin_solids", "build_core",
+    "mcu_pocket", "section_face", "ring_band", "arm_cuts", "lip_refill_z", "lip_refill", "pocket_fins",
+    "arm_notch_z", "notch_boxes", "corner_tool", "lip_round_tools", "pad_band",
 )
-_SKIN0_FUNCS = _CORE_FUNCS + ("build_envelopes", "build_skin_volume")
-_SKIN_FUNCS = _SKIN0_FUNCS + ("build_skin",)
+_SKIN0_FUNCS = _CORE_FUNCS + ("build_envelopes", "build_sheet", "build_mcu", "build_skin_volume")
+_SKIN_FUNCS = _SKIN0_FUNCS + ("build_skin", "flange_tool", "build_skin_v2")
 
 
 def cached(stage: str, funcs: tuple, names: list[str], make, log=print) -> dict:
@@ -640,7 +1040,7 @@ def cached(stage: str, funcs: tuple, names: list[str], make, log=print) -> dict:
     import hashlib
 
     h = hashlib.sha256()
-    for f in ("params.py", "geom.py", "ref"):
+    for f in ("params.py", "geom.py", "ref", "version"):
         h.update(_SOURCES[f])
     for name in funcs:
         h.update(_SOURCES[name])
@@ -659,7 +1059,8 @@ def cached(stage: str, funcs: tuple, names: list[str], make, log=print) -> dict:
 
 
 def cached_core(dist, zones, nail, reg, log=print):
-    names = ["core", "voids", "conduit", "tail_pocket", "board_pilot"]
+    names = ["core", "voids", "conduit", "tail_pocket"]
+    names += ["mcu_pocket", "arm_grooves", "arm_notches", "boss_tongues"] if P.V2 else ["board_pilot"]
     names += [f"nail_pilot_{i + 1}" for i in range(len(nail["pilot_list"]))]
 
     def make():
@@ -667,8 +1068,8 @@ def cached_core(dist, zones, nail, reg, log=print):
         # a failed boolean on the curved surfaces can silently return pieces or nothing: stop here
         n = len(core.Solids())
         zmax = core.BoundingBox().zmax
-        if n != 1 or zmax < P.Z_SKIN_START + 5:
-            raise RuntimeError(f"core is broken: {n} solids, top at z {zmax:.1f}")
+        if n != 1 or zmax < P.Z_SKIN_START + 5 or not core.isValid():
+            raise RuntimeError(f"core is broken: {n} solids, top at z {zmax:.1f}, valid {core.isValid()}")
         return dict(core=core, voids=voids, **tools)
 
     s = cached("core", _CORE_FUNCS, names, make, log)
@@ -681,7 +1082,10 @@ def cached_skin(core, voids, env, zones, log=print) -> dict:
     def volume():
         return cached("skin0", _SKIN0_FUNCS, ["skin"], lambda: dict(skin=build_skin_volume(core, voids, env, zones)), log)["skin"]
 
-    s = cached("skin", _SKIN_FUNCS, ["shell", "soft"], lambda: build_skin(volume(), env, zones), log)
+    if P.V2:
+        s = cached("skin", _SKIN_FUNCS, ["sleeve", "cover", "soft"], lambda: build_skin_v2(volume(), zones, log), log)
+    else:
+        s = cached("skin", _SKIN_FUNCS, ["shell", "soft"], lambda: build_skin(volume(), env, zones), log)
     s["outer"] = outer_solid(0)
     s["capz"] = s["outer"].intersect(box(-XB, XB, -XB, BIG, P.Z_SKIN_START, BIG))
     return s
@@ -698,14 +1102,17 @@ def build(moulds: bool = True, log=print) -> dict:
     log(f"  core ready ({time.time() - t0:.0f} s)")
     env = build_envelopes()
     outer = outer_solid(0)
-    nail = build_nail(zones, nail_hw, reg, outer)
+    nail = build_nail(zones, nail_hw, reg, outer, void_tools.get("boss_tongues"))
     skin = cached_skin(core, voids, env, zones, log)
     log(f"  skin ready ({time.time() - t0:.0f} s)")
+    if P.V2:
+        silicone = dict(skin_sleeve=skin["sleeve"], skin_cover=skin["cover"], skin_soft=skin["soft"])
+    else:
+        silicone = dict(skin_shell=skin["shell"], skin_soft=skin["soft"])
     parts = dict(
         core=core,
         nail=nail,
-        skin_shell=skin["shell"],
-        skin_soft=skin["soft"],
+        **silicone,
         env_pad_board=env["pad_board"],
         env_tip_board=env["tip_board"],
         env_chips=env["chips"],
@@ -717,16 +1124,27 @@ def build(moulds: bool = True, log=print) -> dict:
         env_nail_screws=fuse(*nail_hw["screws"]),
         env_brass_tube=env["tube"],
     )
+    if P.V2:
+        del parts["env_board_screw"]
+        parts.update(env_sheet=env["sheet"], env_mcu_tab=env["mcu_tab"], env_mcu_chips=env["mcu_chips"])
     extra = dict(
         dist=dist, mid=mid, voids=voids, void_tools=void_tools, zones=zones, env=env, skin=skin, nail_hw=nail_hw, reg=reg, outer=outer
     )
-    if moulds:
+    if moulds and P.V2:
+        names = ["mould_pad_half", "mould_back_half", "mould_insert_sleeve", "mould_soft_pad_half"]
+        names += ["mould_soft_back_half", "_cap_env", "_cap_a", "_channels", "_handle"]
+        m = cached(
+            "moulds", _SKIN_FUNCS + ("cap_envelope", "flange_tool", "mould_handle", "core_shadow", "build_moulds_v2"), names,
+            lambda: build_moulds_v2(core, voids, skin, zones, env, log), log,
+        )
+    elif moulds:
         names = ["mould_pad_half", "mould_back_half", "mould_insert_cast1", "mould_dummy_core_cast2"]
         names += ["_cap_env", "_channels", "_handle"]
         m = cached(
             "moulds", _SKIN_FUNCS + ("cap_envelope", "build_moulds"), names,
             lambda: build_moulds(core, voids, skin, zones, env, reg, log), log,
         )
+    if moulds:
         parts.update({k: v for k, v in m.items() if not k.startswith("_")})
         extra["moulds"] = m
         log(f"  moulds ready ({time.time() - t0:.0f} s)")
@@ -748,8 +1166,14 @@ COLORS = {
     "env_board_screw": (0.8, 0.65, 0.2),
     "env_nail_screws": (0.7, 0.7, 0.7),
     "env_brass_tube": (0.8, 0.65, 0.2),
+    # v2
+    "skin_sleeve": (0.95, 0.55, 0.45),
+    "skin_cover": (0.45, 0.45, 0.5),
+    "env_sheet": (0.85, 0.5, 0.05),
+    "env_mcu_tab": (0.1, 0.5, 0.2),
+    "env_mcu_chips": (0.1, 0.1, 0.1),
 }
-ASSEMBLY = list(COLORS)
+ASSEMBLY = list(COLORS)  # the assembly and the drawings use the ones a version has
 
 
 def export(parts: dict) -> None:
@@ -761,7 +1185,8 @@ def export(parts: dict) -> None:
         )
     asm = cq.Assembly(name="tendra_sensing_fingertip")
     for name in ASSEMBLY:
-        asm.add(parts[name], name=name, color=cq.Color(*COLORS[name]))
+        if name in parts:
+            asm.add(parts[name], name=name, color=cq.Color(*COLORS[name]))
     path = str(OUT / "fingertip_assembly.step")
     asm.export(path) if hasattr(asm, "export") else asm.save(path)
 
@@ -797,12 +1222,15 @@ def render_views(parts: dict, mid: cq.Solid) -> None:
     from matplotlib.patches import Patch
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
-    order = [n for n in ASSEMBLY]
+    order = [n for n in ASSEMBLY if n in parts]
     sections = [
         ("views_section_x0.png", 0, 0.0, "side section x = 0 (pad left, nail right)", (-11, 12), (-9, 30)),
         ("views_section_x-3.png", 0, -3.0, "side section x = -3 (through two pad taxels)", (-11, 12), (-9, 30)),
         ("views_section_z16.png", 2, G.taxels()[2].centre_floor[2], "cross-section through the distal pad row", (-9, 9), (-11, 11)),
     ]
+    if P.V2:
+        sections.append(("views_section_z11.png", 2, 11.0, "cross-section through the flex arms and the MCU pocket",
+                         (-9, 9), (-11, 11)))
     for fname, axis, c, title, xl, yl in sections:
         fig, ax = plt.subplots(figsize=(6.5, 8) if axis == 0 else (7, 7), dpi=120)
         handles = []
@@ -849,7 +1277,7 @@ def render_views(parts: dict, mid: cq.Solid) -> None:
 
     # overview: finished tip (skin + nail + core), core with the boards, and the nail
     fig = plt.figure(figsize=(13, 5), dpi=100)
-    tip = parts["skin_shell"].fuse(parts["nail"])
+    tip = parts[SKIN_OUTER].fuse(parts["nail"])
     for k, (title, shp, col, el, az) in enumerate(
         [
             ("finished tip (pad side)", tip, (0.95, 0.6, 0.5), 15, -120),
@@ -865,6 +1293,8 @@ def render_views(parts: dict, mid: cq.Solid) -> None:
     fig.savefig(OUT / "views_overview.png")
     plt.close(fig)
     names = ["mould_pad_half", "mould_back_half", "mould_insert_cast1", "mould_dummy_core_cast2"]
+    if P.V2:
+        names = ["mould_soft_pad_half", "mould_soft_back_half", "mould_back_half", "mould_insert_sleeve"]
     if all(n in parts for n in names):
         fig = plt.figure(figsize=(14, 5), dpi=100)
         for i, n in enumerate(names):
@@ -887,10 +1317,15 @@ def render_views(parts: dict, mid: cq.Solid) -> None:
 def summary(parts: dict) -> dict:
     s = G.summary()
     s["volumes_mm3"] = {k: round(v.Volume(), 2) for k, v in parts.items()}
-    bb = parts["skin_shell"].fuse(parts["nail"]).BoundingBox()
-    s["outer_size_mm"] = dict(
-        width_x=round(bb.xlen, 2), thickness_y=round(bb.ylen, 2), tip_z=round(bb.zmax, 2)
-    )
+    # exact box: the quick BoundingBox() pads by an amount that depends on how the shape was made (a cached
+    # rebuild of the same TT5 read 0.14 mm wider)
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+
+    bb = Bnd_Box()
+    BRepBndLib.AddOptimal_s(parts[SKIN_OUTER].fuse(parts["nail"]).wrapped, bb, False, False)
+    x0, y0, _z0, x1, y1, z1 = bb.Get()
+    s["outer_size_mm"] = dict(width_x=round(x1 - x0, 2), thickness_y=round(y1 - y0, 2), tip_z=round(z1, 2))
     s["polarity"] = P.POLARITY
     return s
 
@@ -898,7 +1333,7 @@ def summary(parts: dict) -> dict:
 def main() -> None:
     views = "--no-views" not in sys.argv
     t0 = time.time()
-    print("Building the sensing fingertip ...")
+    print(f"Building the sensing fingertip ({P.VERSION}) ...")
     res = build(moulds=True)
     parts = res["parts"]
     print(f"Exporting to {OUT} ...")

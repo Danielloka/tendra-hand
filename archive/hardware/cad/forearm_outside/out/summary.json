@@ -1,0 +1,65 @@
+{
+ "params": {
+  "section_local_mm": [
+   83.7,
+   92.4
+  ],
+  "shaft_y": 19.79,
+  "grooves_x": {
+   "A": 23.85,
+   "B": 30.55
+  }
+ },
+ "layout": {
+  "module": {
+   "alpha": 18.5,
+   "beta": 8.5,
+   "s0": 12.5
+  },
+  "module_checks": {
+   "block_to_cup": 0.66,
+   "block_to_upper_cup": 0.65,
+   "tube_to_upper_spool": 2.22,
+   "tube_to_upper_strand": 3.77,
+   "tube_to_upper_block": 0.62,
+   "tube_to_upper_tube": 1.7,
+   "turn_deg": 18.5
+  },
+  "cross_checks": {
+   "other_A_tube_to_my_B_block": 3.04,
+   "other_A_tube_to_my_spool": 7.49,
+   "other_A_tube_to_my_pillar": 10.99,
+   "my_B_tube_to_other_spool": 7.49,
+   "my_B_tube_to_other_pillar": 10.99
+  },
+  "sub_z": [
+   -258.0,
+   -245.5,
+   -233.0,
+   -220.5,
+   -208.0,
+   -195.5,
+   -183.0,
+   -170.5
+  ],
+  "top_plate": [
+   -164.0,
+   -160.0
+  ],
+  "bottom": -270.0,
+  "fan_start": -146.36,
+  "tube_max_abs_x_y": [
+   43.32,
+   30.55
+  ]
+ },
+ "fan": {
+  "gap": 2.101098586081516,
+  "r_min": 20.235465991596357,
+  "module_clear": -0.0005145475908552299,
+  "shell_clear": 0.27836470801090485,
+  "max_turn_deg": 150.6092794624499,
+  "mean_turn_deg": 130.12211384397256
+ },
+ "build_s": 523
+}

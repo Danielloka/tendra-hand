@@ -1,0 +1,13 @@
+(footprint "TT6_Hole_M1.6"
+	(version 20241229)
+	(generator "tt6_libs")
+	(layer "F.Cu")
+	(descr "1.8 mm NPTH, M1.6 brass nail screw")
+	(property "Reference" "REF**" (at 0 -1 0) (layer "F.Fab")
+		(effects (font (size 0.3 0.3) (thickness 0.05))))
+	(property "Value" "TT6_Hole_M1.6" (at 0 1 0) (layer "F.Fab") (hide yes)
+		(effects (font (size 0.3 0.3) (thickness 0.05))))
+	(attr board_only exclude_from_pos_files exclude_from_bom)
+	(pad "" np_thru_hole circle (at 0 0) (size 1.8 1.8) (drill 1.8) (layers "*.Cu" "*.Mask"))
+	(fp_circle (center 0 0) (end 1.0 0) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+)

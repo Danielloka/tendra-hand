@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
@@ -59,9 +61,13 @@ const securityHeaders = [
 
 const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 // Public files don't have content-hashed names, so cache for a day and revalidate in the background.
-const assetCache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+const assetCache = [{ key: "Cache-Control", value: isDev ? "no-store" : "public, max-age=86400, stale-while-revalidate=604800" }];
+
+/** Fingerprint of the 3D hand, part of its address (src/components/three/model.ts). */
+const handVersion = createHash("md5").update(readFileSync(join(process.cwd(), "public/models/hand.glb"))).digest("hex").slice(0, 8);
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_HAND_VERSION: handVersion },
   pageExtensions: ["ts", "tsx", "md", "mdx"],
   reactStrictMode: true,
   poweredByHeader: false,
@@ -115,6 +121,9 @@ const nextConfig: NextConfig = {
     const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
     const mainUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "") || (prodHost ? `https://${prodHost}` : "http://localhost:3000");
     return [
+      // the first prototype's assembly page was folded into the build guide
+      { source: "/docs/assembly", destination: "/docs/build-guide", permanent: true },
+      { source: "/assembly", has: onDocsHost, destination: "/build-guide", permanent: true },
       ...(docsUrl
         ? // docs host: /docs/x -> /x (the address stays short; the rewrite above serves it)
           [{ source: "/docs/:path*", has: onDocsHost, destination: "/:path*", permanent: true }]

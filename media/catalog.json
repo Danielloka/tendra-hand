@@ -427,6 +427,178 @@
       "used_in": [
         "website/content/data/gallery.json"
       ]
+    },
+    {
+      "file": "screenshots/2026-12-26-tendra-hand-studio-main.jpg",
+      "type": "screenshot",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "Tendra Hand lying across the picture in a dark studio, seen from the back: white forearm, the white cover on the back of the hand and black fingertips. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "Tendra Hand lying across the picture in a dark studio, seen from the back: white forearm, the white cover on the back of the hand and black fingertips.",
+      "caption": "The hand today, with its back cover. Rendered from the design files.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "hero"
+      ],
+      "width": 2000,
+      "height": 1125,
+      "used_in": [
+        "README.md",
+        "website/content/home.json",
+        "website/content/data/gallery.json"
+      ]
+    },
+    {
+      "file": "screenshots/2026-12-26-tendra-hand-studio-glass.jpg",
+      "type": "screenshot",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "Tendra Hand with a see-through shell: black motors in the forearm and a bundle of blue tendons in clear tubes running through the wrist to the fingers. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "Tendra Hand with a see-through shell: black motors in the forearm and a bundle of blue tendons in clear tubes running through the wrist to the fingers.",
+      "caption": "With the shell turned to glass: 16 motors, 32 tendons.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "tendons",
+        "motors"
+      ],
+      "width": 1200,
+      "height": 1600,
+      "used_in": [
+        "README.md",
+        "website/content/pages/hardware.mdx",
+        "website/content/data/gallery.json"
+      ]
+    },
+    {
+      "file": "screenshots/2026-12-26-tendra-hand-studio-forearm.jpg",
+      "type": "screenshot",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "Close-up of the see-through forearm: two columns of motors with spools, and tendons gathering into one bundle towards the wrist. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "Close-up of the see-through forearm: two columns of motors with spools, and tendons gathering into one bundle towards the wrist.",
+      "caption": "The forearm: every motor pulls two tendons.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "forearm",
+        "motors"
+      ],
+      "width": 960,
+      "height": 1200,
+      "used_in": []
+    },
+    {
+      "file": "screenshots/2026-12-26-tendra-hand-studio-apart.jpg",
+      "type": "screenshot",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "Tendra Hand taken apart in a dark studio, seen from the back: finger segments, palm with its cover lifted off, wrist and forearm with the motors beside it, held together by blue tendons. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "Tendra Hand taken apart in a dark studio, seen from the back: finger segments, palm with its cover lifted off, wrist and forearm with the motors beside it, held together by blue tendons.",
+      "caption": "Taken apart: the white parts are made for an ordinary 3D printer.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "exploded"
+      ],
+      "width": 1200,
+      "height": 1600,
+      "used_in": [
+        "README.md",
+        "website/content/pages/project.mdx",
+        "website/content/journey.json"
+      ]
+    },
+    {
+      "file": "screenshots/2026-12-26-tendra-hand-studio-arm.jpg",
+      "type": "screenshot",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "The whole of Tendra Hand standing upright: white forearm and hand with black fingertips. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "The whole of Tendra Hand standing upright: white forearm and hand with black fingertips.",
+      "caption": "45 cm from fingertip to elbow.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "arm"
+      ],
+      "width": 1200,
+      "height": 1600,
+      "used_in": [
+        "website/src/app/opengraph-image.tsx",
+        "website/src/components/home/HandStage.tsx"
+      ]
+    },
+    {
+      "file": "screenshots/2026-12-26-tendra-hand-studio-back.jpg",
+      "type": "screenshot",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "The back of Tendra Hand with its smooth white cover, engraved with the name Tendra. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "The back of Tendra Hand with its smooth white cover, engraved with the name Tendra.",
+      "caption": "The back of the hand with its new cover.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "cover"
+      ],
+      "width": 960,
+      "height": 1200,
+      "used_in": []
+    },
+    {
+      "file": "screenshots/2026-12-26-tendra-hand-studio-fist.jpg",
+      "type": "screenshot",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "Tendra Hand closed to a fist, the thumb folded across the fingers. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "Tendra Hand closed to a fist, the thumb folded across the fingers.",
+      "caption": "Closed: all four fingers bent, thumb across.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "fist"
+      ],
+      "width": 960,
+      "height": 1200,
+      "used_in": []
+    },
+    {
+      "file": "videos/2026-12-26-tendra-hand-studio-film.mp4",
+      "type": "video",
+      "date": "2026-12-26",
+      "hand": "v1",
+      "description": "Silent 12 s loop. Blender render (website/scripts/render-hand.py) of the Fusion design. Added for the picture, not in Fusion: tendon paths between the drums and spools, tubes, motor cables and the back cover (hardware/cad/palm_cover).",
+      "alt": "Tendra Hand turns in a dark studio, first showing the white cover on its back. Its shell turns to glass and shows 16 motors and 32 blue tendons, the fingers close to a fist and open, and the whole arm comes apart and goes back together.",
+      "caption": "The hand today: glass shell, fist, taken apart.",
+      "tags": [
+        "full hand",
+        "design",
+        "render",
+        "studio",
+        "video"
+      ],
+      "width": 1600,
+      "height": 900,
+      "poster": "screenshots/2026-12-26-tendra-hand-studio-main.jpg",
+      "used_in": [
+        "website/content/home.json"
+      ]
     }
   ]
 }

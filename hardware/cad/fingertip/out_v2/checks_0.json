@@ -1,0 +1,41 @@
+{
+  "summary": {
+    "version": "v2",
+    "pad_surface_y": -9.36,
+    "sheet_depth_mm": 1.2000000000000002,
+    "sheet_x_edge": 5.845,
+    "magnet_tilt_deg": {
+      "pad_prox_l": 6.45,
+      "pad_prox_r": 6.45,
+      "pad_dist_l": 6.55,
+      "pad_dist_r": 6.55
+    },
+    "mcu_tab_y_z": [
+      0.5,
+      9.0,
+      19.3
+    ],
+    "core_under_mcu_mm": 2.55,
+    "stack_pad_mm": 7.31,
+    "stack_tip_mm": 7.31,
+    "pocket_floor_y": -2.05,
+    "fold_corner": [
+      -2.05,
+      19.41
+    ],
+    "tip_surface": [
+      -2.665,
+      27.496
+    ],
+    "outer_top_z": 29.313,
+    "tip_face_flat_below_above": [
+      1.647,
+      1.647
+    ],
+    "nail_edge": [
+      2.26,
+      27.066
+    ]
+  },
+  "fails": []
+}

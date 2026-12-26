@@ -24,7 +24,7 @@ axis, y toward the back of the finger):
 Angles: gamma_a is pin A's direction from the PIP axis and gamma_b pin B's from the DIP axis,
 measured from +x toward +y (the back of the finger), at q = 0 (finger straight).
 
-The result goes into tendon_routes.json ("coupling") through tendon_router.py: the MuJoCo model
+The result goes into tendon_routes.json ("coupling") through full_hand.py: the MuJoCo model
 uses the fitted DIP(PIP) curve, and the Fusion script (stage 'linkage') builds the plates and the
 bar from it.
 
@@ -45,7 +45,7 @@ SPEC = Path(__file__).resolve().parents[1] / "robot_description" / "v1_export" /
 FINGERS = ("index", "middle", "ring", "little")
 
 RATIO = 0.75  # DIP angle per PIP angle (human-like)
-PIP_RANGE_DEG = (-5.0, 95.0)  # same as config_v1.h
+PIP_RANGE_DEG = (-5.0, 95.0)  # design range of the linkage
 PIN_R_MIN, PIN_R_MAX = 3.5, 5.5  # pin centre from its joint axis (pin A: 0.75 + 2.75 recess)
 HALF_HEIGHT = 5.5  # the middle phalanx is ~14 mm tall; keep the bar's centreline within +-5.5
 AXIS_CLEAR = 2.0  # bar centreline to either joint axis

@@ -1,0 +1,149 @@
+{
+ "cost": 1285.6514852184778,
+ "joints": {
+  "thumb_cmc_flex": {
+   "face": 0,
+   "slot": 7,
+   "flip": 0,
+   "target": [
+    -10.4,
+    -10.4
+   ]
+  },
+  "index_mcp_flex": {
+   "face": 0,
+   "slot": 5,
+   "flip": 0,
+   "target": [
+    -7.8,
+    -7.8
+   ]
+  },
+  "thumb_ip": {
+   "face": 0,
+   "slot": 3,
+   "flip": 1,
+   "target": [
+    -5.2,
+    -0.0
+   ]
+  },
+  "middle_pip": {
+   "face": 0,
+   "slot": 1,
+   "flip": 0,
+   "target": [
+    -0.0,
+    -0.0
+   ]
+  },
+  "ring_mcp_flex": {
+   "face": 0,
+   "slot": 0,
+   "flip": 0,
+   "target": [
+    2.6,
+    2.6
+   ]
+  },
+  "thumb_cmc_rot": {
+   "face": 0,
+   "slot": 2,
+   "flip": 1,
+   "target": [
+    5.2,
+    2.6
+   ]
+  },
+  "little_mcp_flex": {
+   "face": 0,
+   "slot": 4,
+   "flip": 0,
+   "target": [
+    7.8,
+    7.8
+   ]
+  },
+  "little_pip": {
+   "face": 0,
+   "slot": 6,
+   "flip": 0,
+   "target": [
+    10.4,
+    10.4
+   ]
+  },
+  "little_mcp_abd": {
+   "face": 1,
+   "slot": 7,
+   "flip": 0,
+   "target": [
+    -10.4,
+    -7.8
+   ]
+  },
+  "ring_pip": {
+   "face": 1,
+   "slot": 5,
+   "flip": 1,
+   "target": [
+    -5.2,
+    -5.2
+   ]
+  },
+  "ring_mcp_abd": {
+   "face": 1,
+   "slot": 3,
+   "flip": 1,
+   "target": [
+    -2.6,
+    -5.2
+   ]
+  },
+  "middle_mcp_abd": {
+   "face": 1,
+   "slot": 1,
+   "flip": 0,
+   "target": [
+    0.0,
+    2.6
+   ]
+  },
+  "middle_mcp_flex": {
+   "face": 1,
+   "slot": 0,
+   "flip": 1,
+   "target": [
+    2.6,
+    2.6
+   ]
+  },
+  "index_pip": {
+   "face": 1,
+   "slot": 2,
+   "flip": 1,
+   "target": [
+    5.2,
+    5.2
+   ]
+  },
+  "index_mcp_abd": {
+   "face": 1,
+   "slot": 4,
+   "flip": 1,
+   "target": [
+    7.8,
+    5.2
+   ]
+  },
+  "thumb_mcp_flex": {
+   "face": 1,
+   "slot": 6,
+   "flip": 0,
+   "target": [
+    10.4,
+    10.4
+   ]
+  }
+ }
+}

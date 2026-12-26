@@ -299,6 +299,11 @@ class ThumbSolver:
 
     WEIGHTS = MappingProxyType({"mcp": 0.3, "ip": 0.6, "tip": 1.0})
     DAMPING = 0.01  # m; larger = smoother but slower to converge
+    # V1's thumb lies along its base's rotation axis: while it is straight, turning the base moves
+    # nothing, so a solve that starts there can't find the rotation. It then also tries this bent start
+    # (cmc_rot, the rest), and keeps the result only if it is clearly better.
+    BENT_START = (-1.0, 0.5)
+    STUCK_COST = 0.005**2  # m^2: only look further when keypoints are off by more than about 5 mm
 
     def __init__(self, spec: HandSpec, model: mujoco.MjModel | None = None):
         self.spec = spec
@@ -344,7 +349,23 @@ class ThumbSolver:
         self, q: np.ndarray, targets: dict[str, np.ndarray], weights: dict[str, float],
         iterations: int = 8,
     ) -> np.ndarray:  # fmt: skip
-        """Improve the thumb entries of `q` (warm start) so keypoints reach `targets`.
+        """Improve the thumb entries of `q` (warm start) so keypoints reach `targets`, see `_solve`."""
+        best, cost = self._solve(q, targets, weights, iterations)
+        if self.spec.name == "v1" and cost > self.STUCK_COST:
+            bent = q.copy()
+            for i in self.thumb:
+                rot = self.spec.joint_names[i] == "thumb_cmc_rot"
+                bent[i] = self.BENT_START[0] if rot else self.BENT_START[1]
+            other, other_cost = self._solve(bent, targets, weights, 3 * iterations)
+            if other_cost < 0.5 * cost:
+                return other
+        return best
+
+    def _solve(
+        self, q: np.ndarray, targets: dict[str, np.ndarray], weights: dict[str, float],
+        iterations: int,
+    ) -> tuple[np.ndarray, float]:  # fmt: skip
+        """Damped least squares from `q`: (new q, weighted squared error in m^2).
 
         `targets` are keypoint positions relative to the thumb base. Other joints are left as
         they are (they matter because the pinch target is the robot's index tip).
@@ -370,7 +391,9 @@ class ThumbSolver:
             q[self.thumb] = np.clip(q[self.thumb] + dq, self.lower, self.upper)
             if np.abs(dq).max() < ANGLE_TOLERANCE:
                 break
-        return q
+        pts = self.points(q)
+        cost = sum(weights[k] * float(np.sum((t - (pts[k] - pts["base"])) ** 2)) for k, t in targets.items())
+        return q, cost
 
 
 class OneEuroFilter:

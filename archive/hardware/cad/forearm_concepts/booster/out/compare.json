@@ -1,0 +1,213 @@
+{
+ "capstan": {
+  "polished / steel (low)": {
+   "flat": 1.36,
+   "V50": 2.06
+  },
+  "blasted aluminium (low)": {
+   "flat": 1.77,
+   "V50": 3.88
+  },
+  "blasted aluminium (high)": {
+   "flat": 1.95,
+   "V50": 4.86
+  }
+ },
+ "finger": {
+  "0 today": {
+   "rank": 3,
+   "peak straight": 5.8,
+   "1min straight": 1.9,
+   "1min+friction straight": 4.0,
+   "1min capstan straight": 5.8,
+   "1min capstan low mu straight": 4.0,
+   "peak pinch 45/45/10": 7.6,
+   "1min pinch 45/45/10": 2.5,
+   "1min+friction pinch 45/45/10": 5.2,
+   "1min capstan pinch 45/45/10": 7.6,
+   "1min capstan low mu pinch 45/45/10": 5.2,
+   "speed": {
+    "mcp": 476,
+    "pip": 555,
+    "fist": 476
+   },
+   "spool_travel_deg": 126,
+   "abd_torque_Nmm": 371
+  },
+  "a1 2:1 pulley at MCP only": {
+   "rank": 3,
+   "peak straight": 8.5,
+   "1min straight": 2.8,
+   "1min+friction straight": 5.8,
+   "1min capstan straight": 8.5,
+   "1min capstan low mu straight": 5.9,
+   "peak pinch 45/45/10": 8.6,
+   "1min pinch 45/45/10": 2.9,
+   "1min+friction pinch 45/45/10": 5.9,
+   "1min capstan pinch 45/45/10": 8.6,
+   "1min capstan low mu pinch 45/45/10": 5.9,
+   "speed": {
+    "mcp": 238,
+    "pip": 555,
+    "fist": 238
+   },
+   "spool_travel_deg": 252,
+   "abd_torque_Nmm": 371
+  },
+  "a2 2:1 pulley at MCP and PIP": {
+   "rank": 3,
+   "peak straight": 10.5,
+   "1min straight": 3.5,
+   "1min+friction straight": 7.1,
+   "1min capstan straight": 10.5,
+   "1min capstan low mu straight": 7.2,
+   "peak pinch 45/45/10": 13.7,
+   "1min pinch 45/45/10": 4.6,
+   "1min+friction pinch 45/45/10": 9.3,
+   "1min capstan pinch 45/45/10": 13.7,
+   "1min capstan low mu pinch 45/45/10": 9.4,
+   "speed": {
+    "mcp": 238,
+    "pip": 278,
+    "fist": 238
+   },
+   "spool_travel_deg": 252,
+   "abd_torque_Nmm": 371
+  },
+  "d1 abd servo geared onto MCP (abd lost)": {
+   "rank": 2,
+   "peak straight": 8.5,
+   "1min straight": 2.8,
+   "1min+friction straight": 5.8,
+   "1min capstan straight": 8.5,
+   "1min capstan low mu straight": 5.9,
+   "peak pinch 45/45/10": 8.6,
+   "1min pinch 45/45/10": 2.9,
+   "1min+friction pinch 45/45/10": 5.9,
+   "1min capstan pinch 45/45/10": 8.6,
+   "1min capstan low mu pinch 45/45/10": 5.9,
+   "speed": {
+    "mcp": 476,
+    "pip": 555,
+    "fist": 476
+   },
+   "spool_travel_deg": 126,
+   "abd_torque_Nmm": 0
+  },
+  "d2 twin drive MCP (flex = sum, abd = difference)": {
+   "rank": 3,
+   "peak straight": 8.5,
+   "1min straight": 2.8,
+   "1min+friction straight": 5.8,
+   "1min capstan straight": 8.5,
+   "1min capstan low mu straight": 5.9,
+   "peak pinch 45/45/10": 8.6,
+   "1min pinch 45/45/10": 2.9,
+   "1min+friction pinch 45/45/10": 5.9,
+   "1min capstan pinch 45/45/10": 8.6,
+   "1min capstan low mu pinch 45/45/10": 5.9,
+   "speed": {
+    "mcp": 476,
+    "pip": 555,
+    "fist": 476
+   },
+   "spool_travel_deg": 126,
+   "abd_torque_Nmm": 494
+  },
+  "f1 shared finger: twin pair runs on to the PIP": {
+   "rank": 3,
+   "peak straight": 17.1,
+   "1min straight": 5.7,
+   "1min+friction straight": 11.6,
+   "1min capstan straight": 17.1,
+   "1min capstan low mu straight": 11.7,
+   "peak pinch 45/45/10": 17.2,
+   "1min pinch 45/45/10": 5.7,
+   "1min+friction pinch 45/45/10": 11.7,
+   "1min capstan pinch 45/45/10": 17.2,
+   "1min capstan low mu pinch 45/45/10": 11.8,
+   "speed": {
+    "mcp": 476,
+    "pip": 555,
+    "fist": 256
+   },
+   "spool_travel_deg": 240,
+   "abd_torque_Nmm": 494
+  },
+  "f2 f1 + 2:1 at the PIP": {
+   "rank": 3,
+   "peak straight": 8.8,
+   "1min straight": 2.9,
+   "1min+friction straight": 6.0,
+   "1min capstan straight": 8.8,
+   "1min capstan low mu straight": 6.1,
+   "peak pinch 45/45/10": 13.6,
+   "1min pinch 45/45/10": 4.5,
+   "1min+friction pinch 45/45/10": 9.2,
+   "1min capstan pinch 45/45/10": 13.6,
+   "1min capstan low mu pinch 45/45/10": 9.3,
+   "speed": {
+    "mcp": 476,
+    "pip": 278,
+    "fist": 175
+   },
+   "spool_travel_deg": 354,
+   "abd_torque_Nmm": 494
+  }
+ },
+ "thumb_peak_N": {
+  "today": 6.2,
+  "shared": 18.5
+ },
+ "squeeze_bar_88_to_150N": {
+  "EA 5500": {
+   "take_up_mm": 5.46,
+   "bar_travel_mm": 16.7,
+   "bar_force_N": 95,
+   "energy_J": 0.65,
+   "s_per_strand_at_1W": 0.65,
+   "lock_torque_Nmm": 750
+  },
+  "EA 14000": {
+   "take_up_mm": 2.38,
+   "bar_travel_mm": 11.0,
+   "bar_force_N": 64,
+   "energy_J": 0.28,
+   "s_per_strand_at_1W": 0.28,
+   "lock_torque_Nmm": 750
+  }
+ },
+ "abduction_loop_error": {
+  "5": {
+   "loop_mm": -0.014,
+   "pretension_N": -0.2,
+   "arm_mm": 4.0
+  },
+  "10": {
+   "loop_mm": -0.057,
+   "pretension_N": -0.7,
+   "arm_mm": 3.99
+  },
+  "15": {
+   "loop_mm": -0.128,
+   "pretension_N": -1.6,
+   "arm_mm": 3.99
+  },
+  "20": {
+   "loop_mm": -0.227,
+   "pretension_N": -2.8,
+   "arm_mm": 3.98
+  }
+ },
+ "locks": {
+  "one-way + constant drag brake, strand N": 58.8,
+  "  its extension torque share of stall": 0.5,
+  "ratchet 60 teeth step, mm strand": 0.52,
+  "  force lost per half step at 25 N/mm": 6.5
+ },
+ "heat_W_per_servo": {
+  "hold at cap": 2.8,
+  "at rated": 0.31,
+  "behind capstan G=3.9": 0.19
+ }
+}

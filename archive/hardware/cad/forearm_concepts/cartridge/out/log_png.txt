@@ -1,0 +1,3 @@
+closed.png 10 s
+open_covers.png 11 s
+open_book.png 15 s

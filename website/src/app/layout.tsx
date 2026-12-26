@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     "humanoid hand",
     "robot hand DOF",
     "ESP32-S3",
-    "Feetech SCS0009",
+    "Feetech HLS3606M",
     "MuJoCo",
     "reinforcement learning",
     "teleoperation",

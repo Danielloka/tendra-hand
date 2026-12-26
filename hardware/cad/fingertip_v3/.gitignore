@@ -1,0 +1,5 @@
+out/.cache/
+out/*.step
+out_full/*.step
+__pycache__/
+out_full/.cache/

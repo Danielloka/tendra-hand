@@ -1,0 +1,66 @@
+{
+ "L0D0": [
+  "index_pip",
+  0
+ ],
+ "L2D3": [
+  "index_mcp_flex",
+  0
+ ],
+ "L0D3": [
+  "index_mcp_abd",
+  0
+ ],
+ "L1D1": [
+  "thumb_ip",
+  0
+ ],
+ "L1D3": [
+  "middle_mcp_abd",
+  0
+ ],
+ "L2D0": [
+  "thumb_mcp_flex",
+  0
+ ],
+ "L0D1": [
+  "thumb_cmc_rot",
+  0
+ ],
+ "L3D0": [
+  "middle_pip",
+  0
+ ],
+ "L1D0": [
+  "ring_mcp_abd",
+  0
+ ],
+ "L3D3": [
+  "little_pip",
+  0
+ ],
+ "L0D2": [
+  "ring_pip",
+  0
+ ],
+ "L1D2": [
+  "little_mcp_flex",
+  0
+ ],
+ "L2D2": [
+  "ring_mcp_flex",
+  0
+ ],
+ "L2D1": [
+  "thumb_cmc_flex",
+  0
+ ],
+ "L3D1": [
+  "middle_mcp_flex",
+  0
+ ],
+ "L3D2": [
+  "little_mcp_abd",
+  0
+ ]
+}

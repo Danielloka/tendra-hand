@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass
 
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -17,8 +18,9 @@ import numpy as np
 
 
 def _load_params():
-    """Load the sibling params.py under a unique name (the palm and wrist also have a params module)."""
-    name = "fingertip_params"
+    """Load the sibling params.py under a unique name (the palm and wrist also have a params module); one module
+    per version, so a test can load the TT5 and the v2 geometry side by side (TENDRA_TIP picks the version)."""
+    name = "fingertip_params_" + os.environ.get("TENDRA_TIP", "tt5").strip().lower()
     if name not in sys.modules:
         spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name("params.py"))
         mod = importlib.util.module_from_spec(spec)
@@ -579,7 +581,12 @@ def back_point(z: float) -> tuple[np.ndarray, np.ndarray]:
 
 
 def nail_screws() -> list[tuple[np.ndarray, np.ndarray]]:
-    """(head point on the outer surface, inward unit direction) in 3D for both nail screws."""
+    """(head point on the outer surface, inward unit direction) in 3D for both nail screws.
+    v2: on the centre line, straight down (-y); the head sits so the tip stops FLOOR_KEEP above the pad pocket
+    floor (the nail gets a counterbore above it)."""
+    if P.V2:
+        y = Y_FLOOR + P.FLOOR_KEEP + P.NAIL_SCREW["length"]
+        return [(np.array([0.0, y, z]), np.array([0.0, -1.0, 0.0])) for z in P.NAIL_SCREW_Z]
     out = []
     for z in P.NAIL_SCREW_Z:
         p, nrm = back_point(z)
@@ -589,6 +596,8 @@ def nail_screws() -> list[tuple[np.ndarray, np.ndarray]]:
 
 def reg_pins() -> list[tuple[np.ndarray, np.ndarray]]:
     """(base point on the flange floor, outward direction) of the two flange registration pins."""
+    if not P.REG_PINS:
+        return []
     if P.SHAPE == "round":
         # on the round back the surface at x = REG_PIN_X lies lower and tilts sideways: use the cross-section
         # there (the shape is a prism below Z_ARC0, so the normal lies in the section's plane)
@@ -611,9 +620,120 @@ def board_screw() -> tuple[np.ndarray, np.ndarray]:
     return np.array([0.0, Y_BOARD_TOP, P.PAD_GRID_Z]), np.array([0.0, 1.0, 0.0])
 
 
+# --------------------------------------------------------------------------------------------------
+# fingertip v2: sensing sheet, magnets glued under it, flex arms, MCU tab (P.V2)
+# --------------------------------------------------------------------------------------------------
+
+
+def pad_normal(x: float, z: float, h: float = 1e-4) -> np.ndarray:
+    """Outward unit normal of the round outer surface's pad half at (x, z) (surface y = round_y_at(x, z))."""
+    fx = (round_y_at(x + h, z) - round_y_at(x - h, z)) / (2 * h)
+    fz = (round_y_at(x, z + h) - round_y_at(x, z - h)) / (2 * h)
+    return unit(np.array([fx, -1.0, fz]))
+
+
+def pad_offset(x: float, z: float, d: float) -> np.ndarray:
+    """The pad surface point over (x, z), moved d inward along the normal (3D)."""
+    return np.array([x, round_y_at(x, z), z]) - d * pad_normal(x, z)
+
+
+def pad_offset_on_line(x: float, z: float, d: float) -> tuple[np.ndarray, np.ndarray]:
+    """The point at depth d under the pad surface that lies on the line (x, *, z) (a chip axis), and the normal
+    there: the surface point is found by a few fixed-point steps."""
+    xs, zs = x, z
+    for _ in range(30):
+        q = pad_offset(xs, zs, d)
+        xs, zs = xs - (q[0] - x), zs - (q[2] - z)
+    return pad_offset(xs, zs, d), pad_normal(xs, zs)
+
+
+def magnets() -> list[tuple[str, np.ndarray, np.ndarray]]:
+    """(taxel, inner face centre, outward axis) of each magnet. TT5: on the chip axis in the shell boss. v2: glued
+    under the sheet, so the outer face sits MAG_COVER under the surface and the magnet follows the sheet's slope
+    (5.4 deg on the pad, fit check B); its outer face centre stays on the chip axis."""
+    out = []
+    for t in taxels():
+        if not P.V2 or t.name == "tip":  # the tip surface is the taxel's own tangent plane: no tilt
+            out.append((t.name, t.mag_in, t.normal))
+            continue
+        c = t.centre_floor
+        q, n = pad_offset_on_line(float(c[0]), float(c[2]), P.MAG_COVER)
+        out.append((t.name, q - P.MAG_T * n, n))
+    return out
+
+
+def section_offset(d: float, z: float | None = None, n: int = 1440) -> np.ndarray:
+    """Closed cross-section of the round shape offset inward by d (2D normals: exact in the prism zone below
+    Z_ARC0, where the 3D normal lies in the section's plane). Starts at -x on the equator, round the pad."""
+    sec = round_section(Z_ARC0 - 0.01 if z is None else z, n)
+    tng = np.roll(sec, -1, 0) - np.roll(sec, 1, 0)
+    nrm = np.c_[tng[:, 1], -tng[:, 0]]
+    nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+    ctr = sec.mean(0)
+    nrm[np.einsum("ij,ij->i", nrm, sec - ctr) < 0] *= -1
+    return sec - d * nrm
+
+
+def sheet_x(arc: float, d: float | None = None) -> float:
+    """x of the point `arc` mm along the sheet's mid surface from the pad's centre line (signed, + = +x)."""
+    d = P.SHEET_DEPTH + P.SHEET_T / 2 if d is None else d
+    sec = section_offset(d)
+    pad = sec[sec[:, 1] < P.Y_EQUATOR]  # the pad half, ordered -x -> +x
+    pad = pad[np.argsort(pad[:, 0])]
+    seg = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(pad, axis=0), axis=1))]
+    s0 = float(np.interp(0.0, pad[:, 0], seg))  # arc at x = 0
+    return float(np.interp(s0 + arc, seg, pad[:, 0]))
+
+
+def side_x(y: float, d: float) -> float:
+    """|x| of the round shape's side, offset inward by d, at height y (prism zone)."""
+    sec = section_offset(d)
+    right = sec[sec[:, 0] > 0]
+    right = right[np.argsort(right[:, 1])]
+    return float(np.interp(y, right[:, 1], right[:, 0]))
+
+
+def comb_fingers() -> list[tuple[float, float]]:
+    """x ranges of the 8 comb fingers (arc 1.3 wide at 1.5 pitch, mapped to x on the sheet)."""
+    out = []
+    for k in range(P.SHEET_N):
+        c = (k - (P.SHEET_N - 1) / 2) * P.SHEET_PITCH
+        out.append((sheet_x(c - P.COMB_FINGER_W / 2), sheet_x(c + P.COMB_FINGER_W / 2)))
+    return out
+
+
+S_TONGUE_END = S_TIP_CHIP + R_MAG + P.TONGUE_PAST_MAG  # along T_TIP from QB
+# MCU tab: bottom on the pocket floor, chips on top
+MCU_TAB_Z1 = P.MCU_TAB_Z0 + P.MCU_TAB[1]
+MCU_TAB_TOP = P.MCU_TAB_Y + P.MCU_TAB[2]
+MCU_FLEX_Y = (MCU_TAB_TOP - P.SHEET_T, MCU_TAB_TOP)  # the flex is the tab's top layer (stiffener below)
+MCU_POCKET_HALF_X = P.MCU_TAB[0] / 2 + P.MCU_POCKET_CLR
+MCU_POCKET_Z = (P.MCU_TAB_Z0 - P.MCU_POCKET_CLR, MCU_TAB_Z1 + P.MCU_POCKET_CLR)
+ARM_DEPTH = (P.SHEET_DEPTH, P.SHEET_DEPTH + P.SHEET_T)  # arms = the sheet's layer
+# the +x arm joins the MLX pad section's flex (stiffener on the floor, flex above it) at the pad board's +x edge
+PAD_FLEX_Y = (Y_FLOOR - P.STIFFENER_T - P.STIFF_ADH_T - P.SHEET_T, Y_FLOOR - P.STIFFENER_T - P.STIFF_ADH_T)
+
+
 def summary() -> dict:
     tb = tip_face_flat()
+    if P.V2:
+        v2 = dict(
+            version="v2",
+            pad_surface_y=round(P.Y_PAD_OUT, 3),
+            sheet_depth_mm=P.SHEET_DEPTH,
+            sheet_x_edge=round(sheet_x(P.SHEET_HALF_ARC), 3),
+            magnet_tilt_deg={
+                n: round(math.degrees(math.acos(min(1.0, abs(float(a[1]))))), 2)
+                for n, _, a in magnets()
+                if n != "tip"
+            },
+            mcu_tab_y_z=[P.MCU_TAB_Y, P.MCU_TAB_Z0, MCU_TAB_Z1],
+            core_under_mcu_mm=round(P.MCU_TAB_Y - Y_FLOOR, 3),
+        )
+    else:
+        v2 = dict(version="tt5")
     return dict(
+        **v2,
         stack_pad_mm=round(STACK_DEPTH_PAD, 3),
         stack_tip_mm=round(STACK_DEPTH_TIP, 3),
         pocket_floor_y=round(Y_FLOOR, 3),

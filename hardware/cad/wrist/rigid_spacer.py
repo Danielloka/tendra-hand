@@ -9,10 +9,12 @@ One printed column replaces the wrist's forearm top, cardan, flange and actuator
 - between: a hollow column the 32 sheaths run straight through (their q = 0 path), with a window front and back to
   thread them;
 - two side plugs close the transition's openings for the actuator modules (MODULE_CUT): three walls standing on the
-  lane plate, screwed down with the modules' 2 foot screws each, closed on top by the comb plate.
+  lane plate, closed on top by the comb plate, flush with the shell: a lip on each side lies in a rebate of the
+  shell, screwed with 4 x M2 x 8 into bosses inside the transition (2026-12-14; the modules' foot screws had no
+  holes in the lane plate).
 
 Swap back to the real wrist: unbolt the palm (4 x M3), take out the clamp stack, unbolt the spacer (4 x M3 from below)
-and the plugs (2 x M3 each). The sheaths, comb and clamp are the same parts.
+and the plugs (4 x M2 each). The sheaths, comb and clamp are the same parts.
 
 Run in hardware/cad/wrist:
     uv run --no-project --with cadquery --with numpy --with shapely python -u rigid_spacer.py
@@ -23,14 +25,18 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
 import cadquery as cq
 
 import kinematics as K
 import wrist as Wr
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "forearm"))
+import forearm as FA  # noqa: E402  (the transition's shell, vents and plug screws)
 import wrist_params as P
-from wrist import box, cyl_y, cyl_z, fuse, prism, rrect_pts
+from wrist import box, cyl_x, cyl_y, cyl_z, fuse, prism, rrect_pts
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out" / "rigid"
@@ -48,8 +54,6 @@ PLUG_T = 2.4
 PLUG_GAP = 0.3  # the plug is 0.3 smaller than MODULE_CUT each way, like the module
 PLUG_TOP = P.FRAME_Z_BOTTOM - 0.3  # under the comb plate
 PLUG_BOTTOM = Wr.MODULE_BOTTOM
-FOOT_BOSS_R = 3.5
-FOOT_BOSS_H = 6.0
 
 
 def make_spacer():
@@ -118,25 +122,28 @@ def make_spacer_palm_v2():
 
 
 def make_plug(s: int = 1):
+    """Three walls in the module opening (outer wall + front and back walls) and a lip on each side (an L in
+    section; owner 2026-12-14): the outer wall and the lips follow the shell's outer face, flush with it, the lips
+    lying in the shell's rebates beside the opening (FA.plug_rebates), so the plug drops in from outside, locates
+    itself and the forearm reads as one smooth surface. 4 x M2 x 8 self-tapping through the lips into bosses inside
+    the transition (FA.plug_screws), clear of the side vents; the lips have the shell's vent slots."""
     x0, x1, y0, y1, _, _ = P.MODULE_CUT
     g, t = PLUG_GAP, PLUG_T
-    xa, xb = (
-        x0 + g,
-        x1 - 1.0 - g,
-    )  # outer face flush with the shell (SHELL_HALF_X), like the module's outer wall
+    xa = x0 + g
     ya, yb = y0 + g, y1 - g
     z0, z1 = PLUG_BOTTOM, PLUG_TOP
-    parts = [
-        box(xb - t, xb, ya, yb, z0, z1),
-        box(xa, xb, ya, ya + t, z0, z1),
-        box(xa, xb, yb - t, yb, z0, z1),
-    ]
-    for x, y in Wr.MODULE_SCREWS_FOOT:
-        parts.append(cyl_z(z0, z0 + FOOT_BOSS_H, x, y, FOOT_BOSS_R))
-        parts.append(box(x, xb - 0.01, y - FOOT_BOSS_R, y + FOOT_BOSS_R, z0, z0 + FOOT_BOSS_H))
-    p = fuse(*parts).intersect(box(xa, xb, ya, yb, z0, z1))
-    for x, y in Wr.MODULE_SCREWS_FOOT:
-        p = p.cut(cyl_z(z0 - 1, z0 + FOOT_BOSS_H + 1, x, y, P.M3_CLEAR / 2))
+    dz = cq.Vector(0, 0, FA.BAY_Z0)  # bay frame -> wrist frame
+    env = FA.shell_envelope().translate(dz)
+
+    def skin(depth: float, ylo: float, yhi: float):
+        return box(25.0, 60.0, ylo, yhi, z0, z1).intersect(env.cut(FA.shell_envelope(depth).translate(dz)))
+
+    p = fuse(
+        skin(t, ya, yb),  # outer wall, flush with the shell
+        FA.side_lips(z0 - FA.BAY_Z0, z1 - FA.BAY_Z0, abs(ya) - 1.0).translate(dz),  # lips in the shell's rebates
+        box(xa, 60.0, ya, ya + t, z0, z1).intersect(env),
+        box(xa, 60.0, yb - t, yb, z0, z1).intersect(env),
+    )
     p = p.clean()
     return p if s > 0 else Wr.mirror_x(p)
 
@@ -148,10 +155,31 @@ def load(path: Path):
 
 
 def overlap(a, b) -> float:
-    try:
-        return a.intersect(b).Volume()
-    except Exception:  # noqa: BLE001
-        return -1.0
+    """Common volume, solid by solid; pairs whose bounding boxes don't meet are skipped (they can't overlap), so the
+    exact boolean only runs where two parts are really close. -1 if a boolean fails."""
+    tot, ba = 0.0, a.BoundingBox()
+    for o in b.Solids():
+        bo = o.BoundingBox()
+        lo = [max(ba.xmin, bo.xmin), max(ba.ymin, bo.ymin), max(ba.zmin, bo.zmin)]
+        hi = [min(ba.xmax, bo.xmax), min(ba.ymax, bo.ymax), min(ba.zmax, bo.zmax)]
+        if any(h - l <= 0 for l, h in zip(lo, hi)):
+            continue
+        try:
+            tot += a.intersect(o).Volume()
+        except Exception:  # noqa: BLE001
+            return -1.0
+    return tot
+
+
+def sheath_clearance(part, z_max: float = 1e9) -> float:
+    """Smallest gap (mm) between a part and the 32 q = 0 sheaths: distance to each tube's centre line minus its radius.
+    (2026-12-22: before, the swept tubes were intersected with the part; the kernel needed > 10 min for tubes lying in
+    snug comb holes, and 8 of the 32 sweeps failed and were left out.) z_max: only the tubes below this height."""
+    gaps = []
+    for tube in K.bundle_tubes(0.0, 0.0, 25):
+        pts = [cq.Vector(*map(float, q)) for q in tube if q[2] <= z_max]
+        gaps.append(part.distance(cq.Wire.makePolygon(pts)) - P.TUBE_OD / 2)
+    return min(gaps)
 
 
 def main():
@@ -177,6 +205,7 @@ def main():
     # neighbours: the bay parts, the palm, the clamp stack, the q = 0 sheaths
     others = {}
     for f in (
+        "lane_plate",
         "transition",
         "spine",
         "frame_A",
@@ -192,15 +221,25 @@ def main():
     if palm is not None:
         others["palm_chassis"] = palm
     others.update(Wr.make_clamp_plates())
-    others["sheaths"] = cq.Compound.makeCompound(Wr.bundle_solids(0.0, 0.0))
     clashes = {}
     for k, s in parts.items():
         for n, o in others.items():
             if k.startswith("wrist_spacer") and n.startswith("clamp_"):
                 continue  # the stack is pressed into the pocket along y (CLAMP_PRESS), exactly as in the palm flange
+            t0 = time.perf_counter()
             v = overlap(s, o)
+            if (dt := time.perf_counter() - t0) > 3:
+                print(f"  {k} x {n}: {dt:.0f} s", flush=True)
             if v != 0.0 and v > 0.05 or v < 0:
                 clashes[f"{k} x {n}"] = round(v, 3)
+    for k, s in parts.items():
+        # Palm v2's own window is narrower than the modelled 9 x 4 bundle (its sheaths converge in the column), so
+        # that spacer is only compared below the window block
+        gap = sheath_clearance(s, Wr.pocket_box()[-1] - 2.0 if k == "wrist_spacer_palm_v2" else 1e9)
+        report[k]["sheath_gap_mm"] = round(gap, 2)
+        print(k, "sheath gap", round(gap, 2))
+        if gap < 0:
+            clashes[f"{k} x sheaths (mm gap)"] = round(gap, 3)
     for a in ("wrist_spacer", "wrist_spacer_palm_v2"):
         for b in ("side_plug_R", "side_plug_L"):
             if a not in parts or b not in parts:

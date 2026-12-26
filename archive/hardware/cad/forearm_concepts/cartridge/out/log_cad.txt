@@ -1,0 +1,18 @@
+  frame +1: solids [73085.9] valid True
+   dropped [] 8
+  cover +1: solids [55791.1] valid True
+   12 s
+  frame -1: solids [73796.4] valid True
+   dropped [] 23
+  cover -1: solids [55810.6] valid True
+   28 s
+  neck: solids [24719.0] True
+  cap: solids 1 True
+  frame_back: 70.6 x 30.1 x 155.3, 73.1 cm3, valid True, solids 1
+  cover_back: 80.2 x 41.2 x 184.1, 55.8 cm3, valid True, solids 1
+  frame_palm: 70.6 x 30.5 x 154.4, 73.8 cm3, valid True, solids 1
+  cover_palm: 80.3 x 41.2 x 184.0, 55.8 cm3, valid True, solids 1
+  neck: 73.9 x 48.5 x 64.0, 24.7 cm3, valid True, solids 1
+  cap: 79.5 x 80.6 x 14.3, 57.9 cm3, valid True, solids 1
+  spacer_bar: 4.1 x 11.6 x 3.2, 0.1 cm3, valid True, solids 1
+38 s

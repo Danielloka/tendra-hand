@@ -1,0 +1,130 @@
+{
+"index_mcp_abd_flex": [
+5.2,
+-3.9
+],
+"index_mcp_abd_ext": [
+7.8,
+-3.9
+],
+"index_pip_flex": [
+5.2,
+-1.3
+],
+"index_mcp_flex_flex": [
+7.8,
+-1.3
+],
+"index_pip_ext": [
+5.2,
+1.3
+],
+"index_mcp_flex_ext": [
+7.8,
+1.3
+],
+"middle_mcp_abd_flex": [
+0.0,
+-3.9
+],
+"middle_mcp_abd_ext": [
+2.6,
+-3.9
+],
+"middle_pip_flex": [
+0.0,
+-1.3
+],
+"middle_mcp_flex_flex": [
+2.6,
+-1.3
+],
+"middle_pip_ext": [
+0.0,
+1.3
+],
+"middle_mcp_flex_ext": [
+2.6,
+1.3
+],
+"ring_mcp_abd_flex": [
+-5.2,
+-3.9
+],
+"ring_mcp_abd_ext": [
+-2.6,
+-3.9
+],
+"ring_pip_flex": [
+-5.2,
+-1.3
+],
+"ring_mcp_flex_flex": [
+-2.6,
+-1.3
+],
+"ring_pip_ext": [
+-5.2,
+1.3
+],
+"ring_mcp_flex_ext": [
+-2.6,
+1.3
+],
+"little_mcp_abd_flex": [
+-10.4,
+-3.9
+],
+"little_mcp_abd_ext": [
+-7.8,
+-3.9
+],
+"little_pip_flex": [
+-10.4,
+-1.3
+],
+"little_mcp_flex_flex": [
+-7.8,
+-1.3
+],
+"little_pip_ext": [
+-10.4,
+1.3
+],
+"little_mcp_flex_ext": [
+-7.8,
+1.3
+],
+"thumb_cmc_flex_flex": [
+10.4,
+1.3
+],
+"thumb_cmc_flex_ext": [
+10.4,
+3.9
+],
+"thumb_mcp_flex_flex": [
+10.4,
+-1.3
+],
+"thumb_mcp_flex_ext": [
+10.4,
+-3.9
+],
+"thumb_ip_flex": [
+0.0,
+3.9
+],
+"thumb_ip_ext": [
+5.2,
+3.9
+],
+"thumb_cmc_rot_flex": [
+-2.6,
+3.9
+],
+"thumb_cmc_rot_ext": [
+-5.2,
+3.9
+]
+}

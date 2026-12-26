@@ -1,0 +1,45 @@
+{
+ "teeth": 60,
+ "click_mm": 0.524,
+ "spool_top_new": 20.4,
+ "spool_top_old": 22.7,
+ "ext_groove_new": 14.2,
+ "ext_groove_old": 16.8,
+ "radius_new": 7.0,
+ "radius_old": 10.5,
+ "overlap_seated_mm3": 0,
+ "overlap_lifted_turning_mm3": [
+  0,
+  0,
+  0
+ ],
+ "overlap_half_click_forward_seated_mm3": 6.759,
+ "overlap_pulled_back_0.5deg_mm3": 1.238,
+ "tooth_force_total_stall_N": 98.9,
+ "teeth_assumed_sharing": 12,
+ "tooth_face_pressure_MPa": 9.9,
+ "tooth_root_shear_MPa": 7.0,
+ "one_tooth_only_face_MPa": 118.0,
+ "groove_wall_bore_mm": 2.3,
+ "wall_knot_pocket_to_lock_pilot_radial_mm": 2.3,
+ "lock_screw_in_post_mm": 7.2,
+ "solid_horn_head_to_pilot_mm": 1.1,
+ "overlap_key_tensioner_mm3": 0,
+ "overlap_hub_horn_mm3": 0,
+ "overlap_hub_servo_mm3": 0,
+ "tooth_hub": {
+  "valid": true,
+  "solids": 1,
+  "volume": 1056.9
+ },
+ "tooth_tensioner": {
+  "valid": true,
+  "solids": 1,
+  "volume": 471.4
+ },
+ "tooth_key": {
+  "valid": true,
+  "solids": 1,
+  "volume": 5004.7
+ }
+}

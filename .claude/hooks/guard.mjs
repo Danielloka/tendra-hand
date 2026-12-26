@@ -44,8 +44,8 @@ function preEdit(input) {
   for (const p of editedPaths(input)) {
     if (p.includes("/hardware/robot_description/fusion_export/")) {
       block(
-        "Blocked: hardware/robot_description/fusion_export/ is the raw Fusion export and must stay " +
-          "unedited (CLAUDE.md). Put the fix in the converter (sim/convert.py) instead.",
+        "Blocked: archive/hardware/robot_description/fusion_export/ is the raw Fusion export and must stay " +
+          "unedited (CLAUDE.md).",
       );
     }
   }
@@ -123,21 +123,21 @@ function postEdit(input) {
     if (rel.endsWith(".py") && !rel.includes("fusion_export/")) formatPython(input, p, root);
 
     if (
-      /^sim\/convert(_v1|_v1_wrist)?\.py$/.test(rel) ||
+      /^sim\/convert_v1\.py$/.test(rel) ||
       /^hardware\/robot_description\/v1_export\//.test(rel) ||
-      /^hardware\/cad\/(mirror_export|tendon_router|dip_linkage)\.py$/.test(rel)
+      /^hardware\/cad\/(mirror_export|full_hand|dip_linkage)\.py$/.test(rel)
     ) {
       notes.add(
         "Model source changed: regenerate before finishing, in this order: " +
-          "`uv run python hardware/cad/mirror_export.py` → `uv run python sim/convert.py` (v0 only) / " +
-          "`uv run python sim/convert_v1.py` → `uv run python sim/convert_v1_wrist.py`, then `uv run pytest`.",
+          "`uv run python hardware/cad/mirror_export.py` → " +
+          "`uv run python sim/convert_v1.py`, then `uv run pytest`.",
       );
     }
     if (/^firmware\/(src|include)\//.test(rel)) {
       notes.add(
         "Firmware edited (safety-critical): nothing may move on boot without a command; all motor " +
           "outputs LOW first in setup(); respect the pin constraints in firmware/CLAUDE.md. Build with " +
-          "`pio run` in firmware/. If joint names/limits changed, update software/tendra/joints.py too.",
+          "`pio run` in firmware/. Joint names/limits must match software/tendra/joints.py.",
       );
     }
   }

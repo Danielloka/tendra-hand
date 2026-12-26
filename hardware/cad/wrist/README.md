@@ -162,7 +162,23 @@ Use medium threadlocker on every set screw.
   `INTERFACE_OPEN`, 4 × M3 inserts at `INTERFACE_BOLTS`. The transition is open at the sides (`MODULE_CUT`) for the
   modules, whose outer walls close it there; the servos' inner tabs screw to its `tab_post`.
 
-## Testing without the wrist: rigid spacer (2026-12-13)
+## Wrist link for the V3 forearm and the current palm (2026-12-26; use this one)
+
+`wrist_link.py`: one hollow part that bolts the owner's V3 transition (Fusion "Tendra Forearm") to their palm (Fusion
+"Palm and Fingers"), at the real wrist's distance: **83.0 mm** from transition to palm base. The tubes run in the same
+9 x 4 grid on the same axis, so they keep the length they need with the real wrist held straight.
+
+- Bottom: flush with the transition's top (78.8 x 49.4), 4 inserts at (±9.5, ±19.5). Top: flush with the palm's base
+  (58 x 26), 4 × Ø2.8 holes at (±19, −7.5 / +7), tube window 18.8 x 15.8 with a funnel under it.
+- Palm: 4 x M3 x 12 from inside the palm straight into the plastic (owner: no inserts; 8 mm of thread).
+  Transition: 4 x M3 x 5.7 heat-set inserts (hole Ø4, 7 deep) + 4 x M3 x 8 (x 10 also fits).
+- Order: link onto the transition from below **before** the transition goes on the forearm; then tubes; then the palm.
+- The palm's own file has its base 20.02 mm lower than the old palm's; the link carries it 20.02 mm above that. The
+  **real wrist's flange has its palm bolts at (±23.4, ±8)**, so it does not fit this palm yet.
+- Checks: `out/link/summary.json` (against the Fusion exports in `ref/`; export again if either part changes).
+- Print: `hardware/print/forearm/wrist_link/`.
+
+## Testing without the wrist: rigid spacer (2026-12-13; older forearm and palm)
 
 `rigid_spacer.py` builds a stand-in for the whole wrist, locked straight (q = 0), so the hand and forearm can be
 tested before the wrist is built (owner's request):
@@ -171,9 +187,11 @@ tested before the wrist is built (owner's request):
   4 × M3 inserts from below at (±9.5, ±19.5), so it bolts onto the bay's transition like the wrist), a hollow column
   the 32 sheaths run straight through (threading windows front and back), and the palm flange's clamp pocket and
   4 palm inserts at (±23.4, ±8) on top. The palm sits exactly where the wrist holds it at q = 0.
-- **`side_plug_R/L`** (PETG, ~14 g each): three walls that close the transition's side openings for the wrist's
-  actuator modules; each stands on the lane plate and is held by the module's 2 foot screws (M3), and the comb plate
-  closes it on top.
+- **`side_plug_R/L`** (PETG, ~15 g each): three walls that close the transition's side openings for the wrist's
+  actuator modules, flush with the shell. Each stands on the lane plate; a lip on each side lies in a 1.2 mm rebate
+  of the shell and takes 2 × M2 × 8 into bosses inside the transition (4 per plug); the comb plate closes it on top.
+- The real **`module_R/L`** fasten the same way (2026-12-14): same lips, same rebates, same 4 screws. Their old
+  2 M3 foot screws into the 3 mm lane plate had no anchor and no driver access, so they are gone.
 - Same clamp plates and lid as the wrist. To fit the wrist later: unbolt the palm, take out the clamp stack, unbolt
   the spacer and the plugs.
 

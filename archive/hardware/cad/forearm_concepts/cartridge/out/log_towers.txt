@@ -1,0 +1,25 @@
+('middle_pip_ext', 'lane', 'F', 37, 'arm', 4.8, 'MPa', 18)
+('ring_mcp_abd_flex', 'lane', 'F', 34, 'arm', 8.9, 'MPa', 13)
+('ring_mcp_flex_ext', 'lane', 'F', 32, 'arm', 8.2, 'MPa', 11)
+('little_mcp_flex_flex', 'lane', 'F', 23, 'arm', 9.3, 'MPa', 9)
+('index_mcp_abd_ext', 'corner', 'F', 46, 'arm', 24.8, 'MPa', 8)
+('index_mcp_abd_flex', 'lane', 'F', 21, 'arm', 9.7, 'MPa', 8)
+('ring_pip_ext', 'lane', 'F', 18, 'arm', 6.7, 'MPa', 7)
+('little_mcp_flex_ext', 'corner', 'F', 41, 'arm', 25.8, 'MPa', 7)
+('index_pip_ext', 'corner', 'F', 45, 'arm', 23.4, 'MPa', 7)
+('middle_mcp_abd_ext', 'lane', 'F', 17, 'arm', 9.4, 'MPa', 7)
+('index_mcp_flex_ext', 'lane', 'F', 23, 'arm', 3.1, 'MPa', 4)
+('index_pip_flex', 'lane', 'F', 14, 'arm', 6.3, 'MPa', 4)
+('thumb_mcp_flex_flex', 'corner', 'F', 26, 'arm', 15.5, 'MPa', 3)
+('index_pip_ext', 'lane', 'F', 21, 'arm', 2.7, 'MPa', 3)
+('middle_mcp_abd_flex', 'lane', 'F', 27, 'arm', 2.3, 'MPa', 3)
+('index_mcp_abd_ext', 'lane', 'F', 23, 'arm', 2.7, 'MPa', 3)
+('little_mcp_flex_ext', 'lane', 'F', 25, 'arm', 2.5, 'MPa', 2)
+('ring_mcp_flex_flex', 'lane', 'F', 20, 'arm', 2.4, 'MPa', 2)
+('ring_mcp_abd_ext', 'lane', 'F', 15, 'arm', 2.7, 'MPa', 2)
+cover back 0.5 {}
+cover back 5 {}
+cover back 12 {}
+cover palm 0.5 {}
+cover palm 5 {}
+cover palm 12 {}

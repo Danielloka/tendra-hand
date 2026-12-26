@@ -1,96 +1,108 @@
 # Tendra Hand
 
-**An open-source, tendon-driven, 3D-printed robotic hand, built to match the dexterity of a human hand.**
+**Cook a meal. Fold the laundry. Pick up a tool and use it.**
 
-**The ultimate goal:** a robot that can do what humans do (cook, do chores, use tools) just as well as a person. Not only picking things up, but understanding a task and carrying it out. The hand is the focus, because almost everything useful people do goes through their hands, and it is the hardest part to get right.
+**The goal is a robot that can do what people do, just as well.** Not only pick things up, but understand a task and carry it out. Tendra Hand is the first step, and it starts with the hardest part: the hand.
 
-Tendra Hand starts there: a hardware + software project to build a humanoid robotic hand with the same degrees of freedom as a human hand, then the senses and AI to use it for real tasks, and to share *everything* openly: CAD files, printable parts, firmware, control software, simulation, AI models and research notes.
+![Tendra Hand lying across the picture in a dark studio, seen from the back: white forearm, the white cover on the back of the hand and black fingertips.](media/screenshots/2026-12-26-tendra-hand-studio-main.jpg)
 
-| The hand that is built | The hand being designed |
+[**tendrahand.com**](https://tendrahand.com) · [Docs](https://docs.tendrahand.com) · [Waitlist](https://tendrahand.com/waitlist) · [Run it in simulation](#move-it-yourself-in-two-minutes)
+
+## Why start with the hand?
+
+Almost everything useful we do goes through our hands. Cracking an egg, turning a key, holding a knife. Kitchens, tools and doors are all shaped for them. Most robots today do one job over and over in a factory; a home is a little new every time, and a simple two-claw gripper can't handle it.
+
+So we build a hand like ours first, then give it senses, then teach it. And we share *everything*: the 3D design, the code, the simulation, and the ideas that didn't work.
+
+## The road from a hand to a helper
+
+1. **A hand as capable as ours.** *We are here.*
+2. **Senses.** Touch in the fingertips and eyes on the world.
+3. **Learned skills.** From practice and from people: pouring, cutting, folding, using tools.
+4. **Understanding tasks.** Ask in plain words, and it plans the steps.
+5. **At work in a real home.** Two arms and two hands, helping safely around people.
+
+Every step takes many versions: build, test, learn, build a better one. The detailed plan is in the [roadmap](docs/roadmap.md).
+
+## The hand today
+
+| Shell turned to glass | Taken apart |
 |---|---|
-| ![The whole thumb and index prototype from above, from fingertips to the motor column and its cables.](media/photos/2026-09-29-v0-prototype-full-length.jpg) | ![The white five-finger Tendra Hand V1 in simulation, palm forward, fingers slightly curled and the thumb swung out.](media/screenshots/2026-10-19-v1-hand-render.png) |
-| **V0**, on the bench: thumb, index, tendons and the stepper column. | **V1** in simulation: five fingers, 20 joints, motors in the forearm. |
+| ![Tendra Hand with a see-through shell: black motors in the forearm and a bundle of blue tendons in clear tubes running through the wrist to the fingers.](media/screenshots/2026-12-26-tendra-hand-studio-glass.jpg) | ![Tendra Hand taken apart in a dark studio, seen from the back: finger segments, palm with its cover lifted off, wrist and forearm with the motors beside it, held together by blue tendons.](media/screenshots/2026-12-26-tendra-hand-studio-apart.jpg) |
 
-> **Status (December 2026)**  
-> - **V0** (thumb + index, 8 stepper joints): prototype built; focus is smooth motion and digital twin.  
-> - **V1** (full 5-finger hand, 20 joints / 16 smart servos): **designed and simulated**. Physical build is in progress.  
-> - Full build guide, BOM, and ready-to-print package will be published after the first successful V1 assembly and basic characterisation.  
-> See the [roadmap](docs/roadmap.md) for phases and “done when” criteria.
+| | |
+|---|---|
+| **20 joints** | Four in each finger, and four in a thumb that swings across the palm |
+| **16 smart motors** | All in the forearm, where your muscles are too. None in the fingers |
+| **32 tendons** | Two per motor, each in its own low-friction tube: one closes, one opens |
+| **94 N** | Peak pull on a single tendon, like lifting 9 kg (calculated) |
+| **0.2 s** | For a finger joint to close all the way (calculated, no load) |
+| **0 motors in the fingers** | They stay slim and light |
+| **45 cm** | From fingertip to elbow, about the size of a person's arm |
+| **3D-printed** | Designed for an ordinary 3D printer |
+
+> **Status (December 2026):** a first prototype (thumb and index finger) is built. The full hand above is designed and moves in simulation, but is **not built yet**; that comes next, together with new firmware. It is the current version, not the final one.
 
 ## How it works
 
+![Close-up of the see-through forearm: two columns of motors with spools, and tendons gathering into one bundle towards the wrist.](media/screenshots/2026-12-26-tendra-hand-studio-forearm.jpg)
+
+- **Tendons.** Each motor winds one closed loop of cord. Turn one way and the joint bends; turn the other way and it straightens.
+- **Fingers.** Knuckle sideways, knuckle, middle joint and fingertip. The fingertip follows the middle joint, much like yours does.
+- **Motors.** Feetech HLS3606M servos that report their position, load, current and temperature.
+- **Brain.** A PC does the thinking (Python, simulation, AI). An ESP32-S3 moves the motors.
+
 ```
-┌──────────────────────────┐   USB-C (serial)   ┌───────────────────────┐        ┌──────────────┐
-│ PC (Python)              │ ─────────────────▶ │ ESP32-S3              │ ─────▶ │ Motors       │
-│ • high-level control     │    joint targets   │ • low-level motor     │        │ → tendons    │
-│ • AI / learning          │ ◀───────────────── │   control (firmware)  │        │ → joints     │
-│ • MuJoCo digital twin    │    joint states    │ • hardware abstraction│        └──────────────┘
-└──────────────────────────┘                    └───────────────────────┘
+PC (Python, MuJoCo, AI)  ──USB-C──▶  ESP32-S3  ──▶  16 servos  ──▶  tendons  ──▶  20 joints
 ```
 
-- **Mechanics:** PLA/PETG printed skeleton (TPU fingertip pads planned). Each joint is pulled both ways by a tendon loop on its own motor.
-- **Actuators:** 28BYJ-48 steppers + ULN2003 drivers (V0). The simulated V1 model uses Feetech **SCS0009** servos. The forearm now being printed uses Feetech **HLS3606M** servos (16 in the hand, 2 in the wrist), which add current sensing.
-- **Controller:** ESP32-S3, firmware built with PlatformIO.
-- **Simulation:** [MuJoCo](https://mujoco.org/), with a digital twin that mirrors and can drive the real hand.
+All the numbers: [specifications](https://docs.tendrahand.com/specs).
 
-### Current prototype: 8 DOF (V0)
+## Move it yourself, in two minutes
 
-| Finger | Joints |
-|---|---|
-| Index | MCP side-to-side, MCP bend, PIP, DIP |
-| Thumb | base rotation, CMC bend, MCP, IP |
+No hardware and no graphics card needed. With [uv](https://docs.astral.sh/uv/) installed:
 
-V1 adds the remaining three fingers and uses 16 smart servos (DIPs are mechanically coupled to the PIPs).
+```bash
+git clone https://github.com/Danielloka/tendra-hand.git
+cd tendra-hand
+uv sync
+uv run python sim/view.py      # the full hand, one slider per motor
+uv run python sim/teleop.py    # hold your hand up to a webcam, and it copies you
+```
 
 ## Servo partner: Feetech
 
 <img src="media/photos/2026-12-14-feetech-hls3606m-servo.jpg" width="320" alt="A black and red Feetech HLS3606M servo with its output shaft on top and a thin cable.">
 
-Tendra Hand V1 is built around the **[Feetech HLS3606M](https://www.feetechrc.com/720955)**, and Feetech is sponsoring the servos for the full hand. Thank you, Feetech!
+Tendra Hand is built around the **[Feetech HLS3606M](https://www.feetechrc.com/720955)**, and Feetech is sponsoring the servos for the full hand. Thank you, Feetech!
 
-It is an amazing motor for a tendon-driven hand. It is small enough that 16 of them fit in a forearm, and its **constant-current (force) mode** lets a finger grip with a set force instead of only going to a position, so it can hold an egg as well as a tool. A magnetic encoder gives a precise position, and every servo reports its position, load, current and temperature over one shared data cable. That is exactly what a hand that has to learn to feel what it holds needs.
+It is small enough that 16 fit in a forearm, and its **constant-current (force) mode** lets a finger grip with a set force instead of only going to a position. That is what you want when the next thing to hold might be an egg or a hammer.
 
-Want to build your own? Get the servos from [Feetech](https://www.feetechrc.com/720955) (single-shaft HL-3606-C001); the full parts list is in [`hardware/BOM.md`](hardware/BOM.md).
+The full parts list is in [`hardware/BOM.md`](hardware/BOM.md).
 
 <sub>Product photo: Feetech. It is not covered by the project's CC BY 4.0 media licence.</sub>
 
-## Repository layout
+## What's in here
 
 | Folder | Contents |
 |---|---|
-| [`hardware/`](hardware/) | CAD (Fusion 360 + STEP), print files, electronics, robot description (URDF) |
-| [`firmware/`](firmware/) | ESP32-S3 firmware (PlatformIO) |
-| [`sim/`](sim/) | MuJoCo models, model converter, digital twin |
+| [`hardware/`](hardware/) | The complete hand in 3D, CAD, print files, electronics and the parts list |
+| [`firmware/`](firmware/) | ESP32-S3 firmware (PlatformIO): servo bench test and fingertip sensors |
+| [`sim/`](sim/) | MuJoCo simulation of the full hand, left and right, and webcam control |
 | [`software/`](software/) | PC-side Python: hand API, control, calibration, AI |
 | [`docs/`](docs/) | Roadmap, guides and a [summary of the research](docs/research.md) |
 | [`website/`](website/) | Project website source |
+| [`archive/`](archive/) | The first prototype and older code, kept for reference |
 | [`media/`](media/) | Photos, videos, screenshots and diagrams of the project, with a catalog |
 
-## Getting started
+- The complete hand as 3D files: [`hardware/robot_description/v1_export/`](hardware/robot_description/v1_export/)
+- Decisions and lessons: [`docs/research.md`](docs/research.md)
 
-The simulation and digital-twin software are the most mature parts today:
+A complete print package and assembly guide come after the first hand is built and tested, so you get instructions that work.
 
-```bash
-uv sync
-uv run python sim/view.py --v1          # full V1 hand in MuJoCo
-uv run python sim/twin.py --fake        # digital twin (software ESP32)
-```
+## Join in
 
-- Robot model: [`hardware/robot_description/`](hardware/robot_description/)
-- Plan: [`docs/roadmap.md`](docs/roadmap.md)
-- Key decisions and lessons: [`docs/research.md`](docs/research.md)
-- Illustrated design notes: [how the hand works](docs/design/how-the-hand-works.md), [what we chose](docs/design/what-we-chose.md), [technical note](docs/design/technical-note.md)
-
-**Physical build:** V1 assembly is in progress. A complete build guide, bill of materials, and print package will be added once the first hand is successfully assembled and characterised. Until then, the CAD and simulation are the primary references.
-
-## Branches
-
-- **`main`** (this branch): the clean, public project: hardware, firmware, software, simulation, docs and the website.
-- **[`dev`](https://github.com/Danielloka/tendra-hand/tree/dev/)**: the working branch with everything, including the full [research log](https://github.com/Danielloka/tendra-hand/blob/dev/research/log.md), experiments, AI research notes, cloud design studies (`cloud-claude/`) and internal tools. New work happens there and is copied to `main` when it's ready.
-
-## Contributing
-
-The project is in an early stage. Ideas, issues and questions are welcome — open an issue on GitHub. A fuller contribution guide will appear together with the V1 build documentation.
+Ideas, questions and sharp criticism are all welcome: open an issue. Want a hand of your own, as parts or ready-built? [Get on the waitlist](https://tendrahand.com/waitlist).
 
 ## License
 

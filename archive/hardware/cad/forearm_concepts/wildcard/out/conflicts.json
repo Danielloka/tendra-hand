@@ -1,0 +1,9 @@
+{
+ "pins": 62,
+ "pins_through_another_strand": 29,
+ "of_these_on_the_outer_plane": 18,
+ "eyelets": 53,
+ "eyelets_on_another_strand": 7,
+ "eyelets_overlapping_an_eyelet": 38,
+ "strands_with_a_conflict": 28
+}

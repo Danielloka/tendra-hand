@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "hardware" / "robot_description" / "v1_export"
 DST = ROOT / "hardware" / "robot_description" / "v1_export_left"
 
-MIRROR_X_MM = -33.5  # the plane x = -33.5 mm: through the forearm axis and the wrist point
+MIRROR_X_MM = -27.53  # through the forearm axis and the wrist centre (-33.5 until 2026-12-26, the old forearm)
 
 
 def point(p) -> list[float]:
@@ -46,6 +46,11 @@ def point(p) -> list[float]:
 def direction(v) -> list[float]:
     """A direction reflected in the mirror plane."""
     return [-float(v[0]), float(v[1]), float(v[2])]
+
+
+def axial(v) -> list[float]:
+    """A rotation axis reflected so that a positive turn stays the mirrored motion (still closing-positive)."""
+    return [float(v[0]), -float(v[1]), -float(v[2])]
 
 
 # ----- STL ---------------------------------------------------------------------------------------
@@ -86,7 +91,7 @@ def mirror_spec(spec: dict) -> dict:
         f"{MIRROR_X_MM} mm, made by hardware/cad/mirror_export.py. Do not edit."
     )
     out["joints"] = [
-        {**j, "point_mm": point(j["point_mm"]), "axis": direction(j["axis"])}
+        {**j, "point_mm": point(j["point_mm"]), "axis": axial(j["axis"])}
         for j in spec["joints"]
     ]
     return out
@@ -162,6 +167,9 @@ def main() -> int:
     for path, content in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
+    for old in (DST / "meshes").glob("*.stl"):
+        if old not in files:
+            old.unlink()  # a part that no longer exists on the right hand
     print(f"Wrote {len(files)} files to {DST.relative_to(ROOT)}")
     return 0
 

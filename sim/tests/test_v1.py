@@ -8,7 +8,7 @@ passive tendon `<f>_dip_link` whose length must stay constant along that curve.
 """
 
 import json
-import re
+import math
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -19,11 +19,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import convert_v1 as cv
+from tendra.joints import V1
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG_V1 = ROOT / "firmware" / "include" / "config_v1.h"
 
-# Servo ID order (ID = index + 1), the contract with firmware/include/config_v1.h and software/.
+# Servo ID order (ID = index + 1), the contract with software/tendra/joints.py and software/.
 SERVO_ORDER = [
     "index_pip",
     "index_mcp_flex",
@@ -58,11 +58,13 @@ EXPECTED_TIP_MOTION = {
         for j in ("mcp_flex", "pip", "dip")
     },
     **{f"{f}_mcp_abd": X for f in ("index", "middle", "ring", "little")},  # toward the thumb
-    "thumb_cmc_rot": -X,  # across the palm (opposition)
-    "thumb_cmc_flex": Z,  # thumb curls toward the fingers
-    "thumb_mcp_flex": Z,
-    "thumb_ip": Z,
+    "thumb_cmc_rot": -X,  # across the palm (opposition), measured with the thumb bent (START_DEG)
+    "thumb_cmc_flex": -X,  # thumb curls across the palm
+    "thumb_mcp_flex": -X,
+    "thumb_ip": -X,
 }
+# The straight thumb lies along its cmc_rot axis, so turning the base only moves the tip once it is bent.
+START_DEG = {"thumb_cmc_rot": {"thumb_cmc_rot": -50, "thumb_cmc_flex": 45}}
 
 
 def drum_mm(joint):
@@ -89,10 +91,11 @@ def model():
 
 
 def firmware_joints() -> list[tuple[str, int, float, float]]:
-    """(name, servo_id, min_deg, max_deg) from config_v1.h, in file order."""
-    text = CONFIG_V1.read_text(encoding="utf-8")
-    pattern = r'\{"(\w+)",\s*(\d+),\s*(-?\d+(?:\.\d+)?)\s*\*\s*kDegToRad,\s*(-?\d+(?:\.\d+)?)\s*\*\s*kDegToRad'
-    return [(n, int(i), float(lo), float(hi)) for n, i, lo, hi in re.findall(pattern, text)]
+    """(name, servo_id, min_deg, max_deg) of the PC software's joint table (the next firmware must match it too)."""
+    return [
+        (n, i, math.degrees(lo), math.degrees(hi))
+        for n, i, (lo, hi) in zip(V1.joint_names, V1.servo_ids, V1.joint_limits, strict=True)
+    ]
 
 
 def qadr(model, joint: str) -> int:
@@ -185,8 +188,8 @@ def test_mass_is_plausible_for_pla(model):
         sum(model.body_mass[i] for i, n in enumerate(names) if model.body_jntnum[i] > 0) * 1000
     )
     palm_g = model.body_mass[model.body("palm").id] * 1000
-    assert 70 < moving_g < 150, moving_g  # 98 g at the 2026-09-28 export
-    assert 100 < palm_g < 260, palm_g  # 188 g solid; printed with ~30% infill it is far lighter
+    assert 70 < moving_g < 180, moving_g  # 127 g at the 2026-12-26 export
+    assert 25 < palm_g < 60, palm_g  # 38 g solid (the slim palm; the old block was 188 g)
 
 
 def test_no_contacts_when_straight(model):
@@ -202,9 +205,11 @@ def test_no_contacts_when_straight(model):
 def test_positive_closes(model, joint):
     data = mujoco.MjData(model)
     tip = f"{joint.split('_')[0]}_tip"
+    for name, deg in START_DEG.get(joint, {}).items():
+        data.qpos[qadr(model, name)] = np.radians(deg)
     mujoco.mj_kinematics(model, data)
     start = data.site(tip).xpos.copy()
-    data.qpos[qadr(model, joint)] = np.radians(10)
+    data.qpos[qadr(model, joint)] += np.radians(10)
     mujoco.mj_kinematics(model, data)
     moved = data.site(tip).xpos - start
     assert np.linalg.norm(moved) > 1e-3
@@ -453,13 +458,10 @@ def test_actuator_drives_only_its_own_joint(model):
         assert np.abs(moment - expected).max() < 0.02
 
 
-def test_servo_ratio_matches_the_firmware():
-    """servo_per_joint in firmware/include/config_v1.h = drum radius / spool radius."""
-    import re
-
-    cfg = (Path(__file__).resolve().parents[2] / "firmware" / "include" / "config_v1.h").read_text()
-    for name, ratio in re.findall(r'\{"(\w+)",\s*\d+,[^}]*?,\s*([\d.]+)f,\s*-?\d+\}', cfg):
-        assert float(ratio) == pytest.approx(cv.servo_per_joint(name)), name
+def test_servo_ratio_matches_the_pc_software():
+    """servo_per_joint in tendra.joints = drum radius / spool radius."""
+    for name, ratio in zip(V1.joint_names, V1.servo_per_joint, strict=True):
+        assert ratio == pytest.approx(cv.servo_per_joint(name)), name
 
 
 THUMB = ["thumb_cmc_rot", "thumb_cmc_flex", "thumb_mcp_flex", "thumb_ip"]

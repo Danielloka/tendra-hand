@@ -1,0 +1,46 @@
+{
+ "shell_pad": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 0.786
+ },
+ "seconds_shell_pad": 13.9,
+ "shell_nail": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 0.582
+ },
+ "seconds_shell_nail": 30.8,
+ "bone": {
+  "solids": 1,
+  "valid": true,
+  "cm3": 7.179
+ },
+ "pads_in_shell_mm3": 0.0,
+ "pads_in_bone_mm3": 0.0,
+ "pads_in_board_mm3": 0.0,
+ "board_and_chips_in_shell_mm3": 0.0,
+ "chip_to_magnet_or_bone_mm": 0.7,
+ "plug_to_block_mm": 2.074,
+ "board_to_bone_mm": 0.85,
+ "bone_area_mm2": {
+  "9.7": 50.7,
+  "13.5": 41.3,
+  "18.5": 48.6
+ },
+ "pads_with_room_mm3": 0.0,
+ "touch_when_moved_0.3_mm3": {
+  "rest": 0.0,
+  "+x": 0.0,
+  "-x": 0.0,
+  "+y": 0.0,
+  "-y": 0.0,
+  "+z": 0.0,
+  "-z": 0.0
+ },
+ "seconds_bone": 3.2,
+ "cavity_past_min_wall_mm3": 0.0,
+ "screw_near_surface_mm3": 0.0,
+ "seconds_wall": 21.1,
+ "PASS": true
+}

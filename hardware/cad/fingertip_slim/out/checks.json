@@ -1,0 +1,216 @@
+{
+ "one_piece": {
+  "shell_pad": 1,
+  "shell_nail": 1,
+  "sleeve": 1,
+  "cap": 1,
+  "bone": 1
+ },
+ "zero": {
+  "shell_pad in shell_nail": 0.0,
+  "shell_pad in sleeve": 0.0,
+  "shell_pad in cap": 0.0,
+  "shell_pad in bone": 0.0,
+  "shell_nail in sleeve": 0.0,
+  "shell_nail in cap": 0.0,
+  "shell_nail in bone": 0.0,
+  "sleeve in cap": 0.0,
+  "sleeve in bone": 0.0,
+  "cap in bone": 0.0,
+  "wires in solid": 0.0,
+  "silicone pads in bone": 0.0,
+  "silicone pads in shell": 0.0,
+  "swollen pads (0.3) in bone": 0.0,
+  "magnet board in shell": 0.0,
+  "tab parts in cap": 0.0,
+  "flex in shell": 0.0,
+  "shell moved 0.3 +x hits bone": 0.0,
+  "shell moved 0.3 -x hits bone": 0.0,
+  "shell moved 0.3 +y hits bone": 0.0004,
+  "shell moved 0.3 -y hits bone": 0.0,
+  "shell moved 0.3 +z hits bone": 0.0,
+  "shell moved 0.3 -z hits bone": 0.0,
+  "cavity nearer than 0.9 to the shell's outside": 0.0005,
+  "cavity nearer than 1.0 to the pad face": 0.0,
+  "cap roof thinner than 0.8": 0.0,
+  "screw tip nearer than 0.4 to the pad face": 0.0
+ },
+ "finger_2_closed": false,
+ "bend_overlap_mm3 (deg: owner's tip, this tip)": {
+  "-10": [
+   20.9835,
+   20.0859
+  ],
+  "-5": [
+   5.2619,
+   5.2619
+  ],
+  "0": [
+   0.0,
+   0.0
+  ],
+  "15": [
+   0.0,
+   0.0
+  ],
+  "30": [
+   0.0,
+   0.0
+  ],
+  "45": [
+   0.0,
+   0.0
+  ],
+  "60": [
+   0.0,
+   0.0
+  ],
+  "75": [
+   0.0,
+   0.0
+  ],
+  "85": [
+   0.0,
+   0.0
+  ],
+  "95": [
+   11.9641,
+   7.5632
+  ]
+ },
+ "bone_area_mm2": {
+  "6.5": 72.3,
+  "7.4": 30.2,
+  "9.7": 31.4,
+  "13.5": 25.9,
+  "15.4": 27.3,
+  "18.5": 31.4
+ },
+ "size": {
+  "this": [
+   [
+    -6.5,
+    -7.51,
+    -7.52
+   ],
+   [
+    6.5,
+    8.49,
+    28.48
+   ]
+  ],
+  "owner": [
+   [
+    -6.5,
+    -7.51,
+    -7.52
+   ],
+   [
+    6.5,
+    8.49,
+    28.48
+   ]
+  ]
+ },
+ "board_inside_mm (deepest)": {
+  "shell_pad": -0.055,
+  "shell_nail": -0.055,
+  "sleeve": -0.052,
+  "cap": -0.105,
+  "bone": -0.468
+ },
+ "jump where the strip leaves the sheet_mm": 0.041,
+ "skin over the strip, thinnest": 0.5,
+ "gap between skin and film_mm3": 0.02,
+ "skin over the grid, middle -> edge (mean)": [
+  0.71,
+  0.71,
+  0.67,
+  0.62,
+  0.58
+ ],
+ "skin over the grid, thinnest": 0.56,
+ "vias in a bend": [],
+ "stiffener in a bend_mm2": 0.0,
+ "board_strain_pct (squeezed, stretched)": [
+  -1.96,
+  0.99
+ ],
+ "board over 1 % strain_mm2": 3.6,
+ "added_outside_owner_mm3": 172.9,
+ "not_zero": {},
+ "side_wall_mm (thinnest: -x, +x)": [
+  1.25,
+  1.2
+ ],
+ "folded_ok": true,
+ "PASS": true,
+ "force": {
+  "rest_mT": 49.9,
+  "peak_mT": 67.2,
+  "noise_mN_1_frame": [
+   389.0,
+   177.0,
+   144.0
+  ],
+  "noise_mN_8_frames": [
+   138.0,
+   62.0,
+   51.0
+  ],
+  "noise_mN_30_frames": [
+   71.0,
+   32.0,
+   26.0
+  ],
+  "noise_mNmm_8_frames": [
+   640.0,
+   864.0,
+   349.0
+  ],
+  "steel_N": [
+   -0.0,
+   0.063,
+   0.0
+  ],
+  "steel_Nmm": [
+   0.01,
+   -0.0,
+   0.0
+  ],
+  "warm_N_per_K": [
+   -0.0,
+   -0.143,
+   0.0
+  ],
+  "evenness": 9.7,
+  "move_mm": {
+   "pad 20 N": 0.13,
+   "pad near the joint 20 N": 0.238,
+   "pad end 20 N": 0.306,
+   "tip 15 N": 0.198,
+   "side 10 N": 0.087,
+   "nail tip 10 N": 0.242,
+   "pull off 5 N": 0.088,
+   "shear along 10 N": 0.179,
+   "shear across 10 N": 0.326,
+   "20 N + 12 N shear": 0.415,
+   "rated: 15 N + 9 N shear": 0.311
+  },
+  "k_N_per_mm": [
+   238.0,
+   197.0,
+   87.0
+  ],
+  "builds": {
+   "n": 200,
+   "median_mT": 80.5,
+   "p99_mT": 135.7,
+   "over_160_mT_pct": 0.0
+  }
+ },
+ "film_size_mm": [
+  10.49,
+  15.75
+ ]
+}

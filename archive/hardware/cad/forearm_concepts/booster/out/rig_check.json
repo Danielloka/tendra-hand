@@ -1,0 +1,93 @@
+{
+ "printed": {
+  "rig_base": {
+   "valid": true,
+   "solids": 1,
+   "cm3": 125.8,
+   "size": [
+    142,
+    72,
+    85
+   ]
+  },
+  "rig_cheek1": {
+   "valid": true,
+   "solids": 1,
+   "cm3": 19.5,
+   "size": [
+    36,
+    13,
+    79
+   ]
+  },
+  "rig_cheek2": {
+   "valid": true,
+   "solids": 1,
+   "cm3": 19.5,
+   "size": [
+    36,
+    13,
+    79
+   ]
+  },
+  "rig_idler_pulley": {
+   "valid": true,
+   "solids": 1,
+   "cm3": 2.4,
+   "size": [
+    17,
+    13,
+    17
+   ]
+  },
+  "rig_proximal": {
+   "valid": true,
+   "solids": 1,
+   "cm3": 8.5,
+   "size": [
+    56,
+    22,
+    17
+   ]
+  },
+  "rig_prox_arm": {
+   "valid": true,
+   "solids": 1,
+   "cm3": 4.1,
+   "size": [
+    52,
+    26,
+    19
+   ]
+  },
+  "rig_distal": {
+   "valid": true,
+   "solids": 1,
+   "cm3": 7.1,
+   "size": [
+    48,
+    23,
+    16
+   ]
+  }
+ },
+ "clash": {},
+ "stroke": {
+  "-10/0": {},
+  "20/20": {},
+  "45/45": {},
+  "70/0": {},
+  "45/70": {
+   "distal x base": 388.63
+  },
+  "0/90": {},
+  "70/60": {
+   "distal x base": 1579.76
+  }
+ },
+ "predict_N": {
+  "servo 2 alone, PIP pinned straight (= today's MCP)": 7.7,
+  "both servos, shared loop": 14.3,
+  "kg_on_scale": 1.46
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "failures": [
+  "driver face->top_plate at [22.6, -23.0, -158.5] x face+: 91.48",
+  "driver face->top_plate at [-22.6, 23.0, -158.5] x face-: 91.48",
+  "screws meet: tab->spine 0 [-8.2, 0.0, -261.2] / cap->rail [0.0, 0.0, -268.0]: 0.25",
+  "screws meet: tab->spine 0 [8.2, 0.0, -261.2] / cap->rail [0.0, 0.0, -268.0]: 0.25",
+  "screws meet: tab->spine 7 [-8.2, 0.0, -167.2] / top->rail [0.0, 0.0, -160.0]: 0.25",
+  "screws meet: tab->spine 7 [8.2, 0.0, -167.2] / top->rail [0.0, 0.0, -160.0]: 0.25"
+ ],
+ "info": {
+  "screws": 118,
+  "least_thread_mm": 4.0,
+  "closest_screws_mm": 0.25,
+  "seconds": 42.3
+ }
+}

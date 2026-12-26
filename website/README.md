@@ -25,7 +25,7 @@ npm run lint && npm run typecheck
 | Build-log posts (newest first by `date`) | `content/log/YYYY-MM-DD-slug.mdx` |
 | Parts list, gallery items | `content/data/bom.json`, `content/data/gallery.json` |
 | Site name, nav, footer, GitHub URL, domain | `content/site.json` |
-| The 3D model | put `public/models/hand.glb`, then set `HAND_MODEL_URL` in `src/components/three/model.ts` (see `public/models/README.md`) |
+| The 3D model | run `scripts/hand-to-glb.py` (see `public/models/README.md`) |
 
 MDX pages can use `<Callout>`, `<Figure>`, `<Video>`, `<Placeholder>`, `<StatusBadge>`, `<CardGrid>`/`<Card>`, `<Steps>`/`<Step>`, `<BomTable />` and `<Roadmap />` without importing them. Code fences take a title: ```` ```sh title="Terminal" ````. Search `TODO` to find every placeholder.
 

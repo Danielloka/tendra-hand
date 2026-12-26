@@ -1,0 +1,12 @@
+start -0.012 {'gap': 2.12, 'r_min': 12.48, 'module_clear': -0.0, 'shell_clear': 0.28, 'max_turn_deg': 159.33, 'mean_turn_deg': 124.71}
+0 ('swap', 'S7P', 'S2P') 0.05 {'gap': 2.16, 'r_min': 12.55, 'module_clear': 0.0, 'shell_clear': 0.28, 'max_turn_deg': 159.3, 'mean_turn_deg': 127.5}
+0 ('swap', 'S5P', 'S5N') 0.07 {'gap': 2.13, 'r_min': 12.67, 'module_clear': -0.0, 'shell_clear': 0.28, 'max_turn_deg': 159.12, 'mean_turn_deg': 127.71}
+0 ('flip', 'S4P') 0.088 {'gap': 2.18, 'r_min': 12.6, 'module_clear': -0.0, 'shell_clear': 0.28, 'max_turn_deg': 153.28, 'mean_turn_deg': 128.35}
+0 ('swap', 'S4P', 'S6P') 0.121 {'gap': 2.17, 'r_min': 12.69, 'module_clear': -0.0, 'shell_clear': 0.28, 'max_turn_deg': 157.12, 'mean_turn_deg': 128.52}
+0 ('swap', 'S1N', 'S7N') 0.151 {'gap': 2.15, 'r_min': 12.78, 'module_clear': -0.0, 'shell_clear': 0.28, 'max_turn_deg': 154.38, 'mean_turn_deg': 127.52}
+0 ('swap', 'S5N', 'S6P') 0.184 {'gap': 2.19, 'r_min': 12.77, 'module_clear': 0.02, 'shell_clear': 0.28, 'max_turn_deg': 154.4, 'mean_turn_deg': 127.25}
+0 ('swap', 'S0N', 'S2N') 0.193 {'gap': 2.22, 'r_min': 12.71, 'module_clear': 0.0, 'shell_clear': 0.28, 'max_turn_deg': 155.2, 'mean_turn_deg': 125.95}
+0 ('swap', 'S0P', 'S7P') 0.202 {'gap': 2.17, 'r_min': 12.84, 'module_clear': 0.0, 'shell_clear': 0.28, 'max_turn_deg': 154.77, 'mean_turn_deg': 126.48}
+0 ('swap', 'S4N', 'S6N') 0.236 {'gap': 2.16, 'r_min': 12.9, 'module_clear': -0.0, 'shell_clear': 0.28, 'max_turn_deg': 149.93, 'mean_turn_deg': 125.26}
+0 ('swap', 'S3P', 'S0P') 0.292 {'gap': 2.32, 'r_min': 12.71, 'module_clear': 0.0, 'shell_clear': 0.28, 'max_turn_deg': 149.79, 'mean_turn_deg': 126.56}
+final {'gap': 2.1, 'r_min': 20.24, 'module_clear': -0.0, 'shell_clear': 0.28, 'max_turn_deg': 150.61, 'mean_turn_deg': 130.12}

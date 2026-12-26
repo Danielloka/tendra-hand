@@ -1,0 +1,98 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-22T19:47:35",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "v3_wrench.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Gjeldende konfigurasjon inkluderer ikke fotavtrykkbiblioteket 'v3'",
+            "items": [
+                {
+                    "description": "Fotavtrykk U4",
+                    "pos": {
+                        "x": 102.2,
+                        "y": 89.6
+                    },
+                    "uuid": "685f4f1a-fdce-4506-99ba-b41d590cba84"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Gjeldende konfigurasjon inkluderer ikke fotavtrykkbiblioteket 'v3'",
+            "items": [
+                {
+                    "description": "Fotavtrykk U2",
+                    "pos": {
+                        "x": 102.2,
+                        "y": 84.6
+                    },
+                    "uuid": "bdab7ffb-8a4b-465b-9916-23da7d92560b"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Gjeldende konfigurasjon inkluderer ikke fotavtrykkbiblioteket 'v3'",
+            "items": [
+                {
+                    "description": "Fotavtrykk U3",
+                    "pos": {
+                        "x": 97.8,
+                        "y": 89.6
+                    },
+                    "uuid": "bdb01a96-2101-4780-b04a-15c64a23c746"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Gjeldende konfigurasjon inkluderer ikke fotavtrykkbiblioteket 'v3'",
+            "items": [
+                {
+                    "description": "Fotavtrykk U1",
+                    "pos": {
+                        "x": 97.8,
+                        "y": 84.6
+                    },
+                    "uuid": "eff7bf68-263e-4c6e-99e0-c7adf75b7427"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        }
+    ]
+}

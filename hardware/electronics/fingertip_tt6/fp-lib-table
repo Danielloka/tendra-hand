@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "tt6")(type "KiCad")(uri "${KIPRJMOD}/lib/tt6.pretty")(options "")(descr "Tendra TT6 fingertip footprints"))
+)

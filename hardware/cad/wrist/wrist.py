@@ -469,10 +469,10 @@ MODULE_SCREWS_BACK = [
     (24.0, -45.0),
     (33.0, -60.0),
 ]  # (|x|, z) of the 2 M3 per module into the back column
-MODULE_SCREWS_FOOT = [
-    (34.3, -11.4),
-    (34.3, 11.4),
-]  # (|x|, y) of the 2 M3 per module down into the lane plate
+# The modules' foot no longer screws into the lane plate (2026-12-14: the 3 mm plate can't take an M3 insert, the
+# screw head hit the outer wall and no driver reached it under the servo shelf). The module has lips in the
+# transition's rebates beside the opening, like the rigid spacer's side plugs: 4 x M2 x 8 from outside into the
+# transition's bosses (forearm.side_lips, forearm.plug_screws).
 
 
 def make_forearm_top():
@@ -584,11 +584,24 @@ TAB_HOLE_X = (
     SX - P.HLS_HOLE_X[1],
 )  # outer / inner tab hole x (the case points inward)
 SCREW_TOP = -14.0
-SCREW_BOTTOM = P.COUPLER_Z[0] + 2.7  # inside the coupler
+SCREW_BOTTOM = P.COUPLER_Z[0] + 2.1  # inside the coupler, just above the horn screw head pocket
 
 
 def carriage_bottom(ball_z: float) -> float:
     return ball_z - (CAR["h"] - CAR["plate_t"] / 2)
+
+
+def _module_side(m):
+    """Lips in the transition's rebates (screwed from outside) and the outer wall made flush with the transition's
+    tapered shell below the interface (it stood up to 0.4 proud at the bottom)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "forearm"))
+    import forearm as FA  # the transition's shell, rebates and screws (imported here: forearm reads wrist_params)
+
+    dz = cq.Vector(0, 0, FA.BAY_Z0)  # bay frame -> wrist frame
+    z1 = P.FRAME_Z_BOTTOM - 0.3
+    lips = FA.side_lips(MODULE_BOTTOM - FA.BAY_Z0, z1 - FA.BAY_Z0, WALL_OUT_Y - 1.0).translate(dz)
+    keep = FA.shell_envelope().translate(dz).fuse(box(-100, 100, -100, 100, P.FRAME_Z_BOTTOM - 0.01, 100))
+    return m.intersect(keep).fuse(lips).clean()
 
 
 def make_module():
@@ -644,12 +657,7 @@ def make_module():
     m = m.cut(cyl_z(PLATE_Z[0] - 0.1, P.BEARING_Z[0] + 0.1, SX, SY, 4.7))
     for y in (-P.HLS_TAB_HOLE_Y, P.HLS_TAB_HOLE_Y):  # outer tab: 2 x M2 self-tapping (1.6 pilot)
         m = m.cut(cyl_z(P.SERVO_TOP_Z + P.HLS_TAB_Z[0] - 4.1, P.SERVO_TOP_Z + P.HLS_TAB_Z[0] + 0.1, TAB_HOLE_X[0], y, 0.8))
-    m = m.cut(
-        cyl_z(MODULE_BOTTOM - 0.1, MODULE_BOTTOM + 5.1, *MODULE_SCREWS_FOOT[0], P.M3_CLEAR / 2)
-    )
-    m = m.cut(
-        cyl_z(MODULE_BOTTOM - 0.1, MODULE_BOTTOM + 5.1, *MODULE_SCREWS_FOOT[1], P.M3_CLEAR / 2)
-    )
+    m = _module_side(m)
     for x, z in MODULE_SCREWS_BACK:
         m = m.cut(cyl_y(WALL_IN_Y - 0.1, WALL_OUT_Y + 0.1, x, z, P.M3_CLEAR / 2))
     return m.clean()
@@ -684,11 +692,11 @@ def make_coupler():
     zd = z1 - 2.6  # the disc stays under the bearing plate's shoulder (0.6 gap); a boss reaches the inner race
     c = fuse(cyl_z(z0, zd, SX, SY, 7.5), cyl_z(zd - 0.01, P.BEARING_Z[0], SX, SY, 4.4))
     c = c.cut(cyl_z(SCREW_BOTTOM - 0.3, P.BEARING_Z[0] + 0.1, SX, SY, (P.SCREW["d"] + 0.1) / 2))
-    c = c.cut(cyl_z(z0 - 0.1, z0 + 2.6, SX, SY, 3.8))  # the horn's hub
+    c = c.cut(cyl_z(z0 - 0.1, z0 + 2.0, SX, SY, 3.8))  # the stock horn screw's head (1.6; horn top is flat)
     for k in range(4):
         a = math.radians(22.5 + 90 * k)
         c = c.cut(cyl_z(z0 - 0.1, z0 + 3.0, SX + 6.0 * math.cos(a), SY + 6.0 * math.sin(a), 1.15))
-    zs = (z0 + 2.6 + zd) / 2
+    zs = (z0 + 2.0 + zd) / 2
     for a in (0.0, 90.0):
         d = np.array([math.cos(math.radians(a)), math.sin(math.radians(a)), 0])
         c = c.cut(cyl((SX, SY, zs) + d * 3.0, (SX, SY, zs) + d * 8.0, 1.25))
@@ -741,6 +749,12 @@ def ball_stud(ball_z: float):
     ball = cq.Solid.makeSphere(P.BALL_LINK["ball_d"] / 2, V(*b))
     stud = cyl(b, (SX, -CAR["half_y"] + 4.0, ball_z), 1.5)
     return fuse(ball, stud)
+def drop_slivers(shape, vmin: float = 1.0):
+    """Only the solids of at least vmin mm3 (a sweep of cuts can leave specks that print as nothing)."""
+    keep = [s for s in shape.Solids() if s.Volume() >= vmin]
+    return keep[0] if len(keep) == 1 else cq.Compound.makeCompound(keep)
+
+
 def keepouts(shape, step: float = 4.0, margin: float = 1.0, zmax: float = -5.0):
     """A palm-side shape posed over the hard-stop rectangle wherever it dips below zmax; each copy and the copy
     moved down by the margin (a forearm-side part is cut by them)."""
@@ -803,7 +817,7 @@ class Builder:
             for s in K.SIDES:
                 self.modules[s] = self.modules[s].cut(k)
         self.top = self.top.clean()
-        self.modules = {s: v.clean() for s, v in self.modules.items()}
+        self.modules = {s: drop_slivers(v.clean()) for s, v in self.modules.items()}  # the sweep left slivers on L
         car, cpl, col, nut = make_carriage(), make_coupler(), make_collar(), nut_model()
         stat = drive_static()
         self.carriage = {s: mirror_side(car, s) for s in K.SIDES}

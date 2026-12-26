@@ -1,0 +1,1409 @@
+deck valid True solids 1 cm3 52.4 box [-10.4, 10.4, -39.5, 39.5, -258.0, -132.5]
+{
+ "strand_strand_free_mm": [
+  [
+   0.77,
+   "little_pip_ext",
+   "little_mcp_flex_ext"
+  ],
+  [
+   0.78,
+   "middle_mcp_flex_flex",
+   "middle_mcp_abd_ext"
+  ],
+  [
+   0.83,
+   "index_pip_flex",
+   "index_mcp_flex_flex"
+  ],
+  [
+   0.83,
+   "little_mcp_abd_ext",
+   "ring_mcp_abd_flex"
+  ],
+  [
+   0.96,
+   "index_pip_ext",
+   "index_pip_flex"
+  ],
+  [
+   0.96,
+   "little_mcp_flex_ext",
+   "thumb_cmc_rot_ext"
+  ]
+ ],
+ "pin_other_strand_free_mm": [
+  [
+   -1.71,
+   "little_mcp_flex_flex",
+   "thumb_cmc_rot_flex"
+  ],
+  [
+   -1.69,
+   "ring_mcp_flex_flex",
+   "middle_pip_flex"
+  ],
+  [
+   -1.69,
+   "thumb_ip_ext",
+   "index_mcp_flex_ext"
+  ],
+  [
+   -1.66,
+   "ring_mcp_flex_ext",
+   "middle_pip_ext"
+  ],
+  [
+   -1.66,
+   "thumb_cmc_rot_ext",
+   "little_mcp_flex_ext"
+  ],
+  [
+   -1.66,
+   "thumb_ip_flex",
+   "index_mcp_flex_flex"
+  ],
+  [
+   -1.65,
+   "index_mcp_abd_ext",
+   "thumb_mcp_flex_ext"
+  ],
+  [
+   -1.61,
+   "thumb_cmc_rot_ext",
+   "ring_pip_ext"
+  ],
+  [
+   -1.51,
+   "thumb_cmc_rot_ext",
+   "little_mcp_flex_ext"
+  ],
+  [
+   -1.47,
+   "index_mcp_abd_ext",
+   "thumb_mcp_flex_ext"
+  ],
+  [
+   -1.45,
+   "thumb_cmc_rot_ext",
+   "ring_pip_ext"
+  ],
+  [
+   -1.28,
+   "thumb_ip_ext",
+   "index_mcp_flex_ext"
+  ]
+ ],
+ "pin_pin_free_mm": [
+  [
+   -2.97,
+   "ring_pip_flex",
+   "thumb_cmc_rot_flex"
+  ],
+  [
+   -2.94,
+   "middle_mcp_abd_flex",
+   "index_mcp_abd_flex"
+  ],
+  [
+   -2.78,
+   "ring_pip_ext",
+   "little_mcp_flex_ext"
+  ],
+  [
+   -2.71,
+   "middle_mcp_abd_ext",
+   "thumb_mcp_flex_ext"
+  ],
+  [
+   -2.2,
+   "ring_mcp_flex_ext",
+   "ring_mcp_abd_flex"
+  ],
+  [
+   -2.2,
+   "thumb_ip_flex",
+   "thumb_cmc_flex_flex"
+  ],
+  [
+   -2.15,
+   "thumb_cmc_flex_flex",
+   "ring_mcp_abd_flex"
+  ],
+  [
+   -2.15,
+   "thumb_cmc_flex_flex",
+   "ring_mcp_abd_flex"
+  ],
+  [
+   -2.15,
+   "thumb_ip_flex",
+   "ring_mcp_flex_ext"
+  ],
+  [
+   -2.15,
+   "thumb_ip_flex",
+   "ring_mcp_flex_ext"
+  ],
+  [
+   -1.87,
+   "index_mcp_flex_flex",
+   "thumb_cmc_flex_flex"
+  ],
+  [
+   -1.87,
+   "middle_pip_ext",
+   "ring_mcp_abd_flex"
+  ]
+ ],
+ "eye_eye_free_mm": [
+  [
+   -1.53,
+   "index_pip_flex",
+   "index_mcp_flex_ext"
+  ],
+  [
+   -1.51,
+   "middle_pip_flex",
+   "ring_mcp_abd_ext"
+  ],
+  [
+   -1.28,
+   "index_pip_flex",
+   "thumb_ip_ext"
+  ],
+  [
+   -1.21,
+   "index_pip_flex",
+   "thumb_cmc_flex_flex"
+  ],
+  [
+   -1.2,
+   "middle_pip_flex",
+   "ring_mcp_flex_flex"
+  ],
+  [
+   -1.19,
+   "middle_pip_ext",
+   "ring_mcp_flex_ext"
+  ],
+  [
+   -1.16,
+   "little_mcp_abd_ext",
+   "ring_mcp_abd_flex"
+  ],
+  [
+   -1.11,
+   "index_mcp_flex_ext",
+   "thumb_ip_ext"
+  ],
+  [
+   -1.11,
+   "index_pip_flex",
+   "index_mcp_flex_flex"
+  ],
+  [
+   -1.09,
+   "ring_mcp_flex_flex",
+   "ring_mcp_abd_ext"
+  ],
+  [
+   -1.08,
+   "index_pip_ext",
+   "index_pip_flex"
+  ],
+  [
+   -0.93,
+   "index_mcp_flex_flex",
+   "thumb_ip_flex"
+  ]
+ ],
+ "eye_strand_free_mm": [
+  [
+   -0.39,
+   "middle_mcp_abd_ext",
+   "middle_mcp_flex_flex"
+  ],
+  [
+   -0.25,
+   "index_mcp_flex_ext",
+   "index_pip_flex"
+  ],
+  [
+   -0.25,
+   "index_pip_flex",
+   "index_mcp_flex_ext"
+  ],
+  [
+   -0.24,
+   "middle_pip_flex",
+   "ring_mcp_abd_ext"
+  ],
+  [
+   -0.24,
+   "ring_mcp_abd_ext",
+   "middle_pip_flex"
+  ],
+  [
+   -0.01,
+   "middle_mcp_flex_ext",
+   "middle_mcp_abd_flex"
+  ],
+  [
+   -0.0,
+   "index_pip_flex",
+   "thumb_ip_ext"
+  ],
+  [
+   -0.0,
+   "thumb_ip_ext",
+   "index_pip_flex"
+  ],
+  [
+   0.06,
+   "index_pip_flex",
+   "thumb_cmc_flex_flex"
+  ],
+  [
+   0.06,
+   "thumb_cmc_flex_flex",
+   "index_pip_flex"
+  ],
+  [
+   0.07,
+   "middle_pip_flex",
+   "ring_mcp_flex_flex"
+  ],
+  [
+   0.07,
+   "ring_mcp_flex_flex",
+   "middle_pip_flex"
+  ]
+ ],
+ "pins": 62,
+ "eyelets": 53,
+ "turn_deg": {
+  "flexor": {
+   "mean": 55.1,
+   "max": 116,
+   "eff075_mean_worst": [
+    0.931,
+    0.86
+   ],
+   "eff15_mean_worst": [
+    0.868,
+    0.739
+   ]
+  },
+  "extensor": {
+   "mean": 59.4,
+   "max": 121,
+   "eff075_mean_worst": [
+    0.926,
+    0.853
+   ],
+   "eff15_mean_worst": [
+    0.859,
+    0.728
+   ]
+  },
+  "all": {
+   "mean": 57.2,
+   "max": 121,
+   "eff075_mean_worst": [
+    0.929,
+    0.853
+   ],
+   "eff15_mean_worst": [
+    0.864,
+    0.728
+   ]
+  }
+ },
+ "strand_length_mm": [
+  80,
+  168
+ ],
+ "stretch_at_88N_mm": 1.72,
+ "pin_worst_steel_MPa__socket_MPa__load_N": [
+  [
+   175,
+   34.0,
+   63,
+   "middle_mcp_abd_ext"
+  ],
+  [
+   161,
+   31.3,
+   58,
+   "little_mcp_flex_ext"
+  ],
+  [
+   143,
+   27.7,
+   51,
+   "little_mcp_flex_ext"
+  ],
+  [
+   140,
+   27.1,
+   50,
+   "thumb_cmc_flex_flex"
+  ],
+  [
+   140,
+   27.1,
+   50,
+   "ring_mcp_abd_flex"
+  ],
+  [
+   119,
+   23.0,
+   42,
+   "little_mcp_flex_ext"
+  ]
+ ]
+}
+{
+"pairs": 11746,
+"clash_mm3": [
+[
+2614.05,
+"deck",
+"neck"
+],
+[
+518.39,
+"neck",
+"module_R"
+],
+[
+518.39,
+"neck",
+"module_L"
+],
+[
+68.99,
+"neck",
+"RB0_servo"
+],
+[
+68.99,
+"neck",
+"LB0_servo"
+],
+[
+38.35,
+"pin52_little_mcp_flex_ext",
+"LB1_hub"
+],
+[
+37.89,
+"pin22_thumb_mcp_flex_flex",
+"RB1_hub"
+],
+[
+37.54,
+"pin7_thumb_ip_ext",
+"RA1_hub"
+],
+[
+37.54,
+"pin38_ring_mcp_flex_flex",
+"LA1_hub"
+],
+[
+35.93,
+"pin19_thumb_mcp_flex_ext",
+"RB1_hub"
+],
+[
+35.57,
+"pin49_little_mcp_flex_flex",
+"LB1_hub"
+],
+[
+28.11,
+"pin18_middle_mcp_abd_ext",
+"RB0_hub"
+],
+[
+28.03,
+"pin54_little_mcp_flex_ext",
+"LB0_hub"
+],
+[
+27.54,
+"pin33_middle_pip_flex",
+"LA0_hub"
+],
+[
+27.54,
+"pin2_index_mcp_flex_ext",
+"RA0_hub"
+],
+[
+27.13,
+"pin58_thumb_cmc_rot_ext",
+"LB2_hub"
+],
+[
+26.9,
+"pin17_middle_mcp_abd_ext",
+"RB0_hub"
+],
+[
+25.66,
+"pin31_middle_pip_ext",
+"LA0_hub"
+],
+[
+25.66,
+"pin0_index_mcp_flex_flex",
+"RA0_hub"
+],
+[
+25.62,
+"pin47_ring_pip_ext",
+"LB0_hub"
+],
+[
+25.46,
+"pin21_thumb_mcp_flex_ext",
+"RB0_hub"
+],
+[
+24.94,
+"pin55_thumb_cmc_rot_flex",
+"LB2_hub"
+],
+[
+24.78,
+"pin40_ring_mcp_abd_ext",
+"LA2_hub"
+],
+[
+24.78,
+"pin10_thumb_cmc_flex_ext",
+"RA2_hub"
+],
+[
+24.74,
+"pin46_ring_pip_ext",
+"LB0_hub"
+],
+[
+24.74,
+"pin41_ring_mcp_abd_ext",
+"LA2_hub"
+],
+[
+24.74,
+"pin11_thumb_cmc_flex_ext",
+"RA2_hub"
+],
+[
+19.88,
+"pin24_index_mcp_abd_ext",
+"RB2_hub"
+],
+[
+18.64,
+"pin32_middle_pip_ext",
+"LA0_hub"
+],
+[
+18.64,
+"pin1_index_mcp_flex_flex",
+"RA0_hub"
+],
+[
+18.21,
+"pin45_ring_mcp_abd_flex",
+"LA0_hub"
+],
+[
+18.21,
+"pin15_thumb_cmc_flex_flex",
+"RA0_hub"
+],
+[
+14.14,
+"pin7_thumb_ip_ext",
+"RA1_horn"
+],
+[
+14.14,
+"pin58_thumb_cmc_rot_ext",
+"LB2_horn"
+],
+[
+14.14,
+"pin55_thumb_cmc_rot_flex",
+"LB2_horn"
+],
+[
+14.14,
+"pin46_ring_pip_ext",
+"LB0_horn"
+],
+[
+14.14,
+"pin40_ring_mcp_abd_ext",
+"LA2_horn"
+],
+[
+14.14,
+"pin38_ring_mcp_flex_flex",
+"LA1_horn"
+],
+[
+14.14,
+"pin17_middle_mcp_abd_ext",
+"RB0_horn"
+],
+[
+14.14,
+"pin10_thumb_cmc_flex_ext",
+"RA2_horn"
+],
+[
+14.05,
+"pin41_ring_mcp_abd_ext",
+"LA2_horn"
+],
+[
+14.05,
+"pin11_thumb_cmc_flex_ext",
+"RA2_horn"
+],
+[
+13.54,
+"pin21_thumb_mcp_flex_ext",
+"RB0_horn"
+],
+[
+13.45,
+"pin24_index_mcp_abd_ext",
+"RB2_horn"
+],
+[
+13.39,
+"pin54_little_mcp_flex_ext",
+"LB0_horn"
+],
+[
+12.96,
+"pin47_ring_pip_ext",
+"LB0_horn"
+],
+[
+12.94,
+"pin18_middle_mcp_abd_ext",
+"RB0_horn"
+],
+[
+12.48,
+"pin33_middle_pip_flex",
+"LA0_horn"
+],
+[
+12.48,
+"pin2_index_mcp_flex_ext",
+"RA0_horn"
+],
+[
+12.3,
+"pin49_little_mcp_flex_flex",
+"LB1_horn"
+],
+[
+12.3,
+"pin22_thumb_mcp_flex_flex",
+"RB1_horn"
+],
+[
+12.1,
+"pin45_ring_mcp_abd_flex",
+"LA0_horn"
+],
+[
+12.1,
+"pin15_thumb_cmc_flex_flex",
+"RA0_horn"
+],
+[
+11.92,
+"pin52_little_mcp_flex_ext",
+"LB1_horn"
+],
+[
+11.92,
+"pin19_thumb_mcp_flex_ext",
+"RB1_horn"
+],
+[
+11.84,
+"pin31_middle_pip_ext",
+"LA0_horn"
+],
+[
+11.84,
+"pin0_index_mcp_flex_flex",
+"RA0_horn"
+],
+[
+11.43,
+"pin32_middle_pip_ext",
+"LA0_horn"
+],
+[
+11.42,
+"pin1_index_mcp_flex_flex",
+"RA0_horn"
+],
+[
+10.96,
+"neck",
+"RB0_horn"
+],
+[
+10.96,
+"neck",
+"LB0_horn"
+],
+[
+10.16,
+"pin60_thumb_cmc_rot_ext",
+"LB0_hub"
+],
+[
+10.06,
+"pin26_index_mcp_abd_ext",
+"RB0_hub"
+],
+[
+9.36,
+"deck",
+"RB2_servo"
+],
+[
+9.36,
+"deck",
+"RA2_servo"
+],
+[
+9.36,
+"deck",
+"LB2_servo"
+],
+[
+9.36,
+"deck",
+"LA2_servo"
+],
+[
+9.06,
+"pin5_thumb_ip_flex",
+"RA0_hub"
+],
+[
+9.06,
+"pin36_ring_mcp_flex_ext",
+"LA0_hub"
+],
+[
+9.01,
+"pin8_thumb_ip_ext",
+"RA0_hub"
+],
+[
+9.01,
+"pin39_ring_mcp_flex_flex",
+"LA0_hub"
+],
+[
+8.8,
+"pin60_thumb_cmc_rot_ext",
+"LB0_horn"
+],
+[
+8.75,
+"pin26_index_mcp_abd_ext",
+"RB0_horn"
+],
+[
+8.16,
+"pin5_thumb_ip_flex",
+"RA0_horn"
+],
+[
+8.16,
+"pin36_ring_mcp_flex_ext",
+"LA0_horn"
+],
+[
+8.13,
+"pin8_thumb_ip_ext",
+"RA0_horn"
+],
+[
+8.13,
+"pin39_ring_mcp_flex_flex",
+"LA0_horn"
+],
+[
+6.81,
+"deck",
+"RB3_servo"
+],
+[
+6.81,
+"deck",
+"RB1_servo"
+],
+[
+6.81,
+"deck",
+"RA3_servo"
+],
+[
+6.81,
+"deck",
+"RA1_servo"
+],
+[
+6.81,
+"deck",
+"LB3_servo"
+],
+[
+6.81,
+"deck",
+"LB1_servo"
+],
+[
+6.81,
+"deck",
+"LA3_servo"
+],
+[
+6.81,
+"deck",
+"LA1_servo"
+],
+[
+6.54,
+"neck",
+"RB0_hub"
+],
+[
+6.54,
+"neck",
+"LB0_hub"
+],
+[
+5.55,
+"pin61_thumb_cmc_rot_ext",
+"LB0_horn"
+],
+[
+5.48,
+"pin6_thumb_ip_flex",
+"RA0_horn"
+],
+[
+5.48,
+"pin37_ring_mcp_flex_ext",
+"LA0_horn"
+],
+[
+4.86,
+"pin61_thumb_cmc_rot_ext",
+"LB0_hub"
+],
+[
+4.82,
+"pin18_middle_mcp_abd_ext",
+"RB0_tensioner"
+],
+[
+4.77,
+"pin6_thumb_ip_flex",
+"RA0_hub"
+],
+[
+4.77,
+"pin37_ring_mcp_flex_ext",
+"LA0_hub"
+],
+[
+4.76,
+"pin54_little_mcp_flex_ext",
+"LB0_tensioner"
+],
+[
+4.71,
+"pin52_little_mcp_flex_ext",
+"LB1_tensioner"
+],
+[
+4.51,
+"pin22_thumb_mcp_flex_flex",
+"RB1_tensioner"
+],
+[
+4.5,
+"pin33_middle_pip_flex",
+"LA0_tensioner"
+],
+[
+4.5,
+"pin2_index_mcp_flex_ext",
+"RA0_tensioner"
+],
+[
+4.37,
+"pin7_thumb_ip_ext",
+"RA1_tensioner"
+],
+[
+4.37,
+"pin38_ring_mcp_flex_flex",
+"LA1_tensioner"
+],
+[
+4.3,
+"pin58_thumb_cmc_rot_ext",
+"LB2_tensioner"
+],
+[
+4.17,
+"pin17_middle_mcp_abd_ext",
+"RB0_tensioner"
+],
+[
+3.53,
+"pin27_index_mcp_abd_ext",
+"RB0_horn"
+],
+[
+3.25,
+"pin5_thumb_ip_flex",
+"LA0_horn"
+],
+[
+3.25,
+"pin36_ring_mcp_flex_ext",
+"RA0_horn"
+],
+[
+2.81,
+"pin9_thumb_ip_ext",
+"LB0_horn"
+],
+[
+2.54,
+"pin29_index_mcp_abd_flex",
+"LA1_horn"
+],
+[
+2.02,
+"pin27_index_mcp_abd_ext",
+"RB0_hub"
+],
+[
+1.16,
+"pin45_ring_mcp_abd_flex",
+"LA0_tensioner"
+],
+[
+1.16,
+"pin15_thumb_cmc_flex_flex",
+"RA0_tensioner"
+],
+[
+0.81,
+"pin51_little_mcp_flex_flex",
+"neck"
+],
+[
+0.72,
+"pin48_ring_pip_flex",
+"RA0_servo"
+],
+[
+0.67,
+"pin30_index_mcp_abd_flex",
+"LA0_servo"
+],
+[
+0.56,
+"pin9_thumb_ip_ext",
+"RA0_horn"
+],
+[
+0.55,
+"pin29_index_mcp_abd_flex",
+"LA1_hub"
+],
+[
+0.5,
+"pin25_index_mcp_abd_ext",
+"RB1_horn"
+],
+[
+0.49,
+"pin60_thumb_cmc_rot_ext",
+"line_ring_pip_ext"
+],
+[
+0.49,
+"pin60_thumb_cmc_rot_ext",
+"line_little_mcp_flex_ext"
+],
+[
+0.48,
+"pin8_thumb_ip_ext",
+"line_index_mcp_flex_ext"
+],
+[
+0.48,
+"pin5_thumb_ip_flex",
+"line_index_mcp_flex_flex"
+],
+[
+0.48,
+"pin51_little_mcp_flex_flex",
+"line_thumb_cmc_rot_flex"
+],
+[
+0.48,
+"pin39_ring_mcp_flex_flex",
+"line_middle_pip_flex"
+],
+[
+0.48,
+"pin36_ring_mcp_flex_ext",
+"line_middle_pip_ext"
+],
+[
+0.48,
+"pin26_index_mcp_abd_ext",
+"line_thumb_mcp_flex_ext"
+],
+[
+0.47,
+"pin61_thumb_cmc_rot_ext",
+"line_ring_pip_ext"
+],
+[
+0.47,
+"pin61_thumb_cmc_rot_ext",
+"line_little_mcp_flex_ext"
+],
+[
+0.47,
+"pin27_index_mcp_abd_ext",
+"line_thumb_mcp_flex_ext"
+],
+[
+0.45,
+"pin9_thumb_ip_ext",
+"line_index_mcp_flex_ext"
+],
+[
+0.45,
+"pin50_little_mcp_flex_flex",
+"line_thumb_cmc_rot_flex"
+],
+[
+0.45,
+"pin23_thumb_mcp_flex_flex",
+"line_index_mcp_abd_flex"
+],
+[
+0.44,
+"pin45_ring_mcp_abd_flex",
+"line_middle_pip_ext"
+],
+[
+0.44,
+"pin25_index_mcp_abd_ext",
+"line_thumb_mcp_flex_ext"
+],
+[
+0.44,
+"pin15_thumb_cmc_flex_flex",
+"line_index_mcp_flex_flex"
+],
+[
+0.42,
+"pin6_thumb_ip_flex",
+"line_index_mcp_flex_flex"
+],
+[
+0.42,
+"pin37_ring_mcp_flex_ext",
+"line_middle_pip_ext"
+],
+[
+0.4,
+"pin29_index_mcp_abd_flex",
+"line_thumb_mcp_flex_flex"
+],
+[
+0.38,
+"pin5_thumb_ip_flex",
+"LA0_hub"
+],
+[
+0.38,
+"pin36_ring_mcp_flex_ext",
+"RA0_hub"
+],
+[
+0.38,
+"line_middle_mcp_flex_flex",
+"RB0_tensioner"
+],
+[
+0.38,
+"line_little_pip_ext",
+"LB0_hub"
+],
+[
+0.36,
+"pin8_thumb_ip_ext",
+"LB0_horn"
+],
+[
+0.36,
+"pin39_ring_mcp_flex_flex",
+"RB0_horn"
+],
+[
+0.34,
+"neck",
+"cover_R"
+],
+[
+0.34,
+"neck",
+"cover_L"
+],
+[
+0.33,
+"line_little_mcp_abd_flex",
+"LA0_tensioner"
+],
+[
+0.26,
+"pin9_thumb_ip_ext",
+"LB0_hub"
+],
+[
+0.26,
+"pin53_little_mcp_flex_ext",
+"line_thumb_cmc_rot_ext"
+],
+[
+0.26,
+"pin20_thumb_mcp_flex_ext",
+"line_index_mcp_abd_ext"
+],
+[
+0.25,
+"pin59_thumb_cmc_rot_ext",
+"line_little_mcp_flex_ext"
+],
+[
+0.25,
+"line_index_pip_flex",
+"RA0_tensioner"
+],
+[
+0.22,
+"pin44_ring_mcp_abd_flex",
+"line_middle_pip_ext"
+],
+[
+0.22,
+"pin14_thumb_cmc_flex_flex",
+"line_index_mcp_flex_flex"
+],
+[
+0.2,
+"pin8_thumb_ip_ext",
+"line_thumb_cmc_flex_ext"
+],
+[
+0.2,
+"pin39_ring_mcp_flex_flex",
+"line_ring_mcp_abd_ext"
+],
+[
+0.14,
+"pin43_ring_mcp_abd_flex",
+"line_ring_mcp_flex_ext"
+],
+[
+0.14,
+"pin13_thumb_cmc_flex_flex",
+"line_thumb_ip_flex"
+],
+[
+0.11,
+"pin9_thumb_ip_ext",
+"line_thumb_cmc_flex_ext"
+],
+[
+0.11,
+"pin56_thumb_cmc_rot_flex",
+"line_little_mcp_flex_flex"
+],
+[
+0.09,
+"pin45_ring_mcp_abd_flex",
+"RA0_horn"
+],
+[
+0.09,
+"pin15_thumb_cmc_flex_flex",
+"LA0_horn"
+],
+[
+0.08,
+"pin29_index_mcp_abd_flex",
+"RB1_horn"
+]
+],
+"service_mm3": [
+[
+144.93,
+"pull_spool_RB0",
+"neck"
+],
+[
+144.93,
+"pull_spool_LB0",
+"neck"
+],
+[
+67.14,
+"pull_spool_RB0",
+"pin18_middle_mcp_abd_ext"
+],
+[
+67.04,
+"pull_spool_LB0",
+"pin54_little_mcp_flex_ext"
+],
+[
+66.93,
+"pull_spool_LB1",
+"pin52_little_mcp_flex_ext"
+],
+[
+66.44,
+"pull_spool_RB1",
+"pin22_thumb_mcp_flex_flex"
+],
+[
+66.41,
+"pull_spool_RA0",
+"pin2_index_mcp_flex_ext"
+],
+[
+66.41,
+"pull_spool_LA0",
+"pin33_middle_pip_flex"
+],
+[
+66.04,
+"pull_spool_RA1",
+"pin7_thumb_ip_ext"
+],
+[
+66.04,
+"pull_spool_LA1",
+"pin38_ring_mcp_flex_flex"
+],
+[
+65.82,
+"pull_spool_LB2",
+"pin58_thumb_cmc_rot_ext"
+],
+[
+65.44,
+"pull_spool_RB0",
+"pin17_middle_mcp_abd_ext"
+],
+[
+48.64,
+"pull_spool_RA0",
+"pin15_thumb_cmc_flex_flex"
+],
+[
+48.64,
+"pull_spool_LA0",
+"pin45_ring_mcp_abd_flex"
+],
+[
+41.16,
+"pull_servo_RB0",
+"neck"
+],
+[
+41.16,
+"pull_servo_LB0",
+"neck"
+],
+[
+38.34,
+"pull_spool_RA0",
+"pin0_index_mcp_flex_flex"
+],
+[
+38.34,
+"pull_spool_LA0",
+"pin31_middle_pip_ext"
+],
+[
+38.31,
+"pull_spool_LB0",
+"pin47_ring_pip_ext"
+],
+[
+38.19,
+"pull_spool_RB1",
+"pin19_thumb_mcp_flex_ext"
+],
+[
+38.15,
+"pull_spool_RB0",
+"pin21_thumb_mcp_flex_ext"
+],
+[
+37.92,
+"pull_spool_LB1",
+"pin49_little_mcp_flex_flex"
+],
+[
+37.72,
+"pull_spool_RA0",
+"pin1_index_mcp_flex_flex"
+],
+[
+37.68,
+"pull_spool_LA0",
+"pin32_middle_pip_ext"
+],
+[
+37.58,
+"pull_spool_LB2",
+"pin55_thumb_cmc_rot_flex"
+],
+[
+37.39,
+"pull_spool_RA2",
+"pin10_thumb_cmc_flex_ext"
+],
+[
+37.39,
+"pull_spool_LA2",
+"pin40_ring_mcp_abd_ext"
+],
+[
+37.35,
+"pull_spool_RA2",
+"pin11_thumb_cmc_flex_ext"
+],
+[
+37.35,
+"pull_spool_LA2",
+"pin41_ring_mcp_abd_ext"
+],
+[
+37.34,
+"pull_spool_LB0",
+"pin46_ring_pip_ext"
+],
+[
+30.92,
+"pull_spool_RB2",
+"pin24_index_mcp_abd_ext"
+],
+[
+29.13,
+"pull_spool_LB0",
+"pin60_thumb_cmc_rot_ext"
+],
+[
+25.98,
+"pull_spool_RA0",
+"pin8_thumb_ip_ext"
+],
+[
+25.98,
+"pull_spool_LA0",
+"pin39_ring_mcp_flex_flex"
+],
+[
+16.48,
+"pull_spool_RB0",
+"pin26_index_mcp_abd_ext"
+],
+[
+14.91,
+"pull_spool_RA0",
+"pin5_thumb_ip_flex"
+],
+[
+14.91,
+"pull_spool_LA0",
+"pin36_ring_mcp_flex_ext"
+],
+[
+14.5,
+"pull_spool_LB0",
+"pin61_thumb_cmc_rot_ext"
+],
+[
+8.12,
+"pull_spool_RA0",
+"pin6_thumb_ip_flex"
+],
+[
+8.12,
+"pull_spool_LA0",
+"pin37_ring_mcp_flex_ext"
+],
+[
+3.69,
+"pull_spool_RB0",
+"pin27_index_mcp_abd_ext"
+],
+[
+0.43,
+"pull_spool_RA0",
+"pin36_ring_mcp_flex_ext"
+],
+[
+0.43,
+"pull_spool_LA0",
+"pin5_thumb_ip_flex"
+],
+[
+0.31,
+"pull_spool_LB0",
+"pin9_thumb_ip_ext"
+],
+[
+0.24,
+"pull_spool_LA1",
+"pin29_index_mcp_abd_flex"
+]
+],
+"seconds": 170
+}

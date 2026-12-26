@@ -2,7 +2,7 @@
 
 Parts (all in the V1 world frame, mm):
 - palm_chassis   PETG: palm wall, side walls, wrist base, knuckle posts with the ears and socket pockets,
-                 thenar tower for the thumb mount (V2 thumb, 2 x 6704 bearings, 3 x M3 heat-set inserts)
+                 thenar tower for the thumb mount (V2 thumb, 2 x 6700ZZ bearings, 3 x M3 heat-set inserts)
 - palm_cover     PETG: dorsal cover, 4 x M2 screws (take it off to fit or replace sheaths)
 - thumb_base:    the cmc_rot base (printed part, thumb_base.py); its bearings press into the palm
 - preview only:  PTFE sheaths, steel guide tubes, bearings, cmc_rot idlers and strands
@@ -372,6 +372,18 @@ def build(routes, quick=False, log=print):
                 log(f"  tube clearance failed for {b.name}: {e}")
         chassis = cut(chassis, *clear)
         log("tube clearances ok")
+    cover = build_cover(env, inner_xz)
+    log("cover ok")
+    return chassis.clean(), cover
+
+
+def build_cover(env=None, inner_xz=None):
+    zb = P.Z_BASE
+    if env is None:
+        env = xz_prism(P.OUTLINE_XZ, P.PALM_FACE_Y, P.BACK_Y).intersect(
+            yz_prism(side_profile(P.PALM_FACE_Y, 0.0, zb), -200, 100)
+        )
+        inner_xz = [(x, max(z, zb + P.BASE_T)) for x, z in offset_xz(P.OUTLINE_XZ, -P.WALL)]
     # dorsal cover: the back skin inside the side walls, up to where the back meets the knuckle line
     cover_zone = xz_prism(
         [(x, min(z, P.BACK_SLOPE_Z[1])) for x, z in inner_xz], P.PALM_FACE_Y, P.BACK_Y + 1
@@ -381,8 +393,46 @@ def build(routes, quick=False, log=print):
     for x, z in P.COVER_SCREWS:
         cover = cover.cut(cyl((x, 20.0, z), (0, 1, 0), 1.1, 30.0))
     cover = cut(cover, *heel_tools(), *heel_chamfers(), *TB.palm_tools()[:5])
-    log("cover ok")
-    return chassis.clean(), cover.clean()
+    return cover.clean()
+
+
+def hub_cover(cover):
+    """The cover with the pod for the fingertip hub: flat back continued over the board, screw well at its edge."""
+    (bx0, bx1), (_, bz1) = P.HUB_BOARD
+    t, e, c = P.COVER_T, P.POD_CLEAR, P.POD_CHAMFER
+    z0, z1, yb = P.BACK_SLOPE_Z[0] - 1, bz1 + e + t, P.BACK_Y
+    x0, x1 = bx0 - e - t, bx1 + e + t
+    low = back_y(z1) - t
+    outer = yz_prism([(yb - t, z0), (yb, z0), (yb, z1 - c), (yb - c, z1), (low, z1), (yb - t, z0 + 1)], x0, x1)
+    k = c - t * 0.586  # same wall across the chamfer
+    room = yz_prism(
+        [(10, 12), (yb - t, 12), (yb - t, z1 - t - k), (yb - t - k, z1 - t), (10, z1 - t)], x0 + t, x1 - t
+    )
+    sx, sz = P.COVER_SCREWS[1]
+    seat = back_y(sz - 1.9) - 0.2
+    wall = cyl((sx, low, sz), (0, 1, 0), P.POD_WELL_R + 1.0, 30).intersect(outer)
+    s = fuse(cover, outer).cut(room)
+    s = fuse(s, wall).cut(cyl((sx, seat, sz), (0, 1, 0), P.POD_WELL_R, 30))
+    return s.cut(cyl((sx, 20.0, sz), (0, 1, 0), 1.1, 30.0)).clean()
+
+
+def check_hub_cover(pod, plain, routes):
+    (x0, x1), (z0, z1) = P.HUB_BOARD
+    board = box(x0, x1, P.HUB_BOARD_Y, P.BACK_Y - P.COVER_T - 0.01, z0, z1)
+    chassis = cq.importers.importStep(str(OUT / "palm_chassis.step")).val()
+    assert pod.isValid() and len(pod.Solids()) == 1, "the cover is not one valid solid"
+    hits = {"cover": board.intersect(pod).Volume(), "palm": board.intersect(chassis).Volume()}
+    # the plain cover has the same 65 mm3 fault (README "Open points"): only what the pod adds counts here
+    hits["pod in palm"] = pod.intersect(chassis).Volume() - plain.intersect(chassis).Volume()
+    pts = np.vstack([np.c_[b.points(0.4), np.full(len(b.points(0.4)), b.od / 2)] for b in routes.values()])
+    m = (pts[:, 0] > x0) & (pts[:, 0] < x1) & (pts[:, 2] > z0) & (pts[:, 2] < z1)
+    gap = P.HUB_BOARD_Y - (pts[m, 1] + pts[m, 3]).max()
+    head = cyl((P.COVER_SCREWS[1][0], 20.0, P.COVER_SCREWS[1][1]), (0, 1, 0), 1.9, 40.0)
+    seat = back_y(P.COVER_SCREWS[1][1] - 1.9) - 0.2
+    hits["screwdriver"] = head.intersect(box(-200, 200, seat + 0.01, 60, -10, 60)).intersect(pod).Volume()
+    print("overlaps (mm3):", {k: round(v, 2) for k, v in hits.items()}, f"tubes to board {gap:.2f} mm")
+    print(f"room for the board: {P.BACK_Y - P.COVER_T - P.HUB_BOARD_Y:.1f} mm deep; {pod.Volume() / 1000 * 1.27:.0f} g")
+    assert all(v < 0.05 for v in hits.values()) and gap > 0.3
 
 
 def preview_parts(routes, with_thumb=True, log=print):
@@ -441,7 +491,19 @@ def summary(routes, chassis, cover):
     }
 
 
+def main_hub_cover():
+    """Only the hub cover (seconds instead of minutes): uv run ... palm.py --hub-cover"""
+    plain = build_cover()
+    pod = hub_cover(plain)
+    check_hub_cover(pod, plain, R.route_all())
+    w = cq.Workplane().add(pod)
+    cq.exporters.export(w, str(OUT / "palm_cover_hub.step"))
+    cq.exporters.export(w, str(OUT / "palm_cover_hub.stl"), tolerance=0.05, angularTolerance=0.2)
+
+
 def main():
+    if "--hub-cover" in sys.argv:
+        return main_hub_cover()
     quick = "--quick" in sys.argv
     OUT.mkdir(exist_ok=True)
     routes = R.route_all()

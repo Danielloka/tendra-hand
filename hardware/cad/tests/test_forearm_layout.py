@@ -75,3 +75,49 @@ def test_column_split_holds():
         ya = [v[1] for n, v in cells.items() if round(float(v[0]), 2) == x and n in a]
         yb = [v[1] for n, v in cells.items() if round(float(v[0]), 2) == x and n not in a]
         assert not ya or not yb or min(ya) > max(yb), x
+
+
+def test_strand_pull_matches_the_ratchet(sl):
+    # servo frame: z = shaft (ez), x = case length (ex). The hub strand must pull to +theta and the tensioner strand to
+    # -theta in EVERY slot: the ratchet locks the tensioner against -theta, and parts._tunnel's knot ends follow the pull
+    for s in sl:
+        for kind, want in (("flex", 1), ("ext", -1)):
+            ln = s["lanes"][kind]
+            p = LY.strand_polyline(ln, s["sign"])
+            pull = (p[1] - p[0]) / np.linalg.norm(p[1] - p[0])
+            arm = (p[0] - s["origin"]) * [0, 1, 1]
+            assert np.linalg.norm(arm) == pytest.approx(P.SPOOL_R)
+            assert arm @ pull == pytest.approx(0.0, abs=1e-6)  # tangent to the spool
+            assert np.sign(np.cross(arm, pull) @ s["ez"]) == want, (s["name"], kind)
+
+
+def test_side_cover_holds_the_tip_bearing():
+    z = P.Z
+    cover_out = P.BOSS_Z[1] + P.COVER_T
+    assert cover_out - z["hat"][1] == pytest.approx(P.COVER_OUT)  # nothing sticks out of the forearm
+    assert cover_out - z["bearing"][1] >= 0.8  # shoulder in front of the outer race
+    assert z["bearing"][0] - z["t_flange1"][1] >= 0.4  # the turning flange clears the bearing and its boss
+    assert P.BOSS_Z[1] - z["t_flange1"][1] >= 1.0
+
+
+def test_key_and_knot():
+    assert P.HAT_D < P.SHOULDER_HOLE_D  # the key reaches the hat through the cover
+    assert P.HAT_D / 2 - P.HEAD_RECESS_D / 2 >= 1.5  # key lug length
+    assert P.HEAD_RECESS_D > P.HEAD[0]  # the lock screw stays in; the hollow key goes round it (parts.key_checks)
+    assert P.TUNNEL_D >= P.STRAND_D + 0.3
+    assert P.KNOT_STRESS_STALL < 30.0  # MPa at full stall with the dead turns on (PETG yields at ~45)
+
+
+def test_bay_is_no_wider_than_the_wrist():
+    assert P.BAY_HALF_X + P.COVER_T <= P.WP.SHELL_HALF_X
+
+
+def test_spools_pull_out_past_their_outer_idler(sl):
+    # the ratchet cup slides out along x past the idler in the tensioner's lane
+    for s in sl:
+        d = np.linalg.norm((s["lanes"]["ext"]["idler"] - s["origin"])[1:])
+        assert d - P.IDLER_R - P.CUP_R >= 0.25, s["name"]
+
+
+def test_slack_strand_cannot_pass_beside_an_idler():
+    assert P.SLOT_W - P.IDLER["B"] < P.STRAND_D

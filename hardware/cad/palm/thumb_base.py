@@ -2,7 +2,7 @@
 
 Owner's brief: "way smaller and cleaner, fewer parts; the rotation tendons come in on the back side".
 
-- The fixed half is part of the palm: a prismatic thenar block with the bearing bore (2 x 6701ZZ pressed in),
+- The fixed half is part of the palm: a prismatic thenar block with the bearing bore (2 x 6700ZZ pressed in),
   the two stop posts on its top face, and, on the back side, two idler pockets (U623ZZ on a 3 mm dowel) and
   the sockets of the two cmc_rot PTFE sheaths. palm.py fuses `block_solids()` and cuts `palm_tools()`.
 - The moving half is one printed part, the base: a 12 mm sleeve in the bearings, the rot drum (r 7) with

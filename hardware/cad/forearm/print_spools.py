@@ -8,11 +8,14 @@ Writes oriented STLs and one Bambu-ready 3MF plate to `hardware/print/forearm/sp
   Pawl arm 1.0 / 1.2 (design) / 1.4 mm: pick the one with the best clicks.
 - `tip_boss_test.stl` (2026-12-11): a piece of side cover with one bearing boss. Press an MR128ZZ in, then slide
   it over the tensioner's hat on the stand: the hat must slide in without play, the spool must turn freely.
+- `pin_print.stl` (2026-12-15): the 4 drive pins (M2 x 6 set screws) as printed stepped pins, x6 (2 spares):
+  Ø1.5 x 2.5 into the horn's M2 holes, Ø1.85 x 3.5 into the hub's holes.
 - `test_stand.stl`: stands in for the servo + horn (no servo yet): the horn's hub boss, 4 printed drive pins
   where the M2 set screws go, a pilot for the centre screw (M2 or M2.3 x 20 self-tapping, through the
   tensioner's hat), and a tie block 40 mm away with one hole per strand. Hub on the pins, tensioner on the post,
-  screw in; tie both strands to the block and wind the tensioner with a 12 mm socket or spanner: the loop gets
-  tight and stays tight.
+  screw in; tie both strands to the block and wind the tensioner with the key: the loop gets tight and stays tight.
+- `tension_key.stl` (2026-12-22): the hollow key for the 4 slots in the hat, printed knob down. It works through the
+  test boss too (= with the side cover on); the screwdriver goes down its bore.
 
 Run:  uv run --no-project --python 3.12 --with cadquery --with trimesh --with networkx --with lxml python hardware/cad/forearm/print_spools.py
 """
@@ -32,20 +35,23 @@ OUT = Path(__file__).resolve().parents[2] / "print" / "forearm" / "spool_test"
 PAWL_VARIANTS = {"tensioner_pt10": 1.0, "tensioner_pt12": 1.2, "tensioner_pt14": 1.4}
 
 # Test stand (servo frame: z = 0 is the case top; the stand's top face is the horn disc top)
-STAND_TOP = P.HORN_DISC_TOP  # 3.3: the hub sits on this face, as on the horn
+STAND_TOP = P.HORN_DISC_TOP  # 5.8: the hub sits on this face, as on the horn's flat top
 STAND_BOT = STAND_TOP - 10.0
 PIN_PRINT_D = 1.9  # printed pin; the hub hole is 2.1
-BOSS_PRINT_D = P.HORN["hub_d"] - 0.1  # the hub recess is 7.4
 PILOT = 1.7  # M2 / M2.3 self-tapping into PLA (stands in for the servo shaft's thread)
 TIE_X = 40.0  # tie block (strand ends) 40 mm from the shaft
 TIE_HOLE_D = 1.2
+# Printed stand-ins for the 4 drive pins (M2 x 6 set screws; owner 2026-12-15: print them for the test). Stepped:
+# the bottom goes into the horn's M2 thread (minor dia ~1.57), the top into the hub's 2.1 hole (prints ~1.95).
+PIN_PRINT_HORN_D = 1.5  # bottom, PIN["in_horn"] long
+PIN_PRINT_HUB_D = 1.85  # top, PIN["up"] long
+PIN_PRINT_COPIES = 6  # 4 + 2 spares
 
 
 def test_stand() -> cq.Workplane:
     base = S.box(-14, TIE_X + 6, -14, 14, STAND_BOT, STAND_TOP)
     base = base.edges("|Z").fillet(4)
-    boss = S.cyl(BOSS_PRINT_D / 2, STAND_TOP - 0.01, P.HORN_HUB_TOP)
-    out = base.union(boss)
+    out = base
     for x, y in S._pin_xy():
         out = out.union(S.cyl(PIN_PRINT_D / 2, STAND_TOP - 0.01, STAND_TOP + P.PIN["up"], x, y))
     out = out.cut(S.cyl(PILOT / 2, STAND_BOT + 1.5, P.HORN_HUB_TOP + 1))
@@ -71,9 +77,16 @@ def test_stand() -> cq.Workplane:
     return out
 
 
+def pin_print() -> cq.Workplane:
+    """A drive pin as a printable stepped pin: thin end (horn) on the bed, chamfered top (hub)."""
+    lo = S.cyl(PIN_PRINT_HORN_D / 2, 0, P.PIN["in_horn"])
+    hi = S.cyl(PIN_PRINT_HUB_D / 2, P.PIN["in_horn"] - 0.01, P.PIN["len"]).faces(">Z").edges().chamfer(0.2)
+    return lo.union(hi)
+
+
 def tip_boss_test() -> cq.Workplane:
     """A 24 x 24 piece of side cover with one bearing boss (servo frame, the boss pointing down at the hat)."""
-    z0, z1 = P.BOSS_Z[0], P.BOSS_Z[1] + 2.0  # boss bottom -> outside of the 2 mm cover
+    z0, z1 = P.BOSS_Z[0], P.BOSS_Z[1] + P.COVER_T  # boss bottom -> outside of the cover
     plate = S.box(-12, 12, -12, 12, P.BOSS_Z[1], z1).edges("|Z").fillet(2)
     boss = S.cyl(P.BOSS_D / 2, z0, P.BOSS_Z[1] + 0.01).faces("<Z").edges().chamfer(0.5)
     out = plate.union(boss)
@@ -93,7 +106,9 @@ def main() -> None:
     import trimesh
 
     OUT.mkdir(parents=True, exist_ok=True)
-    parts = {"hub": (S.hub(), False), "test_stand": (test_stand(), False), "tip_boss_test": (tip_boss_test(), True)}
+    parts = {"hub": (S.hub(), False), "test_stand": (test_stand(), False), "tip_boss_test": (tip_boss_test(), True),
+             "tension_key": (S.tension_key(), True),
+             "pin_print": (pin_print(), False)}
     for name, t in PAWL_VARIANTS.items():
         parts[name] = (S.tensioner(pawl_t=t), True)  # hat down
 
@@ -121,7 +136,8 @@ def main() -> None:
         ("tensioner_pt14", (18, 6)),
         ("test_stand", (0, -30)),
         ("tip_boss_test", (42, 30)),
-    ]
+        ("tension_key", (52, -2)),
+    ] + [("pin_print", (18 + 5 * (i % 3), 27 + 6 * (i // 3))) for i in range(PIN_PRINT_COPIES)]
     scene = trimesh.Scene()
     for i, (name, (x, y)) in enumerate(layout):
         m = meshes[name].copy()
@@ -132,8 +148,7 @@ def main() -> None:
     info["_note"] = {
         "pawl_force_stall_N": P.summary()["pawl_force_stall_N"],
         "ratchet_step_deg": 360 / P.TEETH_N / P.PAWLS,
-        "screw": "M2 or M2.3 x 20 self-tapping (pan head) through the hat into the stand's pilot; the real build uses "
-        + P.CENTRE_SCREW,
+        "screw": P.LOCK_SCREW,
         "spool": S.spool_checks(),
     }
     (OUT / "print_info.json").write_text(json.dumps(info, indent=1))

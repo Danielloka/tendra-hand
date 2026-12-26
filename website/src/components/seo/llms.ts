@@ -12,14 +12,14 @@ import { docsLoc, mainLoc } from "./urls";
 
 /** Facts an assistant can quote. Keep in sync with CLAUDE.md "Project" and content/home.json. */
 const KEY_FACTS = [
-  `What it is: ${siteConfig.name} is an open-source, 3D-printed, tendon-driven robotic hand that aims to have the same joints as a human hand, each driven independently.`,
+  `What it is: ${siteConfig.name} is an open-source, 3D-printed, tendon-driven robotic hand that aims to have the same joints as a human hand.`,
   "Goal: a robot that can do everyday tasks (cook, clean, use tools) as well as a person, understanding and carrying out multi-step tasks; the hand is the focus and the first step.",
-  "Tendons: each joint has one antagonistic cord loop on a spool on its motor; one motor both bends and straightens the joint. Motors sit in the palm or forearm, not in the fingers.",
-  "V0 (built, prototype): thumb + index finger, 8 joints, 8 x 28BYJ-48 stepper motors with ULN2003 drivers, ESP32-S3 controller over USB.",
-  "V1 (designed, not built yet): the full five-finger hand, 20 joints on 16 Feetech SCS0009 smart servos in the forearm (each fingertip joint follows the middle joint through a small linkage).",
-  "Software: Python library `tendra` (Hand API with simulation and real-hardware backends), MuJoCo simulation and digital twin, webcam hand tracking, reinforcement-learning grasp training, ESP32 firmware (PlatformIO, C++).",
+  "The hand: five fingers, 20 joints, 16 Feetech HLS3606M smart servos, all in the forearm (none in the fingers). 45 cm from fingertip to the end of the forearm. Each fingertip joint follows the middle joint of its finger.",
+  "Tendons: 32, two per servo on one spool (one bends the joint, one straightens it), each in its own PTFE tube. Calculated peak pull about 94 N per tendon; calculated 0.2 s for 90 degrees without load. Not measured on a finished hand.",
+  "Status (December 2026): the design is finished and moves in simulation; the hand is being built and has not run yet. An earlier thumb-and-index prototype with stepper motors was built in September 2026.",
+  "Software: Python library `tendra`, MuJoCo simulation of the full hand, webcam hand tracking, ESP32-S3 firmware (the full-hand firmware is being written). Grasp learning in simulation was done with an earlier version of the hand.",
   "Licenses: code Apache-2.0; hardware (CAD, print files, electronics) CERN-OHL-S-2.0; docs and research CC BY 4.0.",
-  "Status: early-stage research project, built in public by an individual maker. The V0 prototype is being brought up; V1 is designed and simulated (including grasp learning in simulation), not built.",
+  "Who: an early-stage project, built in public by an individual maker.",
   "Milestones: a hand as capable as a human one (in progress), then senses (touch, vision), learned skills, understanding tasks, and a two-armed robot working in a real home (all planned).",
   `Source: ${githubUrl}`,
   `Not to be confused with the unrelated open-source project "Tendra H1" (a different robotic hand).`,

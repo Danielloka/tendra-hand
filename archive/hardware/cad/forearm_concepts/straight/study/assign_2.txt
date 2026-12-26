@@ -1,0 +1,5 @@
+face cost 620.0479816882959 {'cost': 947.77, 'gap': 0.88, 'tilt_mean': 25.84, 'tilt_max': 29.41} 
+turn: idler/pin 30.3 rod 27.1 comb 25.8 | total mean/max 83.2 116.0
+mu 0.075 arrives at the comb 0.948 after its last bend 0.916 worst 0.9
+mu 0.1 arrives at the comb 0.934 after its last bend 0.893 worst 0.869
+mu 0.15 arrives at the comb 0.907 after its last bend 0.848 worst 0.811

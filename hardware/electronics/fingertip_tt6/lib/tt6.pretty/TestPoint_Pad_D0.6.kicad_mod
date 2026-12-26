@@ -1,0 +1,13 @@
+(footprint "TestPoint_Pad_D0.6"
+	(version 20241229)
+	(generator "tt6_libs")
+	(layer "F.Cu")
+	(descr "SBW pogo-pin test pad, 0.6 square, no paste")
+	(property "Reference" "REF**" (at 0 -1 0) (layer "F.Fab")
+		(effects (font (size 0.3 0.3) (thickness 0.05))))
+	(property "Value" "TestPoint_Pad_D0.6" (at 0 1 0) (layer "F.Fab") (hide yes)
+		(effects (font (size 0.3 0.3) (thickness 0.05))))
+	(attr smd exclude_from_bom)
+	(pad "1" smd rect (at 0 0) (size 0.6 0.6) (layers "F.Cu" "F.Mask"))
+	(fp_rect (start -0.3000 -0.3000) (end 0.3000 0.3000) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+)

@@ -1,0 +1,459 @@
+{
+ "grip 0.6 | rest": {
+  "stop": 0.021,
+  "chip": -0.016,
+  "lifted": [],
+  "max_pad_N": 6.3,
+  "fails_at": null
+ },
+ "grip 0.6 | pad 20 N": {
+  "stop": 0.145,
+  "chip": 0.131,
+  "lifted": [],
+  "max_pad_N": 11.8,
+  "fails_at": null
+ },
+ "grip 0.6 | pad near the joint 20 N": {
+  "stop": 0.249,
+  "chip": 0.193,
+  "lifted": [
+   "top_0"
+  ],
+  "max_pad_N": 11.6,
+  "fails_at": null
+ },
+ "grip 0.6 | pad end 20 N": {
+  "stop": 0.199,
+  "chip": 0.103,
+  "lifted": [],
+  "max_pad_N": 18.0,
+  "fails_at": null
+ },
+ "grip 0.6 | tip 15 N": {
+  "stop": 0.153,
+  "chip": -0.007,
+  "lifted": [],
+  "max_pad_N": 6.0,
+  "fails_at": null
+ },
+ "grip 0.6 | side 10 N": {
+  "stop": 0.104,
+  "chip": 0.015,
+  "lifted": [],
+  "max_pad_N": 6.4,
+  "fails_at": null
+ },
+ "grip 0.6 | nail tip 10 N": {
+  "stop": 0.296,
+  "chip": 0.042,
+  "lifted": [],
+  "max_pad_N": 10.4,
+  "fails_at": null
+ },
+ "grip 0.6 | pull off 5 N": {
+  "stop": 0.092,
+  "chip": -0.01,
+  "lifted": [],
+  "max_pad_N": 8.2,
+  "fails_at": null
+ },
+ "grip 0.6 | shear along 10 N": {
+  "stop": 0.131,
+  "chip": 0.057,
+  "lifted": [],
+  "max_pad_N": 13.3,
+  "fails_at": null
+ },
+ "grip 0.6 | shear across 10 N": {
+  "stop": 0.252,
+  "chip": 0.198,
+  "lifted": [],
+  "max_pad_N": 9.0,
+  "fails_at": null
+ },
+ "grip 0.6 | 20 N + 12 N shear": {
+  "stop": 0.314,
+  "chip": 0.23,
+  "lifted": [],
+  "max_pad_N": 16.0,
+  "fails_at": null
+ },
+ "grip 0.6 | pull off 10 N": {
+  "stop": 0.17,
+  "chip": -0.001,
+  "lifted": [],
+  "max_pad_N": 10.4,
+  "fails_at": null
+ },
+ "slippery 0.15 | rest": {
+  "stop": 0.021,
+  "chip": -0.016,
+  "lifted": [],
+  "max_pad_N": 6.3,
+  "fails_at": null
+ },
+ "slippery 0.15 | pad 20 N": {
+  "stop": 0.145,
+  "chip": 0.131,
+  "lifted": [],
+  "max_pad_N": 11.8,
+  "fails_at": null
+ },
+ "slippery 0.15 | pad near the joint 20 N": {
+  "stop": 0.262,
+  "chip": 0.203,
+  "lifted": [
+   "top_0"
+  ],
+  "max_pad_N": 12.2,
+  "fails_at": null
+ },
+ "slippery 0.15 | pad end 20 N": {
+  "stop": 0.209,
+  "chip": 0.108,
+  "lifted": [],
+  "max_pad_N": 18.7,
+  "fails_at": null
+ },
+ "slippery 0.15 | tip 15 N": {
+  "stop": 0.154,
+  "chip": -0.007,
+  "lifted": [],
+  "max_pad_N": 6.0,
+  "fails_at": null
+ },
+ "slippery 0.15 | side 10 N": {
+  "stop": 0.104,
+  "chip": 0.015,
+  "lifted": [],
+  "max_pad_N": 6.4,
+  "fails_at": null
+ },
+ "slippery 0.15 | nail tip 10 N": {
+  "stop": 0.33,
+  "chip": 0.043,
+  "lifted": [
+   "pad_end"
+  ],
+  "max_pad_N": 11.5,
+  "fails_at": null
+ },
+ "slippery 0.15 | pull off 5 N": {
+  "stop": 0.093,
+  "chip": -0.01,
+  "lifted": [],
+  "max_pad_N": 8.2,
+  "fails_at": null
+ },
+ "slippery 0.15 | shear along 10 N": {
+  "stop": 0.147,
+  "chip": 0.062,
+  "lifted": [],
+  "max_pad_N": 14.2,
+  "fails_at": null
+ },
+ "slippery 0.15 | shear across 10 N": {
+  "stop": 0.277,
+  "chip": 0.219,
+  "lifted": [],
+  "max_pad_N": 9.3,
+  "fails_at": null
+ },
+ "slippery 0.15 | 20 N + 12 N shear": {
+  "stop": 0.358,
+  "chip": 0.261,
+  "lifted": [],
+  "max_pad_N": 17.4,
+  "fails_at": null
+ },
+ "slippery 0.15 | pull off 10 N": {
+  "stop": 0.19,
+  "chip": 0.003,
+  "lifted": [],
+  "max_pad_N": 11.1,
+  "fails_at": null
+ },
+ "sheet 0.9 | rest": {
+  "stop": 0.013,
+  "chip": -0.009,
+  "lifted": [],
+  "max_pad_N": 3.5,
+  "fails_at": null
+ },
+ "sheet 0.9 | pad 20 N": {
+  "stop": 0.175,
+  "chip": 0.156,
+  "lifted": [
+   "top_0",
+   "top_1"
+  ],
+  "max_pad_N": 9.1,
+  "fails_at": null
+ },
+ "sheet 0.9 | pad near the joint 20 N": {
+  "stop": 0.291,
+  "chip": 0.228,
+  "lifted": [
+   "top_0"
+  ],
+  "max_pad_N": 11.4,
+  "fails_at": null
+ },
+ "sheet 0.9 | pad end 20 N": {
+  "stop": 0.229,
+  "chip": 0.122,
+  "lifted": [
+   "top_1",
+   "axial"
+  ],
+  "max_pad_N": 16.6,
+  "fails_at": null
+ },
+ "sheet 0.9 | tip 15 N": {
+  "stop": 0.168,
+  "chip": -0.003,
+  "lifted": [
+   "axial"
+  ],
+  "max_pad_N": 3.9,
+  "fails_at": null
+ },
+ "sheet 0.9 | side 10 N": {
+  "stop": 0.107,
+  "chip": 0.023,
+  "lifted": [],
+  "max_pad_N": 4.6,
+  "fails_at": null
+ },
+ "sheet 0.9 | nail tip 10 N": {
+  "stop": 0.348,
+  "chip": 0.045,
+  "lifted": [
+   "pad_end"
+  ],
+  "max_pad_N": 9.8,
+  "fails_at": null
+ },
+ "sheet 0.9 | pull off 5 N": {
+  "stop": 0.089,
+  "chip": -0.002,
+  "lifted": [],
+  "max_pad_N": 5.4,
+  "fails_at": null
+ },
+ "sheet 0.9 | shear along 10 N": {
+  "stop": 0.161,
+  "chip": 0.075,
+  "lifted": [
+   "top_1",
+   "end_p",
+   "end_n"
+  ],
+  "max_pad_N": 11.6,
+  "fails_at": null
+ },
+ "sheet 0.9 | shear across 10 N": {
+  "stop": 0.312,
+  "chip": 0.248,
+  "lifted": [
+   "side_low_p0",
+   "side_low_p1"
+  ],
+  "max_pad_N": 7.4,
+  "fails_at": null
+ },
+ "sheet 0.9 | 20 N + 12 N shear": {
+  "stop": 0.397,
+  "chip": 0.293,
+  "lifted": [
+   "side_low_p0",
+   "side_low_p1",
+   "top_1",
+   "end_p",
+   "end_n"
+  ],
+  "max_pad_N": 15.9,
+  "fails_at": null
+ },
+ "sheet 0.9 | pull off 10 N": {
+  "stop": 0.198,
+  "chip": 0.007,
+  "lifted": [
+   "pad_joint",
+   "end_p",
+   "end_n"
+  ],
+  "max_pad_N": 8.3,
+  "fails_at": null
+ },
+ "sheet 1.1 | rest": {
+  "stop": 0.027,
+  "chip": -0.023,
+  "lifted": [],
+  "max_pad_N": 8.8,
+  "fails_at": null
+ },
+ "sheet 1.1 | pad 20 N": {
+  "stop": 0.131,
+  "chip": 0.118,
+  "lifted": [],
+  "max_pad_N": 14.3,
+  "fails_at": null
+ },
+ "sheet 1.1 | pad near the joint 20 N": {
+  "stop": 0.23,
+  "chip": 0.177,
+  "lifted": [],
+  "max_pad_N": 12.8,
+  "fails_at": null
+ },
+ "sheet 1.1 | pad end 20 N": {
+  "stop": 0.187,
+  "chip": 0.094,
+  "lifted": [],
+  "max_pad_N": 20.5,
+  "fails_at": null
+ },
+ "sheet 1.1 | tip 15 N": {
+  "stop": 0.144,
+  "chip": -0.014,
+  "lifted": [],
+  "max_pad_N": 8.5,
+  "fails_at": null
+ },
+ "sheet 1.1 | side 10 N": {
+  "stop": 0.1,
+  "chip": 0.007,
+  "lifted": [],
+  "max_pad_N": 8.8,
+  "fails_at": null
+ },
+ "sheet 1.1 | nail tip 10 N": {
+  "stop": 0.287,
+  "chip": 0.031,
+  "lifted": [],
+  "max_pad_N": 12.4,
+  "fails_at": null
+ },
+ "sheet 1.1 | pull off 5 N": {
+  "stop": 0.095,
+  "chip": -0.016,
+  "lifted": [],
+  "max_pad_N": 10.7,
+  "fails_at": null
+ },
+ "sheet 1.1 | shear along 10 N": {
+  "stop": 0.121,
+  "chip": 0.049,
+  "lifted": [],
+  "max_pad_N": 15.8,
+  "fails_at": null
+ },
+ "sheet 1.1 | shear across 10 N": {
+  "stop": 0.23,
+  "chip": 0.18,
+  "lifted": [],
+  "max_pad_N": 11.5,
+  "fails_at": null
+ },
+ "sheet 1.1 | 20 N + 12 N shear": {
+  "stop": 0.295,
+  "chip": 0.213,
+  "lifted": [],
+  "max_pad_N": 18.4,
+  "fails_at": null
+ },
+ "sheet 1.1 | pull off 10 N": {
+  "stop": 0.167,
+  "chip": -0.006,
+  "lifted": [],
+  "max_pad_N": 12.9,
+  "fails_at": null
+ },
+ "glued | rest": {
+  "stop": 0.021,
+  "chip": -0.016,
+  "lifted": [],
+  "max_pad_N": 6.3,
+  "fails_at": null
+ },
+ "glued | pad 20 N": {
+  "stop": 0.145,
+  "chip": 0.131,
+  "lifted": [],
+  "max_pad_N": 11.8,
+  "fails_at": null
+ },
+ "glued | pad near the joint 20 N": {
+  "stop": 0.247,
+  "chip": 0.192,
+  "lifted": [
+   "top_0"
+  ],
+  "max_pad_N": 11.4,
+  "fails_at": null
+ },
+ "glued | pad end 20 N": {
+  "stop": 0.199,
+  "chip": 0.103,
+  "lifted": [],
+  "max_pad_N": 18.0,
+  "fails_at": null
+ },
+ "glued | tip 15 N": {
+  "stop": 0.153,
+  "chip": -0.007,
+  "lifted": [],
+  "max_pad_N": 6.0,
+  "fails_at": null
+ },
+ "glued | side 10 N": {
+  "stop": 0.104,
+  "chip": 0.015,
+  "lifted": [],
+  "max_pad_N": 6.4,
+  "fails_at": null
+ },
+ "glued | nail tip 10 N": {
+  "stop": 0.292,
+  "chip": 0.04,
+  "lifted": [],
+  "max_pad_N": 10.3,
+  "fails_at": null
+ },
+ "glued | pull off 5 N": {
+  "stop": 0.092,
+  "chip": -0.01,
+  "lifted": [],
+  "max_pad_N": 8.2,
+  "fails_at": null
+ },
+ "glued | shear along 10 N": {
+  "stop": 0.131,
+  "chip": 0.057,
+  "lifted": [],
+  "max_pad_N": 13.3,
+  "fails_at": null
+ },
+ "glued | shear across 10 N": {
+  "stop": 0.248,
+  "chip": 0.195,
+  "lifted": [],
+  "max_pad_N": 9.0,
+  "fails_at": null
+ },
+ "glued | 20 N + 12 N shear": {
+  "stop": 0.311,
+  "chip": 0.228,
+  "lifted": [],
+  "max_pad_N": 15.9,
+  "fails_at": null
+ },
+ "glued | pull off 10 N": {
+  "stop": 0.167,
+  "chip": -0.001,
+  "lifted": [],
+  "max_pad_N": 10.3,
+  "fails_at": null
+ }
+}

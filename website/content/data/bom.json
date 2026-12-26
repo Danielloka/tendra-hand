@@ -1,38 +1,33 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-26",
   "groups": [
     {
       "name": "Electronics",
       "items": [
         {
+          "part": "Feetech HLS3606M smart servo",
+          "qty": 16,
+          "spec": "4.5 to 7.4 V, serial bus, magnetic encoder, constant-current (force) mode",
+          "notes": "One per driven joint, all in the forearm. Sponsored by Feetech, our servo partner.",
+          "link": "https://www.feetechrc.com/720955"
+        },
+        {
           "part": "ESP32-S3-N16R8 development board",
           "qty": 1,
-          "spec": "16 MB flash, 8 MB octal PSRAM (kept disabled), native USB-C",
-          "notes": "Runs the firmware. PSRAM must stay off because its pins (GPIO 35-37) drive motors 6 and 7."
+          "spec": "16 MB flash, native USB-C",
+          "notes": "Runs the firmware. Its PSRAM stays switched off."
         },
         {
-          "part": "28BYJ-48 stepper motor, 5 V",
-          "qty": 8,
-          "spec": "Geared stepper, gear ratio about 63.7:1, about 4076 half-steps per output turn, up to about 15 rpm",
-          "notes": "One per joint. Open loop: no position feedback, so joints are straightened by hand before power-up."
-        },
-        {
-          "part": "ULN2003 driver board",
-          "qty": 8,
-          "spec": "4 inputs per board, one board per stepper",
-          "notes": "Usually sold together with the 28BYJ-48."
-        },
-        {
-          "part": "5 V power supply for the motors",
+          "part": "Feetech FE-URT-1 or FE-URT-2 converter",
           "qty": 1,
-          "spec": "5 V, 2 A, separate from USB",
-          "notes": "Close to the limit for 8 motors, so the firmware switches idle motors off."
+          "spec": "Connects a serial port to the servo bus",
+          "notes": "Between the ESP32-S3 and the servos."
         },
         {
-          "part": "USB-C cable",
+          "part": "5 to 6 V power supply for the servos",
           "qty": 1,
-          "spec": "Data-capable USB-C cable",
-          "notes": "Connects the ESP32-S3 to the computer. Power-only cables will not work."
+          "spec": "At least 20 A, split into fused branches",
+          "notes": "About 13 A at the planned torque limits; up to about 18 A if every servo stalls at once."
         }
       ]
     },
@@ -41,47 +36,27 @@
       "items": [
         {
           "part": "PLA or PETG filament",
-          "qty": "A few hundred grams per hand",
+          "qty": "To be weighed",
           "spec": "1.75 mm",
-          "notes": "For the rigid skeleton. The 3D model works out to about 131 g of solid plastic; printed parts are usually lighter."
+          "notes": "For the forearm, wrist, palm and fingers."
         },
         {
           "part": "Tendon line",
-          "qty": "A few metres per hand",
-          "spec": "0.4 mm fishing line",
-          "notes": "One closed loop per joint, wound on a 2 cm spool on the motor."
+          "qty": "About 16 m",
+          "spec": "0.4 mm braided PE (Dyneema)",
+          "notes": "32 strands: one that closes and one that opens, for each of the 16 motors."
         },
         {
-          "part": "TPU filament",
-          "qty": "A few grams per fingertip pad",
-          "spec": "Flexible filament",
-          "notes": "For soft fingertip pads (planned).",
-          "planned": true
-        }
-      ]
-    },
-    {
-      "name": "Planned upgrade: smart servos",
-      "items": [
-        {
-          "part": "Feetech HLS3606M smart servo",
-          "qty": 18,
-          "spec": "4.5 to 7.4 V, serial bus (half-duplex), magnetic encoder, constant-current (force) mode, reports position, load, current and temperature",
-          "notes": "16 for the hand and 2 for the wrist. Sponsored by Feetech, our servo partner. Daisy-chained on one cable and no manual homing.",
-          "link": "https://www.feetechrc.com/720955",
-          "planned": true
+          "part": "PTFE tube",
+          "qty": "About 12 m",
+          "spec": "1 mm inside, 2 mm outside",
+          "notes": "Guides each strand from the forearm to the palm."
         },
         {
-          "part": "Feetech FE-URT-1 / FE-URT-2 signal converter",
-          "qty": 1,
-          "spec": "Connects the ESP32-S3 serial port to the servo bus",
-          "notes": "Needed for the servo upgrade in Phase 2. The FE-URT-2 replaces the FE-URT-1."
-        },
-        {
-          "part": "5 V power supply for the servos",
-          "qty": 1,
-          "spec": "5 to 6 V, at least 25 A",
-          "notes": "Sized for 18 servos (up to about 23 A if all stall at once), split into 3 branches with capacitors. The 5 V / 2 A supply is only for the stepper prototype.",
+          "part": "Fingertips that feel",
+          "qty": 5,
+          "spec": "Magnets and Hall sensors under a stiff shell, with a touch grid",
+          "notes": "Designed, not built. The hand works without them.",
           "planned": true
         }
       ]

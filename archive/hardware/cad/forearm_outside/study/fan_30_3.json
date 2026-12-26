@@ -1,0 +1,76 @@
+{
+ "cost": 133.81001616411754,
+ "m": {
+  "gap": 2.5999999999999996,
+  "r": 19.763680598908294,
+  "clr": 0.49285994422625024,
+  "mean": 111.26078831517722,
+  "max": 145.60179763776816
+ },
+ "a": {
+  "S0N": [
+   "index_mcp_flex",
+   0
+  ],
+  "S1P": [
+   "ring_pip",
+   1
+  ],
+  "S2N": [
+   "index_mcp_abd",
+   0
+  ],
+  "S3P": [
+   "middle_mcp_flex",
+   0
+  ],
+  "S4N": [
+   "middle_mcp_abd",
+   1
+  ],
+  "S5P": [
+   "thumb_cmc_flex",
+   0
+  ],
+  "S0P": [
+   "thumb_cmc_rot",
+   1
+  ],
+  "S6N": [
+   "index_pip",
+   0
+  ],
+  "S7P": [
+   "thumb_mcp_flex",
+   0
+  ],
+  "S3N": [
+   "little_mcp_flex",
+   1
+  ],
+  "S1N": [
+   "little_mcp_abd",
+   0
+  ],
+  "S2P": [
+   "middle_pip",
+   1
+  ],
+  "S5N": [
+   "ring_mcp_flex",
+   0
+  ],
+  "S4P": [
+   "thumb_ip",
+   0
+  ],
+  "S6P": [
+   "little_pip",
+   1
+  ],
+  "S7N": [
+   "ring_mcp_abd",
+   0
+  ]
+ }
+}

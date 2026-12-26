@@ -4,6 +4,7 @@
 
 bool ScsBus::transact(const uint8_t* pkt, size_t n, uint8_t id) {
   if (n == 0) return false;
+  ++transactions_;
   port_.clearInput();
   port_.write(pkt, n);
   if (id == scs::kBroadcastId) return true;  // broadcast: servos never reply
@@ -40,30 +41,10 @@ bool ScsBus::write(uint8_t id, uint8_t addr, const uint8_t* data, uint8_t len) {
   return transact(tx_, scs::buildWrite(tx_, id, addr, data, len), id);
 }
 
-bool ScsBus::writeGoal(uint8_t id, uint16_t ticks, uint16_t time_ms, uint16_t speed) {
-  uint8_t d[6];
-  scs::encodeGoal(d, ticks, time_ms, speed);
-  return write(id, scs::reg::kGoalPosition, d, 6);
-}
-
-bool ScsBus::readFeedback(uint8_t id, ScsFeedback& fb) {
-  uint8_t d[scs::kFeedbackLen];
-  if (!read(id, scs::kFeedbackStart, d, scs::kFeedbackLen)) return false;
-  fb.position = scs::get16(d);
-  fb.speed = scs::signMag(scs::get16(d + 2), 15);
-  fb.load = scs::signMag(scs::get16(d + 4), 10);
-  fb.voltage_dv = d[6];
-  fb.temperature_c = d[7];
-  fb.error = last_error_;
-  return true;
-}
-
-bool ScsBus::syncWriteGoals(const uint8_t* ids, const uint16_t* ticks, size_t n, uint16_t time_ms,
-                            uint16_t speed) {
-  uint8_t data[scs::kMaxPacket];
+bool ScsBus::syncWrite(uint8_t addr, uint8_t len, const uint8_t* ids, const uint8_t* data,
+                       size_t n) {
   if (n == 0) return true;
-  if (n * 6 > sizeof(data)) return false;
-  for (size_t i = 0; i < n; ++i) scs::encodeGoal(data + 6 * i, ticks[i], time_ms, speed);
-  return transact(tx_, scs::buildSyncWrite(tx_, scs::reg::kGoalPosition, 6, ids, data, n),
-                  scs::kBroadcastId);
+  const size_t pkt_len = scs::buildSyncWrite(tx_, addr, len, ids, data, n);
+  if (pkt_len == 0) return false;  // too big for one packet
+  return transact(tx_, pkt_len, scs::kBroadcastId);
 }

@@ -1,6 +1,22 @@
 {
   "items": [
     {
+      "type": "image",
+      "src": "/media/screenshots/2026-12-26-tendra-hand-studio-main.jpg",
+      "alt": "Tendra Hand lying across the picture in a dark studio, seen from the back: white forearm, the white cover on the back of the hand and black fingertips.",
+      "caption": "The hand today, with its back cover. Rendered from the design files.",
+      "width": 2000,
+      "height": 1125
+    },
+    {
+      "type": "image",
+      "src": "/media/screenshots/2026-12-26-tendra-hand-studio-glass.jpg",
+      "alt": "Tendra Hand with a see-through shell: black motors in the forearm and a bundle of blue tendons in clear tubes running through the wrist to the fingers.",
+      "caption": "With the shell turned to glass: 16 motors, 32 tendons.",
+      "width": 1200,
+      "height": 1600
+    },
+    {
       "type": "video",
       "src": "/media/videos/2026-12-10-v1-index-finger-test.mp4",
       "poster": "/media/photos/2026-12-10-v1-index-finger-test-poster.jpg",
@@ -14,7 +30,7 @@
       "type": "image",
       "src": "/media/photos/2026-09-29-v0-prototype-full-length.jpg",
       "alt": "The whole thumb and index prototype from above, from fingertips to the motor column and its cables.",
-      "caption": "The whole V0 prototype: fingers, palm, tendons and the motor column.",
+      "caption": "The first prototype: fingers, palm, tendons and the motor column.",
       "width": 1125,
       "height": 2000
     },
@@ -22,7 +38,7 @@
       "type": "image",
       "src": "/media/photos/2026-09-29-v0-fingers-three-quarter.jpg",
       "alt": "The blue index finger and thumb of the prototype seen from a three-quarter angle.",
-      "caption": "The current prototype: a thumb and an index finger with 8 joints.",
+      "caption": "The first prototype: a thumb and an index finger with 8 joints.",
       "width": 1125,
       "height": 2000
     },
@@ -38,7 +54,7 @@
       "type": "image",
       "src": "/media/photos/2026-09-29-v0-prototype-top-view.jpg",
       "alt": "The thumb and index finger prototype seen from above, with the motor column and tendon spools below the palm.",
-      "caption": "The V0 prototype from above: fingers on the palm, motors and spools below.",
+      "caption": "The first prototype from above: fingers on the palm, motors and spools below.",
       "width": 1125,
       "height": 2000
     },

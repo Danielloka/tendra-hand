@@ -1,0 +1,5 @@
+out/parts/*.stl
+out/assembly.step
+study/first_try/
+study/wrong_sense/
+__pycache__/

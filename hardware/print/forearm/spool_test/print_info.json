@@ -2,7 +2,7 @@
  "hub": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 1656.7,
+  "volume_mm3": 1654.5,
   "size_mm": [
    21.0,
    21.0,
@@ -52,7 +52,7 @@
  "tensioner_pt10": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 754.9,
+  "volume_mm3": 752.7,
   "size_mm": [
    17.4,
    17.0,
@@ -62,7 +62,7 @@
  "tensioner_pt12": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 762.2,
+  "volume_mm3": 760.0,
   "size_mm": [
    17.4,
    17.0,
@@ -72,7 +72,7 @@
  "tensioner_pt14": {
   "valid": true,
   "solids": 1,
-  "volume_mm3": 768.6,
+  "volume_mm3": 766.4,
   "size_mm": [
    17.4,
    17.0,
@@ -93,8 +93,8 @@
    "hat_wall_mm": 1.48,
    "solid_between_horn_head_and_pilot_mm": 3.7,
    "tunnel_to_tensioner_bore_mm": 0.6,
-   "tunnel_pocket_to_tensioner_bore_mm": 0.63,
-   "tunnel_knot_above_groove_mm": 0.03,
+   "tunnel_pocket_to_tensioner_bore_mm": 0.61,
+   "tunnel_knot_above_groove_mm": 0.09,
    "key_slot_above_roof_mm": 1.0,
    "hat_wall_at_head_mm": 1.77,
    "hat_in_bearing_mm": 3.5,

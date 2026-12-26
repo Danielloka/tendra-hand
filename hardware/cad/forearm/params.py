@@ -190,10 +190,10 @@ KNOT_L = 2.0  # pocket along the strand (a double overhand / figure-8 knot in 0.
 KNOT_DEPTH = 1.6  # pocket depth below the groove floor (its width is the groove's 1.6)
 SLIT_W = 0.55  # strand slit: 0.52 mm of shoulder on each side holds the knot
 # Strand anchor (owner 2026-12-26: "a hole that goes through, and a knot on the other side"), in both grooves: a straight tunnel through the core. Thread the strand in at the pull side, knot it at the other end.
-TUNNEL_D = 0.8  # same hole as the first spools
-TUNNEL_BRIDGE = 0.9  # material over the tunnel's middle (at the surface the skin broke, 2026-12-10)
-TUNNEL_KNOT_D = 1.5  # knot pocket width at the far end, open outward
-TUNNEL_KNOT_S = 1.5  # the pocket's shoulder, along the tunnel from its middle: a 1.4 knot ends flush with the groove
+TUNNEL_D = 1.0  # was 0.8 until later on 2026-12-26 (owner: a little bigger, easier to thread and knot)
+TUNNEL_BRIDGE = 0.7  # material over the tunnel (was 0.9; at the surface the skin broke, 2026-12-10); keeps 0.6 to the tensioner bore
+TUNNEL_KNOT_D = 1.7  # knot pocket width at the far end, open outward (was 1.5; 0.05 into each flange)
+TUNNEL_KNOT_S = 1.45  # the pocket's shoulder, along the tunnel from its middle: a 1.4 knot ends flush with the groove
 DEAD_TURNS = 3.0  # turns that always stay on the groove
 MU_STRAND = 0.10  # UHMWPE on plastic, low estimate (worst case for the knot)
 HEAD = (4.0, 1.6)  # M2 pan head dia, height (lock screw)

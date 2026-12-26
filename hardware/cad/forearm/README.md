@@ -73,9 +73,9 @@ where they go), numbered in assembly order, plus `spool_unit.step` with all of t
    pull (~53 % of the flexor's) and the shaft barely bends. The strands pull across the shaft, so the load
    lies in the cover's own plane, where the 2.5 mm cover is stiff and leans on the front walls. The hats locate it.
 
-**Tendon anchors (2026-12-26, owner): a hole through, with the knot on the other side.** Each groove has a straight Ø0.8
-tunnel through its core, 0.9 mm under the groove floor. Thread the strand in at the **round mouth**, tie the knot where
-it comes out at the **square pocket**, and pull it back: the knot (≤ 1.4 mm) seats on the pocket's shoulder, flush with
+**Tendon anchors (2026-12-26, owner): a hole through, with the knot on the other side.** Each groove has a straight Ø1.0
+tunnel (0.8 until later the same day) through its core, 0.7 mm under the groove floor. Thread the strand in at the **round mouth**, tie the knot where
+it comes out at the **square pocket** (1.7 wide), and pull it back: the knot (≤ 1.4 mm) seats on the pocket's shoulder, flush with
 the groove. The knot is at the end away from the pull (hub pulled to +θ, tensioner to −θ). **Always leave 3 dead turns on
 the groove**: they carry most of the pull (at an assumed friction of 0.10 the knot sees ~18 N of the 118 N at stall; not
 measured yet). It replaced the open keyholes of 2026-12-22.

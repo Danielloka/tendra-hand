@@ -4,7 +4,7 @@ The forearm spool (hub + tensioner, see `hardware/cad/forearm/README.md`). It te
 ratchet clicks **without a servo**. **v2 (2026-12-10):** spool radius 5 mm (was 6.5) and the newest spool's details
 (like `../../v0/ratchet_spool/`): a hat on the tensioner that goes over the post top, one screw through it (no washer),
 anchor tunnels 0.9 mm under the groove floor. **v3 (2026-12-11):** the hat is taller (Ø 7.95 × 4.3, the screw head sinks
-into it): it is the journal of the spool's tip bearing (MR128ZZ in the side cover), and `tip_boss_test.stl` tests that fit. The ratchet is unchanged (Ø 21, 30 teeth). **v4 (2026-12-22):** 4 key slots instead of the 12 mm hex, open keyhole anchors, a printed tension key, the shorter boss of the 2.5 mm cover; hub and tensioner must be from the same version (the post is 2 mm shorter. **v5 (2026-12-26):** the keyhole anchors are replaced by a hole through the core with the knot on the other side; fits v4 parts; the hub's 4 pin holes go through to the groove, 4.0 deep (were 3.1; no screw may stick out into the groove), same outside size). The test stand stands in for the HLS3606M horn. Made by
+into it): it is the journal of the spool's tip bearing (MR128ZZ in the side cover), and `tip_boss_test.stl` tests that fit. The ratchet is unchanged (Ø 21, 30 teeth). **v4 (2026-12-22):** 4 key slots instead of the 12 mm hex, open keyhole anchors, a printed tension key, the shorter boss of the 2.5 mm cover; hub and tensioner must be from the same version (the post is 2 mm shorter. **v5 (2026-12-26):** the keyhole anchors are replaced by a hole through the core with the knot on the other side; fits v4 parts; the hub's 4 pin holes go through to the groove, 4.0 deep (were 3.1; no screw may stick out into the groove), same outside size; later that day the tendon hole went from Ø0.8 to Ø1.0 and the knot pocket from 1.5 to 1.7). The test stand stands in for the HLS3606M horn. Made by
 `hardware/cad/forearm/print_spools.py`, and every file is already oriented for printing.
 
 | File | Qty | Orientation | What |
@@ -32,8 +32,8 @@ Lock screw: 1 × **M2 × 8** pan head self-tapping screw. On a real servo horn: 
 
 1. Push a hub onto the stand: its recess goes over the boss, and its 4 holes over the pins.
 2. Thread a strand into the hub's hole at the round mouth, knot it (double overhand or figure 8) at the square pocket,
-   pull it back until the knot sits in the pocket, and wind 3 turns. Do the same on the tensioner. Is the Ø0.8 hole
-   open enough to thread? (If not, clear it with a 0.8 drill.) Pull hard: does the knot hold?
+   pull it back until the knot sits in the pocket, and wind 3 turns. Do the same on the tensioner. Is the Ø1.0 hole
+   open enough to thread? (If not, clear it with a 1.0 drill.) Pull hard: does the knot hold?
 3. Slide the tensioner over the post, pawls down into the cup: its hat goes over the post top. Screw the M2 × 8
    through the hat into the post. Snug locks the tensioner; a quarter turn looser and it can be ratcheted.
 4. Turn the tensioner the way of the **arrow on the hat** (anticlockwise seen from above). It should click every

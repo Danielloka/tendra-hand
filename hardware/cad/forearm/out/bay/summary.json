@@ -215,7 +215,7 @@
   "idler_load_stall_N": 166.4,
   "dowel_bending_stress_stall_MPa": 60.0,
   "knot_load_stall_N": 17.9,
-  "knot_shoulder_stress_stall_MPa": 12.2,
+  "knot_shoulder_stress_stall_MPa": 23.7,
   "idler_friction_factor": 1.02,
   "ratchet_step_deg": 4.0,
   "tip_bearing_share_ext": 0.83,
